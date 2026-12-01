@@ -1059,7 +1059,7 @@ const LECTURES = [
 `
   },
   {
-    /* 2026-12-01 대표님: 3기 12/16(수) 18:30~22:30, 정원 10명. 장소는 추후 안내, 수강료는 2기와 같게 둠(바뀌면 summary·kicker·detail·신청 폼 함께). */
+    /* 2026-12-01 대표님: 3기 12/16(수) 18:30~22:30, 정원 10명, 모집 12/2~12/13. 장소는 추후 안내, 수강료는 2기와 같게 둠(바뀌면 summary·kicker·detail·신청 폼 함께). */
     id:"cc-3", title:"클로드 코드 마스터클래스", edition:"3기", status:"auto", paid:true,
     host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 정원 10명",
     summary:"디자이너 · 마케터 · 개발자의 일을 함께할 AI 를, 내 브랜드를 이해하도록 내 컴퓨터 안에 4시간에 세팅합니다. "
@@ -1071,7 +1071,7 @@ const LECTURES = [
       {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice2c.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
       {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice3c.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
     ],
-    apply:{from:"2026-12-01", to:"2026-12-15"},
+    apply:{from:"2026-12-02", to:"2026-12-13"},
     pitch:{
       kicker:"프라이빗 유료 과정 · 정원 10명<i class=\"pcd\"> · </i><br class=\"m\">수강료 10만&nbsp;원 · 노트북 지참",
       head:"300만 원의 디자이너, <br class=\"m\">400만 원의 마케터,<br> 500만 원의 개발자를 <br class=\"m\">채용하는 시간",
@@ -1473,6 +1473,8 @@ const LECTURES = [
   {id:"personal-1113", kind:"personal", from:"2026-11-13"},
   {id:"personal-1120", kind:"personal", from:"2026-11-20"},
   {id:"feelssa-1123", kind:"feelssa", from:"2026-11-23"},
+  {id:"feelssa-1211", kind:"feelssa", from:"2026-12-11"},  /* 12/1 대표님: 컴업(코엑스) 천재교육 미팅 */
+  {id:"feelssa-1213", kind:"feelssa", from:"2026-12-13"},  /* 12/1 대표님: 카카오 비즈니스 참가 */
   {id:"feelssa-1222", kind:"feelssa", from:"2026-12-22"}
 ];
 
