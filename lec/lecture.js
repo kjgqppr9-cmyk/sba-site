@@ -45,7 +45,7 @@ const LECTURES = [
       {date:"2026-08-08", n:4, title:"네이버 검색광고 실전 세팅 및 3개월 성장 로드맵"}
     ],
     hours:20, capacity:13, enrolled:7,
-    rating:5.0, ratingCount:5, respondents:5,
+    rating:5.0, ratingCount:7, respondents:7,
     reviews:[
       {q:"우리 제품 브랜딩과 강점을 확인해서 상세페이지와 상품명을 개선하는 데 큰 도움을 받았어요. 유료 강의보다 더 좋았습니다.", who:"식품 제조 · 대표"},
       {q:"마케팅 흐름의 이해도를 높여주는 강의가 좋았습니다.", who:"스마트팜 제조 · 대표이사"},
@@ -90,7 +90,7 @@ const LECTURES = [
       {date:"2026-08-21", n:4, title:"옴니채널 통합 운영 및 성과 분석"}
     ],
     hours:10, capacity:13, enrolled:7,
-    rating:null, ratingCount:0,
+    rating:4.83, ratingCount:6, respondents:6,
     reviews:[],
     detail:`
 ## 이런 분을 위한 교육입니다
@@ -147,7 +147,7 @@ const LECTURES = [
        tag:"광고 실전 세팅", do:"AI로 키워드·광고문안 뽑아 바로 집행"}
     ],
     hours:20, capacity:17, enrolled:0,
-    rating:null, ratingCount:0,
+    rating:4.88, ratingCount:8, respondents:8,
     reviews:[],
     detail:`
 ## 제품은 좋은데, 왜 안 팔릴까
@@ -1059,21 +1059,21 @@ const LECTURES = [
 `
   },
   {
-    /* 2026-12-01 대표님: 3기 12/16(수) 18:30~22:30, 정원 10명, 모집 12/2~12/13. 장소 상지대 창업보육센터 5층 502호, 수강료 10만 원(대표님 확정)(바뀌면 summary·kicker·detail·신청 폼 함께). */
+    /* 2026-12-01 대표님: 3기 12/16(수) 18:30~22:30, 10명 모집, 모집 12/1~12/13. 12/1 신청 폼 제출 → 바로 결제 페이지(/products/76psj2vs2qv7). 장소 상지대 창업보육센터 5층 502호, 수강료 10만 원(대표님 확정)(바뀌면 summary·kicker·detail·신청 폼 함께). */
     id:"cc-3", title:"클로드 코드 마스터클래스", edition:"3기", status:"auto", paid:true,
-    host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 정원 10명",
+    host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 10명 모집",
     summary:"디자이너 · 마케터 · 개발자의 일을 함께할 AI 를, 내 브랜드를 이해하도록 내 컴퓨터 안에 4시간에 세팅합니다. "
-        + "브랜드 코어 설계, 비주얼 프로덕션, 카카오톡 자동 보고까지 완성합니다. 정원 10명 · 수강료 10만 원.",
+        + "브랜드 코어 설계, 비주얼 프로덕션, 카카오톡 자동 보고까지 완성합니다. 10명 모집 · 수강료 10만 원.",
     summaryHtml:"디자이너 · 마케터 · 개발자의 일을 <br class=\"m\">함께할 AI 를, 내 브랜드를 이해하도록 <br class=\"m\">내 컴퓨터 안에 4시간에 세팅합니다.<br class=\"pc\"> "
-        + "<br class=\"m\">브랜드 코어 설계, 비주얼 프로덕션, <br class=\"m\">카카오톡 자동 보고까지 완성합니다. <br class=\"m\">정원 10명 · 수강료 10만&nbsp;원.",
+        + "<br class=\"m\">브랜드 코어 설계, 비주얼 프로덕션, <br class=\"m\">카카오톡 자동 보고까지 완성합니다. <br class=\"m\">10명 모집 · 수강료 10만&nbsp;원.",
     photos:[
       {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice1c.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
       {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice2c.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
       {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice3c.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
     ],
-    apply:{from:"2026-12-02", to:"2026-12-13"},
+    apply:{from:"2026-12-01", to:"2026-12-13"},
     pitch:{
-      kicker:"프라이빗 유료 과정 · 정원 10명<i class=\"pcd\"> · </i><br class=\"m\">수강료 10만&nbsp;원 · 노트북 지참",
+      kicker:"프라이빗 유료 과정 · 10명 모집<i class=\"pcd\"> · </i><br class=\"m\">수강료 10만&nbsp;원 · 노트북 지참",
       head:"300만 원의 디자이너, <br class=\"m\">400만 원의 마케터,<br> 500만 원의 개발자를 <br class=\"m\">채용하는 시간",
       sub:"따라 하다 끝나는 강의가 아닙니다. <br class=\"m\"><b>내 브랜드를 아는 AI 참모</b>를 <br class=\"m\">내 노트북에 세팅해서 돌아갑니다"
     },
@@ -1083,7 +1083,7 @@ const LECTURES = [
       place:"상지대학교 창업보육센터<br> 5층 502호"
     },
     prep:["노트북 지참", "Claude 유료 구독 <small>(Pro 이상)</small>"],
-    note:"접수하신 분께는 <b>개별 연락</b>을 드리며, <br class=\"m\">수강료 결제 안내도 그때 드립니다.",
+    note:"신청서를 내시면 <b>바로 결제 페이지</b>로 <br class=\"m\">이어집니다(신용카드).",
     sessions:[
       {date:"2026-12-16", n:1, title:"환경 구축부터 자동 보고까지, 네 개의 모듈",
        titleHtml:"환경 구축부터 자동 보고까지, <br class=\"m\">네 개의 모듈",
@@ -1092,7 +1092,7 @@ const LECTURES = [
        do:"내 브랜드를 이해하는 AI 를 세팅하고, 카드뉴스 한 세트와 카톡 보고 비서까지 완성합니다",
        doHtml:"내 브랜드를 이해하는 AI 를 세팅하고, <br class=\"m\">카드뉴스 한 세트와 <br class=\"m\">카톡 보고 비서까지 완성합니다"}
     ],
-    hours:4, capacity:10, enrolled:0,
+    hours:4, capacity:10, enrolled:0, recruit:10,
     rating:null, ratingCount:0,
     reviews:[],
     detail:`
@@ -1107,8 +1107,8 @@ const LECTURES = [
 | --- | --- |
 | **일시** | 12월 16일(수) 저녁 6시 30분 ~ 10시 30분 (4시간) |
 | **장소** | 상지대학교 창업보육센터 5층 502호 |
-| **정원** | 10명 · 소수 정예 |
-| **수강료** | 10만 원 · 접수 후 개별 안내 |
+| **모집 인원** | 10명 · 소수 정예 |
+| **수강료** | 10만 원 · 신청 후 바로 결제(신용카드) |
 | **준비물** | 노트북 · Claude 유료 구독(Pro 이상) |
 
 ## 4시간의 설계
@@ -1122,7 +1122,7 @@ const LECTURES = [
 ## 왜 이 과정인가
 - 프롬프트를 외우는 수업이 아닙니다. **AI 가 내 사업을 이해하는 구조**를 만듭니다. 구조는 도구가 바뀌어도, 직원이 바뀌어도 남습니다.
 - 이미지 제작 세 가지 방식을 한자리에서 비교하고, **수정이 자유롭고 세트가 맞는 방식**을 내 것으로 가져갑니다.
-- 정원 10명. 한 분 한 분의 노트북에서 끝까지 돌아가는 것을 확인하고 마칩니다.
+- 10명만 모집합니다. 한 분 한 분의 노트북에서 끝까지 돌아가는 것을 확인하고 마칩니다.
 
 ## 이런 대표님께 맞습니다
 - 챗GPT 는 써 봤지만 **내 브랜드와 내 일에 붙여서** 쓰고 싶은 분
@@ -1133,7 +1133,7 @@ const LECTURES = [
 ## 준비하실 것
 - **노트북**(필수) · 전 과정 실습형입니다
 - **Claude 유료 구독**(Pro 이상, 필수) — 강의 전에 결제해 두시면 첫 시간을 온전히 세팅에 쓸 수 있습니다
-- 접수하신 분께는 **개별 연락**을 드리며, 결제 방법도 그때 안내드립니다
+- 신청서를 내시면 **바로 결제 페이지**로 이어집니다(신용카드)
 `
   },
   {
@@ -1241,7 +1241,7 @@ const LECTURES = [
        tag:"통합 운영안", do:"채널을 하나의 운영 체계로 묶고 성과 보는 법을 익힙니다"}
     ],
     hours:10, capacity:null, enrolled:0,
-    rating:null, ratingCount:0,
+    rating:4.71, ratingCount:7, respondents:7,
     reviews:[],
     detail:`
 ## 이런 분을 위한 교육입니다
@@ -1303,7 +1303,7 @@ const LECTURES = [
       {title:"3초 안에 멈춰 세웁니다", tag:"후킹 — 눈길을 붙잡는 첫 문장 · 첫 장면", do:"AI로 우리 제품 후킹 문구 뽑아 바로 쓰기"}
     ],
     hours:5, capacity:null, enrolled:0,
-    rating:null, ratingCount:0,
+    rating:5.0, ratingCount:4, respondents:4,
     reviews:[],
     detail:`
 ## 제품은 좋은데, 왜 안 팔릴까
@@ -1369,7 +1369,7 @@ const LECTURES = [
        tag:"통합 운영안", do:"채널을 하나의 운영 체계로 묶고 성과 보는 법을 익힙니다"}
     ],
     hours:5, capacity:null, enrolled:0,
-    rating:null, ratingCount:0,
+    rating:5.0, ratingCount:3, respondents:3,
     reviews:[],
     detail:`
 ## 이런 분을 위한 교육입니다
@@ -2571,7 +2571,10 @@ function calGo(step){
 let filter = "all";
 const PAGE_SIZE = 5;
 let expanded = false;
+/* recruit = 모집 인원(2026-12-01 대표님) — 모집 중 · 모집 예정일 때만 「👥 N명 모집」. 정원(capacity)과 남은 자리는 여전히 안 보인다. */
+const recruitOn = l => !!l.recruit && (l.status === "open" || l.status === "upcoming");
 function headcount(l){
+  if(recruitOn(l)) return `<span>👥 <b>${l.recruit}명</b> 모집</span>`;
   if(!l.enrolled) return "";
   const word = (l.kind === "invite" && l.status !== "done") ? "대상" : "수강";
   return `<span>👥 <b>${l.enrolled}명</b> ${word}</span>`;
@@ -2679,7 +2682,8 @@ function openLec(id, push){
         <dl class="ovf"><dt>${l.kind === "consult" ? "시간" : "총 시간"}</dt><dd>${l.kind === "consult" && l.time
           ? `${esc(l.time)}${l.hours?` · ${l.hours}시간`:""}` : `${l.sessions.length||"—"}회차${l.hours?` · ${l.hours}시간`:""}`}</dd></dl>
         ${l.apply ? `<dl class="ovf"><dt>모집 기간</dt><dd style="font-size:14px">${fmtw(l.apply.from)} ~ ${fmtw(l.apply.to)}</dd></dl>` : ""}
-        ${l.capacity ? `<dl class="ovf"><dt>정원</dt><dd>${l.capacity}명${l.enrolled?` <span style="font-size:13px;color:var(--ink2)">(수강 ${l.enrolled})</span>`:""}</dd></dl>`
+        ${recruitOn(l) ? `<dl class="ovf"><dt>모집 인원</dt><dd>${l.recruit}명</dd></dl>`
+         : l.capacity ? `<dl class="ovf"><dt>정원</dt><dd>${l.capacity}명${l.enrolled?` <span style="font-size:13px;color:var(--ink2)">(수강 ${l.enrolled})</span>`:""}</dd></dl>`
                      : (l.enrolled ? `<dl class="ovf"><dt>${headLabel}</dt><dd>${l.enrolled}명</dd></dl>` : "")}
       </div>
       ${l.sessions.length>1 ? `<div class="ov-facts" style="grid-template-columns:1fr">
