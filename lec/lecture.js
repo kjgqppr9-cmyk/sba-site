@@ -1108,7 +1108,7 @@ const LECTURES = [
     ],
     /* 신청 버튼 옆(PC 왼쪽 · 휴대폰 위) 한 줄 — 이 필드가 있는 강의만 그린다 (2026-12-01 대표님) */
     ctaLine:"수강료 10만 원으로 자동으로 일하는 AI 직원 3명을 채용합니다.",
-    ctaLineHtml:"수강료 <b>10만&nbsp;원</b>으로 자동으로 일하는 <br class=\"m\">AI 직원 3명을 채용합니다.",
+    ctaLineHtml:"수강료 <b>10만&nbsp;원</b>으로 자동으로 일하는 <br class=\"m\"><b>AI 직원 3명</b>을 채용합니다.",
     hours:4, capacity:10, enrolled:0, recruit:10,
     rating:null, ratingCount:0,
     reviews:[],
