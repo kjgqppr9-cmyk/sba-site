@@ -1093,16 +1093,22 @@ const LECTURES = [
        doHtml:"강의가 끝나면 내 브랜드를 아는 AI 가 <br class=\"m\">카드뉴스를 만들고, <br class=\"m\">아침마다 카톡으로 먼저 보고합니다"}
     ],
     hooks:[
-      {title:"채용 공고 없이, 오늘 밤 세 명을 채용합니다",
-       do:"디자이너 · 마케터 · 개발자의 일을 하는 AI 를 내 노트북에 세팅해서 돌아갑니다. 우리 브랜드 톤 카드뉴스 6장은 덤입니다.",
-       doHtml:"디자이너 · 마케터 · 개발자의 일을 하는 AI 를 <br class=\"m\">내 노트북에 세팅해서 돌아갑니다. <br class=\"m\">우리 브랜드 톤 카드뉴스 6장은 덤입니다."},
-      {title:"다음 날 아침, AI 가 먼저 카톡으로 보고합니다",
+      {ic:"hire", title:"채용 공고 없이, 오늘 밤 세 명을 채용합니다",
+       titleHtml:"채용 공고 없이, <br>오늘 밤 세 명을 채용합니다",
+       do:"디자이너 · 마케터 · 개발자의 일을 하는 AI 를 내 노트북에 세팅해서 돌아갑니다.",
+       doHtml:"디자이너 · 마케터 · 개발자의 일을 하는 AI 를 <br>내 노트북에 세팅해서 돌아갑니다."},
+      {ic:"report", title:"다음 날 아침, AI 가 먼저 카톡으로 보고합니다",
+       titleHtml:"다음 날 아침, <br>AI 가 먼저 카톡으로 보고합니다",
        do:"한 번 시키고 끝나는 도구가 아니라, 시키지 않아도 일하고 카카오톡으로 먼저 보고하는 직원으로 만듭니다.",
        doHtml:"한 번 시키고 끝나는 도구가 아니라, <br class=\"m\">시키지 않아도 일하고 카카오톡으로 <br class=\"m\">먼저 보고하는 직원으로 만듭니다."},
-      {title:"AI 로 돈을 벌어 본 사람에게 직접 배웁니다",
+      {ic:"money", title:"AI 로 돈을 벌어 본 사람에게 직접 배웁니다",
+       titleHtml:"AI 로 돈을 벌어 본 사람에게 <br>직접 배웁니다",
        do:"AI 로 수익을 내고 앱까지 만든 강사가, 내 사업 어디에 AI 를 붙여야 매출이 되는지 짚어 드립니다.",
        doHtml:"AI 로 수익을 내고 앱까지 만든 강사가, <br class=\"m\">내 사업 어디에 AI 를 붙여야 <br class=\"m\">매출이 되는지 짚어 드립니다."}
     ],
+    /* 신청 버튼 옆(PC 왼쪽 · 휴대폰 위) 한 줄 — 이 필드가 있는 강의만 그린다 (2026-12-01 대표님) */
+    ctaLine:"수강료 10만 원으로 자동으로 일하는 AI 직원 3명을 채용합니다.",
+    ctaLineHtml:"수강료 <b>10만&nbsp;원</b>으로 자동으로 일하는 <br class=\"m\">AI 직원 3명을 채용합니다.",
     hours:4, capacity:10, enrolled:0, recruit:10,
     rating:null, ratingCount:0,
     reviews:[],
@@ -1980,10 +1986,24 @@ function wireNet(){
 /* ── ① 모집 중 ──
    남은 자리 수는 안 보여 준다. 초반에 '17석 중 17석 남음'이 뜨면
    아무도 신청 안 한 강의처럼 보여서 오히려 신청을 막는다. */
+/* hooks 아이콘 — 24 격자 · 선 1.6 · 둥근 끝. hire 세 사람(채용) · report 말풍선(보고) · money 오르는 그래프(매출) */
+const HOOK_ICON = (function(){
+  const W = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">';
+  return {
+    hire: W + '<circle cx="12" cy="8" r="3"/><path d="M6.5 19.5c0-3.1 2.5-5.5 5.5-5.5s5.5 2.4 5.5 5.5"/>'
+      + '<circle cx="5" cy="9.5" r="2.1"/><path d="M1.8 17.5c0-2.1 1.3-3.6 3.3-3.9"/>'
+      + '<circle cx="19" cy="9.5" r="2.1"/><path d="M22.2 17.5c0-2.1-1.3-3.6-3.3-3.9"/></svg>',
+    report: W + '<path d="M4.5 4h15a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V17h-2A1.5 1.5 0 0 1 3 15.5v-10A1.5 1.5 0 0 1 4.5 4z"/>'
+      + '<path d="M7.5 9h9"/><path d="M7.5 12.5h5.5"/></svg>',
+    money: W + '<path d="M3.5 20h17"/><path d="M4.5 15.5l4.5-4.5 3.5 3.5 7-7"/><path d="M14.5 7.5h5v5"/></svg>'
+  };
+})();
 function curriculum(l){
   /* 혹하는 이야기 세 개(hooks) — 번호 · 날짜 없이 제목 + 한 줄 (2026-12-01 대표님: 회차가 하나뿐인 과정에 01 · 날짜는 군더더기) */
-  if(l.hooks) return '<ul class="cur hk">' + l.hooks.map(function(s){
-    return '<li><span class="ti">' + (s.titleHtml || esc(s.title)) + '</span>'
+  /* 2026-12-01 s1201hk2: PC 3열 · 휴대폰 1열, 흰 칸 + 얇은 테두리 + 연초록 원 속 선 아이콘(HOOK_ICON) */
+  if(l.hooks) return '<ul class="hk3">' + l.hooks.map(function(s){
+    return '<li>' + (HOOK_ICON[s.ic] ? '<span class="hk-ic" aria-hidden="true">' + HOOK_ICON[s.ic] + '</span>' : "")
+      + '<span class="ti">' + (s.titleHtml || esc(s.title)) + '</span>'
       + (s.do ? '<span class="doit">' + (s.doHtml || esc(s.do)) + '</span>' : "") + '</li>';
   }).join("") + '</ul>';
   /* 하루 과정(parts) — 회차 날짜 대신 1부 · 2부 … 순서만 적는다(세부 시각은 정해지지 않음) */
@@ -2088,7 +2108,8 @@ function renderOpen(){
         ${prepBox(l)}
       </div>
       ${l.perk?`<div class="oc-perk"><span class="pk">수료 혜택</span><div class="pb">${l.perk}</div></div>`:""}
-      <div class="oc-act">
+      <div class="oc-act${l.ctaLine ? " has-cta" : ""}">
+        ${l.ctaLine ? `<p class="oc-cta">${l.ctaLineHtml || esc(l.ctaLine)}</p>` : ""}
         ${sg ? `<button class="btn wide" data-signup="${esc(l.id)}">신청서 쓰기 <i>→</i></button>`
              : `<button class="btn wide" data-apply${l.pick ? ` data-pick="${esc(l.pick)}"` : ""}>신청하기 <i>↓</i></button>`}
       </div></div>`;

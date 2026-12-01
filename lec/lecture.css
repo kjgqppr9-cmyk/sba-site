@@ -145,9 +145,19 @@ section:has(.slp){overflow-x:hidden;overflow-x:clip}
 .slp .cur .ti em{font-style:normal;color:var(--ink2);font-weight:700;font-size:15px}
 .slp .cur .dt{font-size:14px;font-weight:800;color:var(--green);white-space:nowrap}
 .slp .cur .doit{grid-column:2/4;font-size:14.5px;color:var(--ink2);line-height:1.6}
-.slp .cur.hk li{display:block;padding:18px 22px}
-.slp .cur.hk .ti{display:block;font-size:18.5px}
-.slp .cur.hk .doit{display:block;margin-top:6px;font-size:15px}
+/* 3기 혹하는 이야기 세 칸(hooks, s1201hk2) — 아래 후기 사진과 같은 3열 · 간격 14 · 둥근값 16 으로 줄을 맞춘다.
+   흰 칸 + 1px 선만, 색 띠 · 그림자 없음. 호버는 선 색만 아주 살짝. */
+.slp .hk3{list-style:none;margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.slp .hk3 li{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:24px 22px 22px;transition:border-color .22s var(--ease),transform .26s var(--ease)}
+.slp .hk3 li:hover{border-color:rgba(0,98,65,.32);transform:translateY(-2px)}
+.slp .hk3 .hk-ic{flex:none;width:44px;height:44px;border-radius:50%;background:var(--mint);color:var(--green);
+  display:grid;place-items:center}
+.slp .hk3 .hk-ic svg{width:24px;height:24px;max-width:none;display:block}
+.slp .hk3 .ti{display:block;margin-top:18px;font-size:17.5px;font-weight:800;color:var(--house);line-height:1.45;letter-spacing:-.03em}
+.slp .hk3 .doit{display:block;margin-top:8px;font-size:14.5px;color:var(--ink2);line-height:1.65}
+@media (hover:none){.slp .hk3 li:hover{transform:none;border-color:var(--line)}}
+@media (prefers-reduced-motion:reduce){.slp .hk3 li:hover{transform:none}}
 
 /* 일시 · 시간 · 장소 — 신청 직전에 눈이 한 번 더 멈춰야 하는 세 가지. */
 .slp .oc-photos{margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -204,6 +214,10 @@ section:has(.slp){overflow-x:hidden;overflow-x:clip}
 /* 신청 버튼은 오른쪽 끝. 글은 왼쪽에서 읽고, 행동은 오른쪽 끝에서 한다. */
 .slp .oc-act{display:flex;gap:12px;align-items:center;justify-content:flex-end;
   margin-top:26px;flex-wrap:wrap}
+/* 버튼 옆 한 줄(ctaLine, s1201hk2) — PC 는 버튼 왼쪽에 버튼 가운데 높이로, 휴대폰은 버튼 위 가운데 */
+.slp .oc-act.has-cta{gap:24px;flex-wrap:nowrap}
+.slp .oc-cta{margin:0;font-size:17px;font-weight:700;color:var(--house);line-height:1.5;letter-spacing:-.03em;text-align:right}
+.slp .oc-cta b{color:#D97757;font-weight:800}
 
 /* ══ 버튼 — 마우스와 손가락은 다르게 반응해야 한다 ══════════
    화살표는 아래를 가리킨다. 누르면 아래 신청 폼으로 내려가기 때문이다. */
@@ -564,6 +578,16 @@ section:has(.slp){overflow-x:hidden;overflow-x:clip}
   .slp .cur .ti{display:block;font-size:16px}
   .slp .cur .dt{display:block;margin-top:7px}
   .slp .cur .doit{display:block;margin-top:6px}
+  /* hooks: 1열 — 아이콘을 제목 왼쪽에 두어 칸 높이를 줄인다 */
+  .slp .hk3{grid-template-columns:1fr;gap:10px;margin-top:22px}
+  .slp .hk3 li{display:grid;grid-template-columns:40px 1fr;column-gap:14px;align-items:center;padding:18px 18px 18px}
+  .slp .hk3 li:hover{transform:none}
+  .slp .hk3 .hk-ic{width:40px;height:40px}
+  .slp .hk3 .hk-ic svg{width:22px;height:22px}
+  .slp .hk3 .ti{margin-top:0;font-size:16px}
+  .slp .hk3 .doit{grid-column:1/-1;margin-top:10px;font-size:14px}
+  .slp .oc-act.has-cta{flex-direction:column;align-items:stretch;gap:12px}
+  .slp .oc-cta{font-size:15.5px;text-align:center}
   .slp .oc-info{grid-template-columns:1fr;margin-top:18px}
   .slp .oc-info .oi{border-left:0;border-top:1px solid var(--line);padding:14px 16px}
   .slp .oc-info .oi:first-child{border-top:0}
