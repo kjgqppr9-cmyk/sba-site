@@ -1092,6 +1092,17 @@ const LECTURES = [
        do:"강의가 끝나면 내 브랜드를 아는 AI 가 카드뉴스를 만들고, 아침마다 카톡으로 먼저 보고합니다",
        doHtml:"강의가 끝나면 내 브랜드를 아는 AI 가 <br class=\"m\">카드뉴스를 만들고, <br class=\"m\">아침마다 카톡으로 먼저 보고합니다"}
     ],
+    hooks:[
+      {title:"채용 공고 없이, 오늘 밤 세 명을 채용합니다",
+       do:"디자이너 · 마케터 · 개발자의 일을 하는 AI 를 내 노트북에 세팅해서 돌아갑니다. 우리 브랜드 톤 카드뉴스 6장은 덤입니다.",
+       doHtml:"디자이너 · 마케터 · 개발자의 일을 하는 AI 를 <br class=\"m\">내 노트북에 세팅해서 돌아갑니다. <br class=\"m\">우리 브랜드 톤 카드뉴스 6장은 덤입니다."},
+      {title:"다음 날 아침, AI 가 먼저 카톡으로 보고합니다",
+       do:"한 번 시키고 끝나는 도구가 아니라, 시키지 않아도 일하고 카카오톡으로 먼저 보고하는 직원으로 만듭니다.",
+       doHtml:"한 번 시키고 끝나는 도구가 아니라, <br class=\"m\">시키지 않아도 일하고 카카오톡으로 <br class=\"m\">먼저 보고하는 직원으로 만듭니다."},
+      {title:"AI 로 돈을 벌어 본 사람에게 직접 배웁니다",
+       do:"AI 로 수익을 내고 앱까지 만든 강사가, 내 사업 어디에 AI 를 붙여야 매출이 되는지 짚어 드립니다.",
+       doHtml:"AI 로 수익을 내고 앱까지 만든 강사가, <br class=\"m\">내 사업 어디에 AI 를 붙여야 <br class=\"m\">매출이 되는지 짚어 드립니다."}
+    ],
     hours:4, capacity:10, enrolled:0, recruit:10,
     rating:null, ratingCount:0,
     reviews:[],
@@ -1970,6 +1981,11 @@ function wireNet(){
    남은 자리 수는 안 보여 준다. 초반에 '17석 중 17석 남음'이 뜨면
    아무도 신청 안 한 강의처럼 보여서 오히려 신청을 막는다. */
 function curriculum(l){
+  /* 혹하는 이야기 세 개(hooks) — 번호 · 날짜 없이 제목 + 한 줄 (2026-12-01 대표님: 회차가 하나뿐인 과정에 01 · 날짜는 군더더기) */
+  if(l.hooks) return '<ul class="cur hk">' + l.hooks.map(function(s){
+    return '<li><span class="ti">' + (s.titleHtml || esc(s.title)) + '</span>'
+      + (s.do ? '<span class="doit">' + (s.doHtml || esc(s.do)) + '</span>' : "") + '</li>';
+  }).join("") + '</ul>';
   /* 하루 과정(parts) — 회차 날짜 대신 1부 · 2부 … 순서만 적는다(세부 시각은 정해지지 않음) */
   if(l.parts) return '<ul class="cur">' + l.parts.map(function(s, i){
     return '<li>'

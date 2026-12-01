@@ -145,6 +145,9 @@ section:has(.slp){overflow-x:hidden;overflow-x:clip}
 .slp .cur .ti em{font-style:normal;color:var(--ink2);font-weight:700;font-size:15px}
 .slp .cur .dt{font-size:14px;font-weight:800;color:var(--green);white-space:nowrap}
 .slp .cur .doit{grid-column:2/4;font-size:14.5px;color:var(--ink2);line-height:1.6}
+.slp .cur.hk li{display:block;padding:18px 22px}
+.slp .cur.hk .ti{display:block;font-size:18.5px}
+.slp .cur.hk .doit{display:block;margin-top:6px;font-size:15px}
 
 /* 일시 · 시간 · 장소 — 신청 직전에 눈이 한 번 더 멈춰야 하는 세 가지. */
 .slp .oc-photos{margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
