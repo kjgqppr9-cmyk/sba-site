@@ -225,9 +225,9 @@ const LECTURES = [
     summaryHtml:"챗GPT 창에 묻고 답하는 단계를 넘어, <br class=\"m\">내 컴퓨터 안에서 내 브랜드를 이해하고 <br class=\"m\">일하는 AI 를 4시간에 세팅합니다.<br class=\"pc\"> "
         + "<br class=\"m\">브랜드 코어 설계, 비주얼 프로덕션, <br class=\"m\">카카오톡 자동 보고까지 완성합니다. <br class=\"m\">정원 10명 · 수강료 10만&nbsp;원.",
     photos:[
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice1c.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice2c.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice3c.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice1d.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice2d.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice3d.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
     ],
     apply:{from:"2026-09-08", to:"2026-09-17"},
     pitch:{
@@ -1063,13 +1063,13 @@ const LECTURES = [
     id:"cc-3", title:"클로드 코드 마스터클래스", edition:"3기", status:"auto", paid:true,
     host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 10명 모집",
     summary:"디자이너 · 마케터 · 개발자의 일을 함께할 AI 를, 내 브랜드를 이해하도록 내 컴퓨터 안에 4시간에 세팅합니다. "
-        + "브랜드 코어 설계, 비주얼 프로덕션, 카카오톡 자동 보고까지 완성합니다. 10명 모집 · 수강료 10만 원.",
+        + "브랜드 코어 설계, 비주얼 프로덕션, 카카오톡 자동 보고까지 완성합니다. 10명 모집 · 수강료 10만 원 · 저녁 대신 간식 제공.",
     summaryHtml:"디자이너 · 마케터 · 개발자의 일을 <br class=\"m\">함께할 AI 를, 내 브랜드를 이해하도록 <br class=\"m\">내 컴퓨터 안에 4시간에 세팅합니다.<br class=\"pc\"> "
-        + "<br class=\"m\">브랜드 코어 설계, 비주얼 프로덕션, <br class=\"m\">카카오톡 자동 보고까지 완성합니다. <br class=\"m\">10명 모집 · 수강료 10만&nbsp;원.",
+        + "<br class=\"m\">브랜드 코어 설계, 비주얼 프로덕션, <br class=\"m\">카카오톡 자동 보고까지 완성합니다. <br class=\"m\">10명 모집 · 수강료 10만&nbsp;원 · 저녁 대신 간식 제공.",
     photos:[
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice1c.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice2c.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice3c.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice1d.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice2d.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice3d.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
     ],
     apply:{from:"2026-12-01", to:"2026-12-13"},
     pitch:{
@@ -1083,7 +1083,7 @@ const LECTURES = [
       place:"상지대학교 창업보육센터<br> 5층 502호"
     },
     prep:["노트북 지참", "Claude 유료 구독 <small>(Pro 이상)</small>"],
-    note:"신청서를 내시면 <b>바로 결제 페이지</b>로 <br class=\"m\">이어집니다(신용카드).",
+    note:"저녁 시간이라 <b>저녁 대신 든든한 간식</b>을 <br class=\"m\">준비해 둡니다.<br> 신청서를 내시면 <b>바로 결제 페이지</b>로 <br class=\"m\">이어집니다(신용카드).",
     sessions:[
       {date:"2026-12-16", n:1, title:"환경 구축부터 자동 보고까지, 네 개의 모듈",
        titleHtml:"환경 구축부터 자동 보고까지, <br class=\"m\">네 개의 모듈",
@@ -1110,6 +1110,7 @@ const LECTURES = [
 | **모집 인원** | 10명 · 소수 정예 |
 | **수강료** | 10만 원 · 신청 후 바로 결제(신용카드) |
 | **준비물** | 노트북 · Claude 유료 구독(Pro 이상) |
+| **간식** | 저녁 시간이라 저녁 대신 든든한 간식을 준비해 둡니다 |
 
 ## 4시간의 설계
 | 시간 | 모듈 | 그 시간에 완성되는 것 |
@@ -1144,9 +1145,9 @@ const LECTURES = [
     summaryHtml:"디자이너 · 마케터 · 개발자의 일을 <br class=\"m\">함께할 AI 를, 내 브랜드를 이해하도록 <br class=\"m\">내 컴퓨터 안에 4시간에 세팅합니다.<br class=\"pc\"> "
         + "<br class=\"m\">브랜드 코어 설계, 비주얼 프로덕션, <br class=\"m\">카카오톡 자동 보고까지 완성합니다. <br class=\"m\">정원 10명 · 수강료 10만&nbsp;원.",
     photos:[
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice1c.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice2c.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
-      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1029c/cc1-voice3c.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice1d.jpg", alt:"월 300만 원 정도 직원을 쓰는 듯한 느낌이에요 — 30대 후반 온라인 숍 사장님"},
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice2d.jpg", alt:"왜 작은 사업체 사장님들한테 클로드가 최고인지 알게 됐습니다 — 중년 남성 대표"},
+      {src:"https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s1201img1/cc1-voice3d.jpg", alt:"클로드로 부업해서 돈 벌었다는 게 이제 이해됩니다 — 30대 디자인 프리랜서"}
     ],
     apply:{from:"2026-10-11", to:"2026-10-27"},
     pitch:{
