@@ -1495,6 +1495,7 @@ const LECTURES = [
   {id:"personal-1113", kind:"personal", from:"2026-11-13"},
   {id:"personal-1120", kind:"personal", from:"2026-11-20"},
   {id:"feelssa-1123", kind:"feelssa", from:"2026-11-23"},
+  {id:"feelssa-1209", kind:"feelssa", from:"2026-12-09"},  /* 12/2 대표님: 컴업 벤처투자 밋업(코엑스) */
   {id:"feelssa-1211", kind:"feelssa", from:"2026-12-11"},  /* 12/1 대표님: 컴업(코엑스) 천재교육 미팅 */
   {id:"feelssa-1213", kind:"feelssa", from:"2026-12-13"},  /* 12/1 대표님: 카카오 비즈니스 참가 */
   {id:"feelssa-1222", kind:"feelssa", from:"2026-12-22"}
