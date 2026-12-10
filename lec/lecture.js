@@ -1590,7 +1590,8 @@ const LECTURES = [
   {id:"feelssa-1209", kind:"feelssa", from:"2026-12-09"},  /* 12/2 대표님: 컴업 벤처투자 밋업(코엑스) */
   {id:"feelssa-1211", kind:"feelssa", from:"2026-12-11"},  /* 12/1 대표님: 컴업(코엑스) 천재교육 미팅 */
   {id:"feelssa-1213", kind:"feelssa", from:"2026-12-13"},  /* 12/1 대표님: 카카오 비즈니스 참가 */
-  {id:"feelssa-1222", kind:"feelssa", from:"2026-12-22"}
+  {id:"feelssa-1222", kind:"feelssa", from:"2026-12-22"},
+  {id:"personal-1229", kind:"personal", from:"2026-12-29", to:"2026-12-29"}  /* 12/10 대표님 */
 ];
 
 /* 동시 모집 히어로 — 신청할 수 있는 강의가 둘 이상일 때 강의 히어로에 나가는 문구(적지 않은 칸은 자동).
