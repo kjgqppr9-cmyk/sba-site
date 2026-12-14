@@ -227,6 +227,11 @@ const preLaunchRules = [
     {targetId:"relation-3",text:"함께 일할 사람과 의견이 갈릴 때 어떻게 풀지 원칙을 정해 두었다."},
     {targetId:"relation-4",text:"함께 일할 사람과 맡을 범위를 어떻게 나눌지 그림이 있다."},
   ]},
+  /* 혼자(외주 없음) + 준비 중: 위 계획형 규칙은 '함께할 사람'을 묻으므로 빠지고, 혼자형(90) 문항 중 현재형인 1·4번을 계획형으로 (2026-12-14) */
+  {key:"relation-pre-launch-solo",axisId:"relation",when:(a)=>isPreLaunch(a)&&isSoloAlone(a),priority:100,replacements:[
+    {targetId:"relation-1",text:"혼자 준비하는 일이라도 진행 상황을 스스로 점검할 시점을 정해 두었다."},
+    {targetId:"relation-4",text:"첫 거래처·고객과 일을 시작할 때 범위와 조건을 어떻게 남길지 정해 두었다."},
+  ]},
   {key:"goal-year-0-1",axisId:"goal",when:(a)=>a.yearsInBiz==="year-0-1",priority:90,replacements:[
     {targetId:"goal-4",text:"최근 몇 달 동안 가장 중요했던 일을 되돌아본 적 있다."},
   ]},
@@ -375,8 +380,57 @@ const industryRules = [
 ];
 const ALL_RULES = [...preLaunchRules,...collabRules,...revenueRules,...customerRules,...channelRules,...industryRules];
 
-/* ── buildAxisQuestions: 프로토타입과 동일 로직 ── */
+/* ── 간편 진단 (2026-12-10 대표님): 사전 3문(주력 업종·연차·인원) → 18문항(축마다 3) → 결과. 고민 영역 단계 없음.
+   묻지 않은 사전 값(고객·채널·거래 방식·외주·인원 계획·빚)은 비워 둔다 → 그 값에 걸린 교체 규칙은 걸리지 않고 원래 문항이 나온다.
+   18문항 = 아래 번호의 문항을 일반판과 같은 교체 규칙을 거친 뒤 골라 쓴다(업종·연차·인원 규칙은 그대로 적용). 점수·판정은 일반판과 같은 함수. */
+let _mode = 'full';
+const QUICK_N = {self:[2,8,10], production:[1,6,10], goal:[1,4,7], relation:[1,4,8], marketing:[1,3,10], finance:[2,4,9]};
+const QUICK_PRE_QUESTIONS = [
+  Object.assign({}, PRE_QUESTIONS.find(q=>q.id==="industry"), {extra:undefined, subtitle:"하나만 골라 주세요.<br>아직 판매 전이면 계획 기준으로 답해 주세요."}),
+  PRE_QUESTIONS.find(q=>q.id==="year"),
+  Object.assign({}, PRE_QUESTIONS.find(q=>q.id==="headcount"), {sub:undefined, options:[
+    /* 2026-12-14: 간편판은 외주 하위 질문 대신 '혼자'를 두 선택지로 나눈다. set = 고르면 함께 채울 값, pick = 지금 고른 선택지 */
+    {id:"solo-no",icon:"🧍",label:"혼자 · 외주 없음",hint:"거의 혼자 다 합니다",set:{headcount:"solo",hasOutsourcing:"no"}},
+    {id:"solo-yes",icon:"🤝",label:"혼자 · 외주 있음",hint:"정기적으로 맡기는 외부 사람·업체가 있어요",set:{headcount:"solo",hasOutsourcing:"yes"}},
+  ].concat(HEADCOUNT_OPTIONS.filter(o=>o.id!=="solo").map(o=>Object.assign({},o,{set:{headcount:o.id,hasOutsourcing:undefined}}))),
+    pick:(a)=>a.headcount==="solo"?(a.hasOutsourcing==="yes"?"solo-yes":a.hasOutsourcing==="no"?"solo-no":undefined):a.headcount}),
+];
+function preQs(){ return _mode==='quick' ? QUICK_PRE_QUESTIONS : PRE_QUESTIONS; }
+function totalQ(){ return _mode==='quick' ? 18 : 60; }
+/* 옛 저장본 다시 보기(2026-12-14): 저장 당시 문항(shown)이 지금 규칙으로 만든 문항과 다르면, 그 결과를 보는 동안만 저장 당시 문항으로 계산한다
+   (예: 「혼자+준비 중」 일반판의 relation-…:relation-solo-alone, 간편판 옛 판의 자기 7번). 새로 시작·처음으로·일반 진단 이어 풀기에서 푼다. */
+let _shownOverride = null;
+function shownToQs(axisId, arr){ return (arr||[]).map(x=>{ const id=String(x.id); const k=id.indexOf(':'); const base=k>0?id.slice(0,k):id; const n=x.n!=null?x.n:+base.split('-').pop();
+  return {id, axisId, n, text:x.text||((QUESTIONS.find(q=>q.id===base)||{}).text||''), _varKey:k>0?id.slice(k+1):undefined}; }); }
+function pickShownOverride(p){
+  if(!p||!p.shown||typeof p.shown!=='object') return null;
+  const ans=p.answers||{}; let differs=false;
+  for(const ax of AXES){
+    const arr=p.shown[ax.id]; if(!Array.isArray(arr)||!arr.length) return null;
+    if(!arr.every(x=>x&&ans[x.id]!=null)) return null; /* 저장 당시 문항에 답이 다 있어야 그대로 다시 잴 수 있다 */
+    const now=buildAxisQuestions(ax.id,_pre).map(q=>q.id).join('|'), then=arr.map(x=>x.id).join('|');
+    if(now!==then) differs=true;
+  }
+  return differs?p.shown:null;
+}
+/* 진행 중 저장본(문항 목록 없음): 같은 번호 문항이 이름만 바뀐 경우 옛 답을 새 키로 잇는다 */
+const ANSWER_ALIASES = {"relation-pre-launch-solo":["relation-solo-alone"]};
+function migrateAnswers(){
+  AXES.forEach(ax=>{ buildAxisQuestions(ax.id,_pre).forEach(q=>{
+    if(_answers[q.id]!=null||!q._varKey||!ANSWER_ALIASES[q._varKey]) return;
+    const base=q.id.split(':')[0];
+    for(const old of ANSWER_ALIASES[q._varKey]){ const k=base+':'+old; if(_answers[k]!=null){ _answers[q.id]=_answers[k]; delete _answers[k]; break; } }
+  }); });
+}
 function buildAxisQuestions(axisId, pre){
+  if(_shownOverride && _shownOverride[axisId]) return shownToQs(axisId, _shownOverride[axisId]);
+  const all = buildAxisQuestionsAll(axisId, pre);
+  if(_mode!=='quick') return all;
+  const ns = QUICK_N[axisId]||[]; return all.filter(q=>ns.includes(q.n));
+}
+
+/* ── buildAxisQuestionsAll: 프로토타입과 동일 로직 ── */
+function buildAxisQuestionsAll(axisId, pre){
   const baseline = QUESTIONS_BY_AXIS[axisId].slice(); // 원본 10개 복사
   const rules = ALL_RULES
     .filter(r=>r.axisId===axisId && r.when(pre))
@@ -480,8 +534,9 @@ const TASKS = {
   ],
   finance:[
     {ids:[4,5,8],text:"앞으로 세 달의 들어올 돈과 나갈 돈을 한 장에 적어 보세요. 부족해지는 달이 보이면 성공입니다."},
-    {ids:[1,2,3,9,10],text:"지난달 이익 숫자를 장부나 정산 기록에서 한 번 찾아 확인해 보세요."},
+    {ids:[1,2,3,10],text:"지난달 이익 숫자를 장부나 정산 기록에서 한 번 찾아 확인해 보세요."},
     {ids:[6,7],text:"앞으로 나갈 돈(지급·세금·상환)의 날짜를 한 줄씩 적어 달력에 넣어 보세요."},
+    {ids:[9],text:"대표 상품 하나의 원가·수수료·판매가를 나란히 적고, 한 개 팔 때 남는 돈을 계산해 보세요. 남는 돈이 생각보다 적다면 가격을 다시 볼 때입니다."}, /* 2026-12-14: 가격 근거(9번)가 가장 낮을 때 */
   ],
 };
 const TASK_ALL_HIGH = "지금 방식이 잘 돌아가고 있네요. 이번 두 주는 그중 하나가 실제로 작동하는지 기록으로 확인해 보세요.";
@@ -665,14 +720,20 @@ let _detail = null;
 
 /* ── 진행 저장·이어하기 (localStorage) ───────────── */
 const SAVE_KEY = "sba_hexd_save_v2";
-function saveProgress(stage){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify({v:2,stage:stage,code:_rcode,pre:_pre,preIdx:_preIdx,answers:_answers,t:Date.now()})); }catch(e){} }
+function saveProgress(stage){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify({v:2,stage:stage,mode:_mode,code:_rcode,pre:_pre,preIdx:_preIdx,answers:_answers,carry:_hxCarry||undefined,shown:_shownOverride||undefined,t:Date.now()})); }catch(e){} }
 function loadProgress(){ try{ const r=localStorage.getItem(SAVE_KEY); if(!r) return null; const d=JSON.parse(r); if(!d||d.v!==2) return null; return d; }catch(e){ return null; } }
 function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 function hasMeaningfulSave(d){ return !!(d && ((d.preIdx||0)>0 || Object.keys(d.answers||{}).length>0 || (d.pre&&d.pre.industry))); }
 function resumeProgress(root){
   const d=loadProgress(); if(!d) return;
-  _pre=normalizePre(Object.assign(emptyPreSurvey(), d.pre||{})); _preIdx=Math.min(d.preIdx||0, PRE_QUESTIONS.length-1); _answers=d.answers||{}; _rcode=d.code||null;
+  _mode=(d.mode==='quick')?'quick':'full';
+  _pre=normalizePre(Object.assign(emptyPreSurvey(), d.pre||{})); _preIdx=Math.min(d.preIdx||0, preQs().length-1); _answers=d.answers||{}; _rcode=d.code||null;
+  _hxCarry=(d.stage==='pre'&&!!d.carry); _shownOverride=(d.shown&&typeof d.shown==='object')?d.shown:null; /* 예전 결과를 다시 보다 새로 고침해도 그때 문항으로 */ /* 간편→일반 이어 풀기 중 사전질문에서 새로 고침해도 이어받기 정리·알림이 살아 있게 */
+  const rbx=root.querySelector('#resumeBox'); if(rbx) rbx.remove();
   if(d.stage==='pre'||!d.stage){ renderPre(root); return; }
+  /* 결과 단계: 이 기기에 저장된 그 결과의 문항 목록으로 다시 잰다. 진행 중: 옛 키를 새 키로 잇는다 */
+  if(!_shownOverride && d.stage==='result'){ const r=loadResultByCode(d.code); if(r) _shownOverride=pickShownOverride(Object.assign({}, r, {answers:_answers})); }
+  if(!_shownOverride) migrateAnswers();
   enterMain(root);
   /* 저장된 답을 버튼 상태로 복원 (클릭 이벤트 없이 → 효과음·중복 저장 없음) */
   Object.keys(_answers).forEach(function(qid){ const b=root.querySelector('.hexd-scale-btn[data-q="'+qid+'"][data-v="'+_answers[qid]+'"]'); if(b) b.classList.add('sel'); });
@@ -683,6 +744,7 @@ function resumeProgress(root){
     const qs=buildAxisQuestions(AXES[i].id,_pre);
     if(!qs.every(q=>_answers[q.id]!=null)){ show(root,'s-ax-'+i); return; }
   }
+  if(_mode==='quick'){ show(root,'s-ax-'+(screens.length-1)); return; } /* 간편: 고민 영역 단계 없음 → 마지막 영역에서 결과 보기 */
   if(d.stage==='concern'){ renderConcern(root); return; }
   renderConcern(root);
 }
@@ -740,14 +802,27 @@ function initBlock(root){
   preDiv.className='hexd-screen'; preDiv.id='s-pre';
   wrap.insertBefore(preDiv, resultEl);
 
-  // 인트로 시작 버튼
+  // 인트로 시작 버튼 2개: 일반(템플릿의 #startBtn, 초록 기본 · 동작 그대로) · 간편(새로 끼움, 밝은 보조 버튼) — 2026-12-14 솔·제미나이 검토로 기본을 일반으로
   const startBtn = root.querySelector('#startBtn');
-  if(startBtn) startBtn.addEventListener('click',()=>{
+  let anchor = startBtn;
+  function begin(mode){
     clearProgress();
     const rb0=root.querySelector('#resumeBox'); if(rb0) rb0.remove();
-    _answers={}; _pre=emptyPreSurvey(); _preIdx=0; _hxPreLast=-1;
+    _mode=mode; _answers={}; _pre=emptyPreSurvey(); _preIdx=0; _hxPreLast=-1; _rcode=null; _hxCarry=false; _shownOverride=null;
     renderPre(root);
-  });
+  }
+  if(startBtn){
+    const box=document.createElement('div'); box.className='hx-modes';
+    const qb=document.createElement('button'); qb.type='button'; qb.id='quickBtn'; qb.className='hexd-start-btn hx-alt';
+    qb.innerHTML='시간 없으면 3분 간편 진단 <small class="hx-btn-meta">18문항</small> <span class="hx-arr">→</span>';
+    startBtn.parentNode.insertBefore(box, startBtn); box.appendChild(startBtn); box.appendChild(qb);
+    if(startBtn.innerHTML.indexOf('hx-btn-meta')<0) startBtn.innerHTML=startBtn.innerHTML.replace('진단 시작하기','진단 시작하기 <small class="hx-btn-meta">약 10분 · 60문항</small>');
+    qb.addEventListener('click',()=>begin('quick'));
+    startBtn.addEventListener('click',()=>begin('full'));
+    anchor=box;
+    const tm=root.querySelector('.hexd-intro .hexd-time');
+    if(tm) tm.innerHTML='&#x23F1; 소요 시간: 약 10분 (사전 8문항 + 본진단 60문항)<br>시간이 없으면 간편 진단 약 3분 (사전 3문항 + 18문항)';
+  }
 
   const lo=root.querySelector('#lastOpen');
   if(lo){ let lastCode=null; lo.addEventListener('click',()=>{ if(lastCode) openByCode(root, lastCode); });
@@ -761,10 +836,10 @@ function initBlock(root){
   if(hasMeaningfulSave(sv) && startBtn && !root.querySelector('#resumeBox')){
     const rb=document.createElement('div');
     rb.className='hexd-resume'; rb.id='resumeBox';
-    rb.innerHTML='<div class="hexd-resume-txt">진행 중인 테스트가 있어요. 이어서 할까요?</div>'
+    rb.innerHTML='<div class="hexd-resume-txt">진행 중인 '+(sv.mode==='quick'?'간편 진단이':'테스트가')+' 있어요. 이어서 할까요?</div>'
       +'<div class="hexd-resume-btns"><button class="hexd-resume-go" id="resumeBtn" type="button">이어서 하기</button>'
       +'<button class="hexd-resume-new" id="resumeNew" type="button">처음부터 다시</button></div>';
-    startBtn.insertAdjacentElement('afterend', rb);
+    anchor.insertAdjacentElement('afterend', rb);
     rb.querySelector('#resumeBtn').addEventListener('click',()=>{ resumeProgress(root); });
     rb.querySelector('#resumeNew').addEventListener('click',()=>{ clearProgress(); rb.remove(); });
   }
@@ -772,10 +847,10 @@ function initBlock(root){
 
 /* ── 사전질문 렌더 v2 (단일·복수·보조 선택·하위 질문·건너뛰기) ─── */
 function preVisible(q){ return !q.showIf || !!q.showIf(_pre); }
-function preVisibleList(){ return PRE_QUESTIONS.filter(preVisible); }
+function preVisibleList(){ return preQs().filter(preVisible); }
 function preStep(dir){ /* 현재 _preIdx 에서 보이는 다음/이전 질문 인덱스, 없으면 -1 */
   let i=_preIdx+dir;
-  while(i>=0 && i<PRE_QUESTIONS.length){ if(preVisible(PRE_QUESTIONS[i])) return i; i+=dir; }
+  const L=preQs(); while(i>=0 && i<L.length){ if(preVisible(L[i])) return i; i+=dir; }
   return -1;
 }
 function optBtn(o, sel, attr){
@@ -790,12 +865,13 @@ function hexdRestoreFocus(div, f){ if(!f) return; let el=null; try{ el=f[0]==='i
 function renderPre(root){
   const div = root.querySelector('#s-pre');
   if(!div) return;
-  if(!preVisible(PRE_QUESTIONS[_preIdx])){ const n=preStep(1); if(n>=0){ _preIdx=n; } }
+  if(_preIdx>=preQs().length) _preIdx=0;
+  if(!preVisible(preQs()[_preIdx])){ const n=preStep(1); if(n>=0){ _preIdx=n; } }
   saveProgress('pre');
-  const q = PRE_QUESTIONS[_preIdx];
+  const q = preQs()[_preIdx];
   const vis = preVisibleList(); const pos = vis.indexOf(q)+1, total = vis.length;
   const isMulti = q.type==="multi";
-  const selected = _pre[q.field];
+  const selected = q.pick ? q.pick(_pre) : _pre[q.field];
 
   const optsClass = "hexd-opts"+(q.options.length>5?" cols":"");
   const optsHTML = q.options.map(o=>optBtn(o, isMulti?(selected||[]).includes(o.id):selected===o.id, 'data-opt="'+o.id+'"')).join('');
@@ -845,6 +921,8 @@ function renderPre(root){
         if(arr.includes(optId)){ arr=arr.filter(x=>x!==optId); }
         else { if(q.maxSelect&&arr.length>=q.maxSelect) arr.shift(); arr.push(optId); }
         _pre[q.field]=arr;
+      } else if(q.pick){
+        const o=q.options.find(x=>x.id===optId); if(o&&o.set) Object.assign(_pre, o.set);
       } else {
         _pre[q.field]=optId;
         if(q.extra && _pre[q.extra.field]===optId) _pre[q.extra.field]=undefined;
@@ -918,7 +996,7 @@ function enterMain(root){
     div.innerHTML =
       '<div class="hexd-progress hexd-sticky-prog">'
       +'<div class="hexd-prog-label"><span class="hx-area">영역 '+(i+1)+'/6 &middot; <b>'+ax.label+'</b> <em id="prog-'+i+'">0/'+qs.length+'</em></span>'
-      +'<span class="hx-total">전체 0/60 &middot; 0%</span></div>'
+      +'<span class="hx-total">전체 0/'+totalQ()+' &middot; 0%</span></div>'
       +'<div class="hexd-segs">'+AXES.map(function(a,k){ return '<div class="hexd-seg'+(k===i?' cur':'')+'"><i><s style="width:0%"></s></i><span>'+String(a.label).replace('관리','')+'</span></div>'; }).join('')+'</div>'
       +'</div>'
       +'<div class="hexd-axis-title">'+ax.label+' 영역</div>'
@@ -927,7 +1005,7 @@ function enterMain(root){
       +'<div class="hexd-nav hexd-sticky-nav">'
       +(i>0?'<button type="button" class="hexd-prev-btn" id="prev-'+i+'">&larr; 이전</button>':'<span class="hexd-prev-sp"></span>')
       +'<span class="hexd-left" id="left-'+i+'">'+qs.length+'문항 남았어요</span>'
-      +'<button class="hexd-next-btn" id="next-'+i+'">'+(i<5?'다음 영역 &rarr;':'거의 다 왔어요 &rarr;')+'</button>'
+      +'<button class="hexd-next-btn" id="next-'+i+'">'+(i<5?'다음 영역 &rarr;':(_mode==='quick'?'결과 보기 &rarr;':'거의 다 왔어요 &rarr;'))+'</button>'
       +'</div>';
 
     wrap.insertBefore(div, resultEl);
@@ -984,11 +1062,25 @@ function enterMain(root){
         return;
       }
       if(i<5){ show(root,'s-ax-'+(i+1)); }
+      else if(_mode==='quick'){ showResult(root); } /* 간편: 고민 영역 단계 건너뜀(결과 화면에서 고른 영역은 '문항 다시 보기' 뒤에도 유지) */
       else { saveProgress('concern'); renderConcern(root); }
     });
   });
 
-  show(root,'s-ax-0');
+  /* 이미 있는 답(간편 → 일반 이어 풀기)을 버튼에 표시하고, 빈 문항이 있는 첫 영역부터 (새로 시작하면 답이 없어 그대로 영역 1) */
+  let start=0;
+  if(Object.keys(_answers).length){
+    Object.keys(_answers).forEach(function(qid){ let k=qid; try{ if(window.CSS&&CSS.escape) k=CSS.escape(qid); }catch(e){} const b=root.querySelector('.hexd-scale-btn[data-q="'+k+'"][data-v="'+_answers[qid]+'"]'); if(b) b.classList.add('sel'); });
+    root.querySelectorAll('.hexd-screen[id^="s-ax-"]').forEach(function(div,i){ updateAxisProgress(div,i,buildAxisQuestions(AXES[i].id,_pre)); });
+    const f=AXES.findIndex(ax=>buildAxisQuestions(ax.id,_pre).some(q=>_answers[q.id]==null)); start=f<0?0:f;
+  }
+  show(root,'s-ax-'+start);
+  if(_hxCarry){ _hxCarry=false;
+    /* 일반판 문항과 id 가 달라 쓰이지 않는 간편판 답(문구가 바뀐 문항)은 지운다 */
+    const live=new Set(); AXES.forEach(ax=>buildAxisQuestions(ax.id,_pre).forEach(q=>live.add(q.id)));
+    Object.keys(_answers).forEach(k=>{ if(!live.has(k)) delete _answers[k]; }); saveProgress('main');
+    const n=AXES.reduce((t,ax)=>t+buildAxisQuestions(ax.id,_pre).filter(q=>_answers[q.id]!=null).length,0);
+    const sb=root.querySelector('#snackbar'); if(sb){ sb.textContent='간편 진단에서 답한 '+n+'문항은 이어받았어요. 남은 '+(totalQ()-n)+'문항만 답해 주세요.'; sb.classList.add('show'); setTimeout(()=>sb.classList.remove('show'),3600); } }
 }
 
 /* ── 축 진행 카운트 (렌더된 qs 기준) ─────────────── */
@@ -1288,14 +1380,135 @@ const G_CLOSE = {
   late:["오래 한 사업일수록 바꾸는 건 하나면 됩니다. {low} 하나가 바뀌면 나머지 다섯 축이 쓰이는 방식도 달라집니다.","지금까지의 방식이 사업을 여기까지 데려왔습니다. 다음 구간은 {low} 하나를 더한 방식이 데려갑니다.","오래된 사업의 성장은 새로운 것을 배우는 데서가 아니라, {topS}점짜리 습관을 {low}에 옮기는 데서 옵니다."],
   step:["오늘 이 글에서 떠오른 한 가지를 함께 일하는 사람이나 가까운 사람에게 '이번 주 안에 한다'고 말해 두세요. 말해 둔 일은 대개 됩니다.","오늘 밤 {act}부터 시작해 보세요. 첫 줄만 적어 두고 주무셔도 됩니다. 나머지는 내일의 사장님이 이어서 합니다."],
 };
+/* ── 간편 진단 전용 결과 문장 (2026-12-14) ─────────────────────────────
+   일반판 문장(STRENGTH_NOTES·G_PAIR 일부·G_LOW)은 60문항 중 간편판에서 묻지 않은 문항을 "답하셨어요"로 말한다.
+   간편판은 실제로 보여 준 문항(교체 문구 포함)만 근거로 삼는다. 키 = 문항 id(교체되면 "원래id:규칙키"), 없으면 원래 id, 그래도 없으면 문항 문장 그대로. */
+const QUICK_PHRASE = { /* "~다" 꼴 → 뒤에 "고 답하셨어요" */
+  "self-2":"일이 바빠도 잠자는 시간을 지키려 일정을 조정한다","self-8":"에너지가 높은 시간대에 중요한 일을 한다","self-10":"일이 넘치면 맡을 일을 줄이거나 도움을 요청한다",
+  "production-1":"주력 상품·서비스의 품질 기준을 정해 두었다","production-1:ind-digital":"콘텐츠·서비스의 품질 기준을 정해 두었다","production-1:ind-fnb":"메뉴·재료의 품질 기준을 정해 두었다","production-1:ind-retail":"주력 상품을 고르는 기준을 정해 두었다",
+  "production-6":"반복 업무의 순서를 문서로 정리해 두었다","production-6:ind-physical":"반복 공정의 작업 표준서를 갖고 있다","production-6:ind-wellness":"시술·상담·운영 매뉴얼을 갖고 있다","production-6:ind-service":"서비스 절차를 문서로 정리해 두었다",
+  "production-10":"약속한 완료 시점과 실제 완료 시점의 차이를 확인한다",
+  "goal-1":"1년 동안 이루려는 가장 중요한 변화를 적어 두었다","goal-4":"월말에 그달 가장 중요했던 일을 돌아본다","goal-4:goal-year-0-1":"최근 몇 달 동안 가장 중요했던 일을 되돌아봤다","goal-7":"중요한 목표를 다음에 할 작업 단위로 나눠 두었다",
+  "relation-1":"함께 일하는 상대와 진행을 확인할 시점을 정해 두었다","relation-1:relation-pre-launch":"함께할 사람과 어떻게 소통할지 계획이 있다","relation-1:relation-solo-alone":"혼자 하는 일도 진행 상황을 점검할 시점을 정해 두었다","relation-1:relation-solo-out":"외주·협력자와 진행을 확인할 시점을 정해 둔다","relation-1:relation-pre-launch-solo":"혼자 준비하는 일도 진행 상황을 점검할 시점을 정해 두었다",
+  "relation-4":"일을 시작하기 전에 맡을 범위를 합의한다","relation-4:relation-pre-launch":"함께할 사람과 맡을 범위를 어떻게 나눌지 그림이 있다","relation-4:relation-solo-alone":"거래처·고객과 범위와 조건을 글로 남긴다","relation-4:relation-solo-out":"외주를 맡기기 전에 범위와 기준을 문서로 전한다","relation-4:relation-org":"평가와 보상 기준을 문서로 정리해 두었다","relation-4:relation-pre-launch-solo":"첫 거래처·고객과 범위와 조건을 어떻게 남길지 정해 두었다",
+  "relation-8":"혼자 판단하기 어려운 문제를 의논할 외부 상대가 있다",
+  "marketing-1":"우리 브랜드의 가치를 한 줄로 말할 수 있다","marketing-1:ind-broker":"공급자와 수요자 양쪽에 주는 가치를 한 문장으로 말할 수 있다",
+  "marketing-3":"고객이 가장 많이 들어오는 경로의 성과를 확인한다","marketing-3:marketing-pre-launch":"고객이 처음 들어올 경로를 정해 두었다",
+  "marketing-10":"관심을 보인 고객에게 다음 단계를 안내하는 절차가 있다","marketing-10:marketing-pre-launch":"관심을 보인 사람에게 다음 단계를 안내할 방법을 정해 두었다",
+  "finance-2":"지난달 이익을 장부에서 바로 확인할 수 있다","finance-2:finance-pre-launch":"예상 월 매출과 손익분기점을 계산해 두었다",
+  "finance-4":"앞으로 세 달의 입출금을 미리 확인한다","finance-4:finance-pre-launch":"초기 운영을 버틸 자금이 몇 달치인지 계산해 두었다",
+  "finance-9":"가격을 정한 근거가 분명하다","finance-9:ind-fnb-f":"주요 메뉴의 원가율과 마진율을 알고 가격을 정한다",
+};
+/* 축별 칭찬 두 문장(특정 문항을 말하지 않는다) */
+const QUICK_PRAISE = {
+  self:"바쁠수록 자기 리듬을 먼저 지키는 사장님은 드뭅니다. 오래 가는 사업의 첫 번째 조건을 이미 갖고 계십니다.",
+  production:"손이 빠른 사장님은 많아도 같은 품질을 다시 내는 사장님은 적습니다. 고객이 믿고 다시 오는 이유가 여기에 있습니다.",
+  goal:"가고 싶은 곳을 이번 주 할 일로 바꾸는 힘은 쉽게 생기지 않습니다. 계획이 계획으로 끝나지 않는 사장님입니다.",
+  relation:"일을 약속과 확인으로 굴리는 분은 믿음을 잃지 않습니다. 사람과 일이 늘어나도 흔들리지 않을 바탕입니다.",
+  marketing:"누구에게 무엇을 어떻게 알릴지 정해 둔 사장님은 흔치 않습니다. 매출이 운이 아니라 구조에서 나오게 하는 힘입니다.",
+  finance:"통장을 감이 아니라 숫자로 보는 분입니다. 작은 사업에서 가장 귀한 습관입니다.",
+};
+/* 낮은 문항 설명(성장 방향 둘째 문단) — 그 한 문항만 말한다 */
+const QUICK_LOW_WHY = {
+  "self-2":"잠자는 시간을 지키는 문항에 낮게 답하셨어요. 의지가 아니라 일정에 자리가 없었던 것이라, 일을 끝내는 시간 하나를 정하는 것으로 시작합니다.",
+  "self-8":"에너지가 높은 시간에 중요한 일을 놓는 문항이 낮았습니다. 같은 일도 시간대만 옮기면 훨씬 덜 지칩니다.",
+  "self-10":"일이 넘칠 때 줄이거나 도움을 청하는 문항이 낮았습니다. 지치는 신호를 적어 두기 시작하면 무너지기 전에 줄일 수 있는 힘이 생깁니다.",
+  "production-1":"품질 기준을 정해 두는 문항이 낮았습니다. 기준 세 줄이 생기면 좋은 날의 품질을 매일의 품질로 만들 수 있습니다.",
+  "production-6":"작업 순서가 머릿속에 있고 문서로는 아직 남아 있지 않다고 답하셨어요. 순서 하나를 적어 두는 순간, 사장님이 자리를 비워도 이어지는 부분이 생깁니다.",
+  "production-10":"약속한 완료 시점과 실제 시점의 차이를 아직 적어 보지 않으셨어요. 그 차이를 적기 시작하면 고객이 가장 먼저 느끼는 부분이 사장님 손에 들어옵니다.",
+  "goal-1":"1년 동안 이루려는 변화를 적어 두는 문항이 낮았습니다. 바쁘게 일하는데 나아가는 느낌이 없었다면, 방향을 한 줄 적는 것만으로 그 느낌이 달라집니다.",
+  "goal-4":"지난 일을 돌아보는 시간이 아직 없다고 답하셨어요. 10분의 회고가 생기면 같은 실수가 반복되는 고리를 끊을 수 있습니다.",
+  "goal-7":"목표를 이번 주 할 일로 나누는 문항이 낮았습니다. 큰 목표가 책상 위로 내려오는 데는 이번 주 작업 세 개면 충분합니다.",
+  "relation-1":"진행 상황을 언제 확인할지 정해 두는 문항이 낮았습니다. 관계가 없는 게 아니라 리듬이 아직 없는 것이라, 날짜 하나를 정하면 생깁니다.",
+  "relation-1:relation-solo-alone":"진행 상황을 스스로 점검할 시점을 정해 두는 문항이 낮았습니다. 혼자 하는 일일수록 점검하는 날짜 하나가 일의 리듬을 만듭니다.",
+  "relation-1:relation-pre-launch-solo":"진행 상황을 스스로 점검할 시점을 정해 두는 문항이 낮았습니다. 혼자 준비하는 일일수록 점검하는 날짜 하나가 준비의 리듬을 만듭니다.",
+  "relation-1:relation-pre-launch":"함께할 사람과 어떻게 소통할지 정하는 문항이 낮았습니다. 시작 전에 확인할 날짜 하나만 정해 두면 출발이 훨씬 가벼워집니다.",
+  "relation-4":"일을 시작하기 전에 맡을 범위를 정하는 문항이 낮았습니다. 시작 전에 한 줄만 적어 두면 갈등이 생기는 자리가 대부분 사라집니다.",
+  "relation-4:relation-solo-alone":"거래처·고객과 범위와 조건을 글로 남기는 문항이 낮았습니다. 시작 전에 세 줄만 남겨 두면 나중에 말이 엇갈리는 자리가 대부분 사라집니다.",
+  "relation-4:relation-pre-launch-solo":"첫 거래처·고객과 범위와 조건을 어떻게 남길지 정하는 문항이 낮았습니다. 세 줄짜리 틀을 미리 만들어 두면 첫 거래가 훨씬 가벼워집니다.",
+  "relation-4:relation-org":"평가와 보상 기준을 문서로 정리하는 문항이 낮았습니다. 기준이 글로 남으면 직원이 무엇을 잘해야 하는지 묻지 않아도 알게 됩니다.",
+  "relation-8":"혼자 판단하기 어려운 문제를 의논할 상대를 묻는 문항이 낮았습니다. 상대 한 명을 미리 정해 두면 혼자 판단하는 시간이 짧아지고 결정이 빨라집니다.",
+  "marketing-1":"무엇을 누구에게 왜 파는지 한 줄로 말하는 문항이 낮았습니다. 그 한 줄이 생기는 순간 고객이 결정하기 쉬워집니다.",
+  "marketing-3":"고객이 어디서 들어오는지 숫자로 보는 문항이 낮았습니다. 이미 팔리고 있으니, 어디서 팔리는지 한 칸만 적으면 다음 수가 보입니다.",
+  "marketing-3:marketing-pre-launch":"고객이 처음 들어올 경로를 정하는 문항이 낮았습니다. 경로 하나를 정해 두면 출시 첫 달에 무엇을 볼지가 분명해집니다.",
+  "marketing-10":"관심을 보인 고객에게 다음 단계를 안내하는 절차가 아직 없다고 답하셨어요. 안내 문장 하나가 생기면 들어온 고객을 사장님이 붙잡을 수 있습니다.",
+  "marketing-10:marketing-pre-launch":"관심을 보인 사람에게 다음 단계를 안내할 방법이 아직 없다고 답하셨어요. 안내 문장 하나를 미리 만들어 두면 첫 고객을 놓치지 않습니다.",
+  "finance-2":"지난달 이익을 바로 확인하는 문항이 낮았습니다. 이익 숫자 하나를 찾아보는 순간, 열심히 판 것이 얼마나 남았는지가 사장님 손에 들어옵니다.",
+  "finance-2:finance-pre-launch":"예상 매출과 손익분기점을 계산하는 문항이 낮았습니다. 몇 개를 팔아야 본전인지 알면 첫 가격과 첫 목표가 함께 정해집니다.",
+  "finance-4":"앞으로 들어오고 나갈 돈을 미리 보는 문항이 낮았습니다. 세 달치를 한 장에 적어 두면 돈에 대한 막연함이 통제할 수 있는 날짜로 바뀝니다.",
+  "finance-4:finance-pre-launch":"초기 운영을 버틸 자금이 몇 달치인지 묻는 문항이 낮았습니다. 그 숫자 하나가 있으면 출시 일정을 무리하게 당기지 않아도 됩니다.",
+  "finance-9":"가격을 정한 근거를 묻는 문항이 낮았습니다. 상품 하나의 원가와 남는 돈을 적어 보면 가격이 감이 아니라 근거가 됩니다.",
+};
+/* 2주 과제: 간편판에서 일반판 묶음과 어긋나는 것만 덮어쓴다(나머지는 pickTask 그대로) */
+const QUICK_TASK = {
+  "self-2":"이번 주엔 업무를 끝내는 시간을 하나 정해 두고, 딱 세 번만 지켜 보세요.",
+  "self-8":"하루 중 집중이 잘되는 시간을 찾아 그 시간에 가장 중요한 일 하나를 넣어 보세요.",
+  "relation-1:relation-solo-alone":"진행 상황을 스스로 점검할 요일 하나를 정해 달력에 넣어 두세요. 10분이면 충분합니다.",
+  "relation-1:relation-pre-launch-solo":"준비 상황을 스스로 점검할 요일 하나를 정해 달력에 넣어 두세요. 10분이면 충분합니다.",
+  "relation-4:relation-solo-alone":"다음 거래처·고객 일을 시작하기 전에 범위·조건·일정을 세 줄로 적어 메시지로 보내 두세요.",
+  "relation-4:relation-pre-launch-solo":"첫 거래처·고객에게 보낼 '범위·조건·일정' 세 줄 틀을 미리 적어 두세요.",
+  "relation-4:relation-org":"직원 한 명의 역할에서 '잘했다'의 기준 세 줄을 적어, 다음 면담 때 함께 보세요.",
+  "marketing-3:marketing-pre-launch":"고객이 처음 들어올 경로 하나를 정하고, 첫 달에 몇 명이 들어오면 좋을지 숫자 하나를 적어 두세요.",
+  "finance-2:finance-pre-launch":"한 달 고정비와 상품 하나를 팔 때 남는 돈을 적고, 몇 개를 팔아야 본전인지 계산해 보세요.",
+  "finance-4:finance-pre-launch":"초기에 쓸 수 있는 돈을 한 달 고정비로 나눠, 몇 달을 버틸 수 있는지 한 줄로 적어 보세요.",
+};
+/* 1위 축의 '옆자리': 자기관리는 간편판에서 쉬는 시간(7번)을 묻지 않으므로 바꾼다 */
+function quickKey(map, q){ if(!q) return null; const id=String(q.id||''); if(map[id]!=null) return map[id]; const base=id.split(':')[0]; return map[base]!=null?map[base]:null; }
+/* 간편판 강점 문장: 그 축에서 6~7점으로 답한 문항(최대 2개) + 축 칭찬 */
+function quickHighItems(axisId){ return buildAxisQuestions(axisId,_pre).map(q=>({q, v:_answers[q.id]})).filter(x=>x.v!=null&&x.v>=6).sort((a,b)=>b.v-a.v||a.q.n-b.q.n); }
+/* 간편판 강점 소제목: 그 축에서 가장 높게(6~7점) 답한 문항의 이름. 없으면 점수만 말한다 */
+const QUICK_ITEM_TITLE = {
+  "self-2":"잠을 지키는 일정","self-8":"에너지에 맞춘 시간 배치","self-10":"넘치기 전에 줄이는 습관",
+  "production-1":"품질 기준을 정해 둔 손","production-1:ind-retail":"상품을 고르는 기준","production-6":"순서가 글로 남은 작업","production-10":"약속한 시점을 지키는 손",
+  "goal-1":"1년 방향을 적어 둔 힘","goal-4":"지난 일을 돌아보는 습관","goal-7":"목표를 작업으로 나누는 힘",
+  "relation-1":"진행을 확인하는 리듬","relation-4":"범위를 먼저 정하는 습관","relation-4:relation-org":"평가 기준을 글로 남긴 힘","relation-8":"의논할 상대가 있는 힘",
+  "marketing-1":"가치를 한 줄로 말하는 힘","marketing-3":"고객이 오는 길을 보는 눈","marketing-3:marketing-pre-launch":"첫 고객의 길을 정해 둔 눈","marketing-10":"다음 단계를 안내하는 절차",
+  "finance-2":"이익을 바로 확인하는 습관","finance-2:finance-pre-launch":"손익분기를 계산해 둔 힘","finance-4":"돈의 흐름을 미리 보는 습관","finance-4:finance-pre-launch":"버틸 자금을 계산해 둔 힘","finance-9":"근거 있는 가격",
+};
+function quickStrengthTitle(axisId, score){ const hi=quickHighItems(axisId)[0]; return hi?(quickKey(QUICK_ITEM_TITLE,hi.q)||labelOf(axisId)):'상대적으로 높게 답한 영역 · '+score+'점'; }
+function quickStrengthNote(axisId){
+  const qs=quickHighItems(axisId).slice(0,2);
+  const ph=qs.map(x=>quickKey(QUICK_PHRASE,x.q)||String(x.q.text).replace(/[.\s]+$/,''));
+  const first=ph.length?ph.map(p=>p+'고').join(', ')+' 답하셨어요.':'여섯 영역 가운데 '+labelOf(axisId)+'에 상대적으로 높게 답하셨어요.';
+  return first+' '+(QUICK_PRAISE[axisId]||'');
+}
+/* 간편판 근소 차이 안내: 축당 3문항이라 한 문항 한 칸이 약 5~6점 → 6점 이내면 순서가 바뀔 수 있다 */
+const QUICK_CLOSE_PT = 6;
+function quickCloseNotes(type){
+  if(!type||!type._rank) return [];
+  const r=type._rank, out=[]; const L=i=>labelOf(r[i].axisId);
+  const d01=r[0].score-r[1].score, d12=r[1].score-r[2].score;
+  if(type.code==='MASTER'||type.code==='BALANCED'){
+    /* 마스터·균형: 순서로 정한 유형이 아니라 점수 기준선(마스터 최저 85·폭 15, 균형 최저 70·폭 20)으로 정한 유형 → 한 칸(6점) 안에 기준선이 있으면 잠정 */
+    const vals=r.map(x=>x.score), mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), rg=mx-mn;
+    const near=type.code==='MASTER'?((mn-85)<QUICK_CLOSE_PT||(15-rg)<QUICK_CLOSE_PT):((mn-70)<QUICK_CLOSE_PT||(20-rg)<QUICK_CLOSE_PT||(85-mn<=QUICK_CLOSE_PT&&rg<=15+QUICK_CLOSE_PT));
+    if(d01<=QUICK_CLOSE_PT) out.push({pos:0, close:d01, msg:L(0)+'와 '+L(1)+(d01===0?'가 같은 점수예요.':'의 차이가 한 문항 답 정도예요.')+' 두 영역 모두 강점으로 보셔도 됩니다.'});
+    if(near) out.push({pos:9, close:0, msg:'점수가 '+(type.code==='MASTER'?'마스터':'균형 사업가')+' 기준선 가까이에 있어요. 한두 문항 답에 따라 다른 유형이 나올 수 있으니, 일반 진단(60문항)으로 한 번 더 확인해 보세요.', prov:true});
+    return out;
+  }
+  if(d01<=QUICK_CLOSE_PT){ const mir=TYPE_30[r[1].code+'-'+r[0].code];
+    out.push({pos:0, close:d01, msg:L(0)+'와 '+L(1)+(d01===0?'가 같은 점수예요.':'의 차이가 한 문항 답 정도예요.')+' 두 영역 모두 강점으로 보셔도 됩니다.'+(mir?' 순서가 바뀌면 \''+mir.nickname+'\' 유형이에요.':'')}); }
+  if(d12<=QUICK_CLOSE_PT){ out.push({pos:1, close:d12, msg:'두 번째 강점 '+L(1)+'와 그다음 '+L(2)+(d12===0?'가 같은 점수예요.':'의 차이가 한 문항 답 정도예요.')+' 일반 진단(60문항)에서는 '+L(2)+'가 두 번째 강점으로 나올 수 있어요.'}); }
+  return out;
+}
 function buildGrowth(scores, type, gap, pre, code){
   const seed=gSeed(code);
   const ranked=(type&&type._rank)||scores.slice().sort((a,b)=>b.score-a.score);
-  const top=ranked[0], top2=ranked[1], low=ranked[5], low2=ranked[4];
+  const quick=(_mode==='quick');
+  const top=ranked[0], top2=ranked[1];
+  let low=ranked[5], low2=ranked[4];
+  /* 보완할 축 = buildGap 이 정한 축(두 곳이 같은 축을 말하게) */
+  if(gap && gap.axisId && gap.axisId!==low.axisId){
+    const rest=ranked.filter(x=>x.axisId!==gap.axisId); low=ranked.find(x=>x.axisId===gap.axisId)||low; low2=rest[rest.length-1];
+  }
   const mx=top.score, mn=low.score, range=mx-mn;
-  const pair=G_PAIR[top.axisId+'>'+low.axisId]||{t:'',act:'위의 한 가지',unit:'그 숫자'};
-  const v={top:labelOf(top.axisId),topS:top.score,top2:labelOf(top2.axisId),top2S:top2.score,low:labelOf(low.axisId),lowS:low.score,low2:labelOf(low2.axisId),low2S:low2.score,gap:range,sinkGap:low2.score-low.score,act:pair.act,unit:pair.unit,topRec:G_TOPREC[top.axisId]||'늘 적는 표'};
-  v.u_ig=gJosa(pair.unit,'이','가'); v.u_eul=gJosa(pair.unit,'을','를'); v.u_eun=gJosa(pair.unit,'은','는');
+  const pkey=top.axisId+'>'+low.axisId;
+  const pair=Object.assign({}, G_PAIR[pkey]||{t:'',act:'위의 한 가지',unit:'그 숫자'});
+  const topRec=G_TOPREC[top.axisId]||'늘 적는 표';
+  const v={top:labelOf(top.axisId),topS:top.score,top2:labelOf(top2.axisId),top2S:top2.score,low:labelOf(low.axisId),lowS:low.score,low2:labelOf(low2.axisId),low2S:low2.score,gap:range,sinkGap:low2.score-low.score,act:pair.act,unit:pair.unit,topRec:topRec};
+  /* 간편판: 성장 방향의 행동은 '먼저 살펴볼 곳'의 두 주 과제와 같은 것 하나만 말한다(조합별 행동 act 를 쓰지 않는다) */
+  if(quick){ v.act='위의 과제 하나'; v.unit='해 본 기록'; }
+  v.u_ig=gJosa(v.unit,'이','가'); v.u_eul=gJosa(v.unit,'을','를'); v.u_eun=gJosa(v.unit,'은','는');
   let shape='mixed';
   if(type&&type.code==='MASTER') shape='master';
   else if(type&&type.code==='BALANCED') shape='balanced';
@@ -1305,15 +1518,29 @@ function buildGrowth(scores, type, gap, pre, code){
   else if(top.score>=80 && top2.score>=80 && top2.score-ranked[2].score>=10) shape='twin';
   const high=(shape==='master'||shape==='balanced');
   const p1=gFill(gPick(G_SHAPE[shape], seed), v);
-  const lowN=(gap&&gap.items&&gap.items.length)?gap.items[0].n:1;
-  const theme=(G_LOW[low.axisId]||[]).find(t=>t.ids.includes(lowN))||(G_LOW[low.axisId]||[])[0];
-  const allHigh=!!(gap&&gap.allHigh);
+  /* 2026-12-14: 낮은 문항·allHigh 는 성장 방향이 실제로 고른 low 축의 답에서 직접 잰다('먼저 살펴볼 곳' 축과 갈려도 섞이지 않게) */
+  const lowA=buildAxisQuestions(low.axisId,_pre).map(q=>({id:q.id,n:q.n,v:_answers[q.id]})).filter(x=>x.v!=null).sort((x,y)=>x.v-y.v||x.n-y.n);
+  const q0=(gap&&gap.lowQ&&gap.axisId===low.axisId)?gap.lowQ:(lowA[0]||null); /* 과제와 같은 문항(재무 9번 공동 최저 우선 포함) */
+  const lowN=q0?q0.n:1;
+  let theme=(G_LOW[low.axisId]||[]).find(t=>t.ids.includes(lowN))||(G_LOW[low.axisId]||[])[0];
+  if(quick){ const w=quickKey(QUICK_LOW_WHY,q0); if(w) theme={why:w}; } /* 간편판: 그 축에서 실제로 가장 낮게 답한 한 문항만 말한다 */
+  const allHigh=!!(q0&&q0.v>=6);
+  const soft=!!(q0&&q0.v===5); /* 가장 낮은 답이 '다소 그렇다' → "낮았습니다"라고 단정하지 않는다 */
   let p2=(shape==='master')?gFill(gPick(G_MASTER_P2, seed>>2), v):pair.t;
+  /* 간편판: 1위 축의 습관을 전제하는 지렛대 문장 대신, 실제로 6~7점 답한 문항(없으면 점수만)에서 시작해 같은 행동(act)으로 잇는다 */
+  if(quick && shape!=='master'){
+    const hi=quickHighItems(top.axisId)[0];
+    const lead=hi?(quickKey(QUICK_PHRASE,hi.q)||String(hi.q.text).replace(/[.\s]+$/,''))+'고 답하셨어요. 그 습관을 '+v.low+'에도 옮기면 됩니다.'
+                 :v.top+gJosa(v.top,'이','가')+' '+v.topS+'점으로 가장 앞선 영역입니다. 그 힘을 '+v.low+'에도 옮기면 됩니다.';
+    const tk=(gap&&gap.task&&!gap.allHigh&&!gap.master)?(splitSentences(gap.task)[0]||''):''; /* 두 주 과제의 첫 문장 그대로 */
+    p2=lead+(tk?' '+tk:'');
+  }
   if(shape==='master'){}
   else if(allHigh) p2+=' 다만 이 축도 대체로 높게 답하셔서, 빈 곳을 메우기보다 지금 방식이 실제로 작동하는지 기록으로 확인하는 것이 과제입니다.';
+  else if(soft) p2+=' '+v.low+'에도 \'보통\' 이하로 답하신 문항은 없습니다. \'다소 그렇다\'에 머문 문항 하나를 \'대체로 그렇다\'로 올리는 것이 다음 걸음입니다.';
   else if(theme) p2+=' '+theme.why;
   const ctx=G_CTX.filter(c=>{ try{ return !!c.when(pre||{}) && (!c.axes || c.axes.includes(low.axisId)); }catch(e){ return false; } }).slice(0,1).map(c=>c.text);
-  const recKey=(v.topRec||'').slice(-3); const orderPool=high?G_ORDER_HIGH:(pair.act.indexOf(recKey)>=0?G_ORDER.slice(1):G_ORDER);
+  const recKey=(v.topRec||'').slice(-3); const orderPool=high?G_ORDER_HIGH:((quick||pair.act.indexOf(recKey)>=0)?G_ORDER.slice(1):G_ORDER); /* 간편: '1위 축이 이미 적고 있는 표'를 전제하는 첫 문장은 쓰지 않는다 */
   const p3=[gFill(gPick(orderPool, seed>>3), v)].concat(ctx).join(' ');
   let closeKey='mid';
   if(shape==='master') closeKey='master'; else if(shape==='balanced') closeKey='balanced';
@@ -1321,8 +1548,8 @@ function buildGrowth(scores, type, gap, pre, code){
   else if(pre&&pre.yearsInBiz==='year-8-plus') closeKey='late';
   const closePool=(high?[]:G_CLOSE.step).concat(G_CLOSE[closeKey]);
   const p4=gFill(gPick(closePool, seed>>5), v);
-  const emph=[pair.act,pair.unit].filter(Boolean);
-  return {shape, paras:[p1,p2,p3,p4].filter(Boolean), pairKey:top.axisId+'>'+low.axisId, closeKey, emph};
+  const emph=[v.act,v.unit].filter(Boolean);
+  return {shape, paras:[p1,p2,p3,p4].filter(Boolean), pairKey:pkey, closeKey, emph};
 }
 
 /* ── 결과 화면 v3.5 ─────────────────────────────────── */
@@ -1385,14 +1612,21 @@ function linesOf(text, extra){ return breakText(text).map(l=>'<span class="ln">'
 function likertWord(v){ const L=LIKERT_LABELS.find(x=>x.value===v); return L?L.short:String(v); }
 /* 빈 곳 블록: 가장 낮은 축 + 낮게 답한 문항 2개(실제 보여 준 문장) + 과제 + 고민 영역 메모 */
 function buildGap(scores, type){
-  const low=lowestAxis(scores);
+  /* 2026-12-14: 보완할 축은 여기서 한 번만 정하고 성장 방향(buildGrowth)도 이 축을 쓴다. 강점으로 보여 준 1·2위 축은 동률이어도 고르지 않는다 */
+  const ex=(type&&type._rank)?new Set([type._rank[0].axisId,type._rank[1].axisId]):null;
+  const low=lowestAxis(ex?scores.filter(s=>!ex.has(s.axisId)):scores);
   const qs=buildAxisQuestions(low.axisId,_pre).map(q=>({q, v:_answers[q.id]})).filter(x=>x.v!=null);
   qs.sort((a,b)=>a.v-b.v || a.q.n-b.q.n);
-  const items=qs.slice(0,2);
+  /* 재무 9번(가격 근거)이 공동 최저면 그 문항을 앞에 둔다 → 가격·마진 과제 */
+  if(low.axisId==='finance'&&qs.length){ const i9=qs.findIndex(x=>x.q.n===9&&x.v===qs[0].v); if(i9>0) qs.unshift(qs.splice(i9,1)[0]); }
+  /* 2026-12-14: 약점 근거로는 '보통'(4점) 이하만 보여 준다. 5~7점은 낮게 답한 문항이 아니다(일반판도 같은 규칙) */
+  const items=qs.filter(x=>x.v<=4).slice(0,2);
+  const lowest=qs[0]||null; /* 과제·성장 문장은 표시와 관계없이 가장 낮게 답한 문항 기준 */
   const allHigh=qs.length>0 && qs[0].v>=6;
   const master=!!(type&&type.code==='MASTER');
+  const qt=(_mode==='quick'&&lowest)?quickKey(QUICK_TASK, lowest.q):null;
   const task=master?"여섯 축 중 사장님이 직접 하는 일 하나를 골라, 이번 두 주 동안 다른 사람에게 맡겨 보세요. 맡긴 일이 그대로 굴러가는지 기록해 보는 것이 마스터의 과제입니다."
-             :allHigh?TASK_ALL_HIGH:pickTask(low.axisId, items.length?items[0].q.n:1);
+             :allHigh?TASK_ALL_HIGH:(qt||pickTask(low.axisId, lowest?lowest.q.n:1));
   let concernNote='';
   const cons=(_pre.concerns||[]);
   if(cons.length){
@@ -1404,19 +1638,20 @@ function buildGap(scores, type){
       else if(cs){ concernNote='"먼저 해결하고 싶은 영역"으로 고르신 '+labelOf(c0)+'('+cs.score+'점)도 함께 살펴볼 곳이에요. 두 영역 중 하나부터 가볍게 시작해 보세요.'; }
     }
   }
-  return {axisId:low.axisId, score:low.score, items:items.map(x=>({id:x.q.id, n:x.q.n, text:x.q.text, v:x.v})), task, allHigh, master, concernNote};
+  return {axisId:low.axisId, score:low.score, items:items.map(x=>({id:x.q.id, n:x.q.n, text:x.q.text, v:x.v})), lowQ:lowest?{id:lowest.q.id, n:lowest.q.n, v:lowest.v}:null, task, allHigh, master, concernNote};
 }
 function renderGap(root, gap){
   const gw=root.querySelector('#gapWrap'); if(!gw) return;
   const ev=gap.items.map(x=>'<li>'+escHtml(x.text)+' <b>'+likertWord(x.v)+'</b></li>').join('');
   const head=gap.master?'그래도 한 곳을 고른다면':'먼저 살펴볼 곳';
-  const evHead=gap.master?'가장 낮게 답하신 문항도 이 정도예요':gap.allHigh?'이 영역도 대체로 높게 답하셨어요':'이렇게 답하셨어요';
+  const evHead='이렇게 답하셨어요';
+  const evNone=gap.allHigh?'이 영역도 모든 문항에 \'대체로 그렇다\' 이상으로 답하셨어요.':'이 영역에 \'보통\' 이하로 답하신 문항은 없어요. 다른 영역보다 조금 낮을 뿐이에요.';
   const taskHead=gap.master?'마스터에게 드리는 두 주 과제':'이번 두 주에 해 볼 만한 것';
   const masterNote=gap.master?'<p class="hexd-foot">'+linesOf('꼭 알아 두실 것 하나. 여섯 축을 다 잘하는 사장님의 사업은 사장님이 곧 시스템이 됩니다. 사장님이 자리를 비우는 순간 어느 축이 먼저 멈추는지, 그것이 점수표에 없는 진짜 빈 곳입니다.')+'</p>':'';
   gw.innerHTML=eyebrow(head)
     +'<div class="hexd-gap-axis"><b class="nm">'+labelOf(gap.axisId)+'</b><span class="sc">'+gap.score+'</span></div>'
     +'<p class="hexd-gap-desc">'+(AXIS_DESC[gap.axisId]||'')+'</p>'
-    +(ev?'<h4 class="hexd-gap-sub">'+evHead+'</h4><ul class="hexd-gap-ev">'+ev+'</ul>':'')
+    +(ev?'<h4 class="hexd-gap-sub">'+evHead+'</h4><ul class="hexd-gap-ev">'+ev+'</ul>':'<p class="hexd-foot hexd-gap-none">'+linesOf(evNone)+'</p>')
     +'<h4 class="hexd-gap-sub">'+taskHead+'</h4><div class="hexd-gap-task">'+linesOf(gap.task)+'</div>'
     +masterNote
     +(gap.concernNote?'<p class="hexd-foot">&#8251; '+linesOf(gap.concernNote)+'</p>':'')
@@ -1426,13 +1661,63 @@ function renderGap(root, gap){
 }
 /* 상담 신청: 컨설팅 페이지의 상담 신청서로, 결과 코드를 붙여 이동(신청서가 숨은 칸에 자동 첨부) — 결과 화면의 두 버튼이 같이 쓴다 */
 /* 방금 낸 결과의 서버 저장이 아직이면 최대 2.5초 기다린다. 실패했으면 한 번 다시 보낸다. 그래도 안 되면 그냥 이동(결과는 이 기기에 있다) */
-let _saveP=null, _saveDoc=null, _going=false;
+let _saveP=null, _saveDoc=null, _going=false, _docNow=null;
+/* 상담 페이지에서 뒤로 왔을 때(bfcache) 버튼이 잠긴 채 남지 않게 */
+window.addEventListener('pageshow', function(){ _going=false; });
+function storeLocal(p){ try{ const all=JSON.parse(localStorage.getItem(RESULTS_KEY)||'{}'); all[p.code]=p; const keys=Object.keys(all).sort((a,b)=>(all[b].t||0)-(all[a].t||0)); keys.slice(20).forEach(k=>{ delete all[k]; }); localStorage.setItem(RESULTS_KEY, JSON.stringify(all)); }catch(e){} }
+/* 같은 원본 결과 + 같은 고민 영역이면 언제 다시 눌러도 같은 코드(재시도 때 다른 코드로 기록이 또 쌓이지 않게) */
+function detCode(seed){ let h=2166136261>>>0; const s=String(seed||''); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  let out=''; for(let k=0;k<6;k++){ out+=CODE_ALPHABET[h%CODE_ALPHABET.length]; h=Math.imul(h^(h>>>13),1274126177)>>>0; } return out; }
 function goConsult(){
-  const go=()=>{ location.href='/cmpwyv9vbez2s01unagivd0pq?code='+encodeURIComponent(_rcode||''); };
-  if(!_saveP||!_saveDoc||_saveDoc.code!==_rcode){ go(); return; }
-  if(_going) return; _going=true;
-  const doc=_saveDoc, limit=new Promise(r=>setTimeout(r,2500));
-  Promise.race([_saveP.then(ok=>ok||saveToServer(doc)), limit]).then(go,go);
+  if(_going) return; /* 이중 클릭으로 기록이 겹치지 않게 */
+  /* 누른 순간의 결과·선택. 저장을 기다리는 사이 일반 진단 이어 풀기·다시 진단·고민 영역 변경으로 바뀌었으면 늦게 온 응답으로 상태를 바꾸거나 이동하지 않는다 */
+  const startCode=_rcode, startMode=_mode, startCon=(_pre.concerns||[]).join(',');
+  const still=()=>_rcode===startCode && _mode===startMode && (_pre.concerns||[]).join(',')===startCon && !!document.querySelector('.hexd #s-result.active');
+  const nav=(c, saved)=>{
+    const url='/cmpwyv9vbez2s01unagivd0pq?code='+encodeURIComponent(c||'');
+    if(saved===false){ /* 결과 저장이 확인되지 않음: 신청은 막지 않고, 알린 뒤 이동한다 */
+      const sb=document.querySelector('.hexd #snackbar'); if(sb){ sb.textContent='결과 저장이 확인되지 않았어요. 신청은 그대로 진행되니, 상담 때 이 결과 화면을 보여 주세요.'; sb.classList.add('show'); }
+      setTimeout(()=>{ location.href=url; },1800); return; }
+    location.href=url;
+  };
+  /* 원래 코드의 저장 확인: 진행 중인 저장을 기다리고, 실패했으면 한 번 다시 보낸다(최대 limitMs) */
+  const confirmOrig=(code, doc, limitMs)=>{
+    const op=(_saveDoc&&_saveDoc.code===code&&_saveP)?_saveP:Promise.resolve(false);
+    return Promise.race([op.then(ok=>ok||(doc?saveToServer(doc):false)), new Promise(r=>setTimeout(()=>r(false),limitMs))]).then(ok=>ok===true,()=>false);
+  };
+  /* 간편판: 결과 화면에서 고른 고민 영역은 이미 보낸 기록(공개 채널은 생성만 됨)에 넣을 수 없다 → 지금 화면 값으로 새 코드 문서를 만들어 저장하고,
+     저장이 성공(true)했을 때만 그 코드로 신청한다. 실패·2.5초 초과면 원래 코드의 저장을 확인한 뒤 원래 코드로 간다. from = 처음 결과 코드 */
+  if(_mode==='quick' && typeof _docNow==='function' && _rcode){
+    const orig=_rcode;
+    const base=(_saveDoc&&_saveDoc.code===orig)?_saveDoc:loadResultByCode(orig);
+    const cOf=d=>(d&&(d.concerns&&d.concerns.length?d.concerns:(d.pre&&d.pre.concerns)))||[];
+    const want=(_pre.concerns||[]).slice(), had=cOf(base);
+    if(want.join(',')!==had.join(',')){
+      const root0=(base&&base.from)||orig;
+      /* 다시 저장한 결과에서 원래 결과와 같은 선택으로 되돌렸으면(예: 고른 영역 해제) 새로 쌓지 않고 원래 코드로 간다 */
+      const first=(base&&base.from)?loadResultByCode(base.from):null;
+      if(first && cOf(first).join(',')===want.join(',')){ _rcode=first.code; _saveDoc=first; _saveP=Promise.resolve(true); saveProgress('result'); nav(first.code); return; }
+      _going=true;
+      const doc=Object.assign(_docNow(detCode('concern|'+root0+'|'+want.join(','))), {from:root0});
+      const odoc=(base&&base.scores)?base:Object.assign(_docNow(orig), base&&base.from?{from:base.from}:{});
+      /* 2.5초 안에 끝나지 않으면 요청을 끊어 고아 기록을 줄인다(이미 서버가 받은 경우는 막을 수 없음) */
+      const ac=(typeof AbortController==='function')?new AbortController():null;
+      const limit=new Promise(r=>setTimeout(()=>{ if(ac) try{ ac.abort(); }catch(e){} r(false); },2500));
+      const back=()=>{ confirmOrig(orig, odoc, 1500).then(ok=>{ if(!still()){ _going=false; return; } nav(orig, ok); }); };
+      Promise.race([saveToServer(doc, ac&&ac.signal), limit]).then(ok=>{
+        if(ok===true){
+          storeLocal(doc); /* 서버에 생긴 기록은 이 기기에도 남긴다 */
+          if(!still()){ _going=false; return; }
+          _saveDoc=doc; _saveP=Promise.resolve(true); _rcode=doc.code; saveProgress('result'); nav(doc.code);
+        } else back();
+      }, back);
+      return;
+    }
+  }
+  if(!_saveP||!_saveDoc||_saveDoc.code!==_rcode){ nav(_rcode); return; } /* 예전에 저장한 결과를 다시 연 경우 등: 저장 여부를 여기서 알 수 없어 그대로 간다 */
+  _going=true;
+  const code=_rcode;
+  confirmOrig(code, _saveDoc, 2500).then(ok=>{ if(!still()){ _going=false; return; } nav(code, ok); });
 }
 /* 익명 저장: 이름·연락처 없음. 기본은 이 기기(localStorage)에 두고, 저장소 연결 함수(window.SBA_HEXD_SAVE)가 있으면 그쪽으로도 보낸다 */
 const RESULTS_KEY="sba_hexd_results_v2";
@@ -1457,27 +1742,27 @@ function serverDoc(p){
   p=withoutDebt(p);
   const sc={}; (p.scores||[]).forEach(s=>{ sc[s.axisId]=s.score; });
   const gapItems=(p.gapItems||[]).map(x=>'"'+x.text+'" — '+x.word).join('\n');
-  const summary=['사전: '+JSON.stringify(p.pre||{}),'먼저 살펴볼 곳: '+(p.gapLabel||'')+' '+(p.gapScore!=null?p.gapScore+'점':''),'낮게 답한 문항:\n'+gapItems,'과제: '+(p.gap&&p.gap.task||''),'고민 영역: '+((p.concerns||[]).join(', ')||'없음'),'동률: '+JSON.stringify(p.tie||[])].join('\n\n');
+  const summary=['진단 방식: '+(p.mode==='quick'?'간편(사전 3 + 18문항)':'일반(사전 8 + 60문항)'),'사전: '+JSON.stringify(p.pre||{}),'먼저 살펴볼 곳: '+(p.gapLabel||'')+' '+(p.gapScore!=null?p.gapScore+'점':''),'낮게 답한 문항:\n'+gapItems,'과제: '+(p.gap&&p.gap.task||''),'고민 영역: '+((p.concerns||[]).join(', ')||(p.mode==='quick'?'고르지 않음(간편: 결과 화면에서 선택)':'없음'))+(p.from?' (결과 '+p.from+'에 고민 영역을 더해 다시 저장)':''),'동률: '+JSON.stringify(p.tie||[])].join('\n\n');
   return {code:p.code, date:new Date(p.t||Date.now()).toISOString(), user:p.user||'', type:p.type, nickname:p.nickname||'',
     scoreSelf:sc.self, scoreProduction:sc.production, scoreGoal:sc.goal, scoreRelation:sc.relation, scoreMarketing:sc.marketing, scoreFinance:sc.finance,
-    lowest:p.gapLabel||'', summary:summary, version:'v'+(p.v||2)+'.5',
-    payload:JSON.stringify({pre:p.pre, answers:p.answers, shown:p.shown, gap:p.gap, tie:p.tie, concerns:p.concerns})};
+    lowest:p.gapLabel||'', summary:summary, version:'v'+(p.v||2)+'.5'+(p.mode==='quick'?'-quick':''), /* version 은 짧은 글 칸 → 간편은 -quick 을 붙여 구분(새 칸은 만들지 않음) */
+    payload:JSON.stringify({mode:p.mode||'full', from:p.from||undefined, pre:p.pre, answers:p.answers, shown:p.shown, gap:p.gap, tie:p.tie, concerns:p.concerns})};
 }
 /* 결과: Promise<true|false> (true = 저장됨 또는 이미 보냄) */
-function saveToServer(p){
+function saveToServer(p, signal){
   try{
     if(!window.fetch) return Promise.resolve(false);
     const key='sba_hexd_sent_'+p.code; try{ if(sessionStorage.getItem(key)) return Promise.resolve(true); }catch(e){}
     const body=JSON.stringify(serverDoc(p)), tok=customerToken();
     function ok(){ try{ sessionStorage.setItem(key,'1'); }catch(e){} }
-    function toPublic(){ return fetch(CDB_URL,{method:'POST',mode:'cors',headers:cdbHeaders(''),body:body}).then(r=>{ if(r.ok){ ok(); return true; } console.warn('[sba-hexd] 저장 응답',r.status); return false; }); }
+    function toPublic(){ if(signal&&signal.aborted) return Promise.resolve(false); return fetch(CDB_URL,{method:'POST',mode:'cors',headers:cdbHeaders(''),body:body,signal:signal||undefined}).then(r=>{ if(r.ok){ ok(); return true; } console.warn('[sba-hexd] 저장 응답',r.status); return false; }); }
     /* 로그인 회원 → 본인 채널(소유자 기록, 다른 기기에서 조회 가능). 실패하면 공개 채널로 */
-    const first = tok ? fetch(CDB_MY_URL,{method:'POST',mode:'cors',headers:cdbHeaders(tok),body:body}).then(r=>{ if(r.ok){ ok(); return true; } return false; }).catch(()=>false) : Promise.resolve(false);
+    const first = tok ? fetch(CDB_MY_URL,{method:'POST',mode:'cors',headers:cdbHeaders(tok),body:body,signal:signal||undefined}).then(r=>{ if(r.ok){ ok(); return true; } return false; }).catch(()=>false) : Promise.resolve(false);
     return first.then(done=>done||toPublic()).catch(e=>{ console.warn('[sba-hexd] 저장 실패',e); return false; });
   }catch(e){ return Promise.resolve(false); }
 }
 function persistResult(p){
-  try{ const all=JSON.parse(localStorage.getItem(RESULTS_KEY)||'{}'); all[p.code]=p; const keys=Object.keys(all).sort((a,b)=>(all[b].t||0)-(all[a].t||0)); keys.slice(20).forEach(k=>{ delete all[k]; }); localStorage.setItem(RESULTS_KEY, JSON.stringify(all)); }catch(e){}
+  storeLocal(p);
   _saveDoc=p; _saveP=saveToServer(p);
   try{ if(typeof window.SBA_HEXD_SAVE==='function') window.SBA_HEXD_SAVE(withoutDebt(p)); }catch(e){}
 }
@@ -1489,7 +1774,7 @@ function fetchMyLastResult(cb){
       const row=Array.isArray(rows)?rows[0]:null; if(!row||!row.code){ cb(null); return; }
       let pl={}; try{ pl=JSON.parse(row.payload||'{}')||{}; }catch(e){}
       if(!pl.answers){ cb(null); return; }
-      const p={code:String(row.code).toUpperCase(), t:Date.parse(row.date)||Date.now(), v:2, user:row.user||'', pre:pl.pre||{}, shown:pl.shown||null, answers:pl.answers||{}, gap:pl.gap||null, tie:pl.tie||[], concerns:pl.concerns||[], type:row.type||'', nickname:row.nickname||'', fromServer:true};
+      const p={code:String(row.code).toUpperCase(), t:Date.parse(row.date)||Date.now(), v:2, mode:(pl.mode==='quick'?'quick':'full'), user:row.user||'', pre:pl.pre||{}, shown:pl.shown||null, answers:pl.answers||{}, gap:pl.gap||null, tie:pl.tie||[], concerns:pl.concerns||[], from:pl.from||undefined, type:row.type||'', nickname:row.nickname||'', fromServer:true};
       try{ const all=JSON.parse(localStorage.getItem(RESULTS_KEY)||'{}'); if(!all[p.code]){ all[p.code]=p; localStorage.setItem(RESULTS_KEY, JSON.stringify(all)); } }catch(e){}
       try{ sessionStorage.setItem('sba_hexd_sent_'+p.code,'1'); }catch(e){} /* 다시 열 때 서버에 또 저장하지 않게 */
       cb(p);
@@ -1497,6 +1782,7 @@ function fetchMyLastResult(cb){
 }
 function loadLastResult(){ try{ const all=JSON.parse(localStorage.getItem(RESULTS_KEY)||'{}'); const k=Object.keys(all).sort((a,b)=>(all[b].t||0)-(all[a].t||0))[0]; return k?all[k]:null; }catch(e){ return null; } }
 let _rcode=null;
+var _hxCarry=false; /* 간편 → 일반으로 넘어가며 답을 이어받았는지(첫 영역에서 한 번 알림) */
 function showResult(root, opts){
   opts=opts||{};
   const scores = AXES.map(ax=>{ const qs=buildAxisQuestions(ax.id,_pre); const st=axisStats(_answers,qs); return {axisId:ax.id, code:ax.code, color:ax.color, score:likertToScore(st.mean), rawAvg:st.mean, stats:st}; });
@@ -1514,6 +1800,20 @@ function showResult(root, opts){
   root.querySelector('#r-name').textContent=type.nickname;
   root.querySelector('#r-liner').innerHTML=breakText(type.oneLiner, 20).map(escHtml).join('<br>');
   const an=root.querySelector('#r-axisnote'); if(an){ an.textContent=type.axisNote||''; an.style.display=type.axisNote?'block':'none'; }
+  /* 간편 진단 표시(2026-12-14): 표제란 위 작은 꼬리표 + 공유 카드가 읽는 data-mode */
+  const quick=(_mode==='quick');
+  const qClose=quick?quickCloseNotes(type):[];
+  const coTop=qClose.some(n=>n.pos===0); /* 간편: 1·2위가 6점 이내 → 공동 강점 */
+  const combo=!(type.code==='MASTER'||type.code==='BALANCED');
+  /* 잠정: 조합형은 순서가 흔들릴 때, 마스터·균형은 기준선이 가까울 때 */
+  const prov=combo?qClose.length>0:qClose.some(n=>n.prov);
+  if(an&&coTop&&combo){ const r=type._rank; an.textContent=labelOf(r[0].axisId)+'와 '+labelOf(r[1].axisId)+'가 거의 같아 공동 강점입니다.'; an.style.display='block'; }
+  const resEl=root.querySelector('#s-result'); if(resEl) resEl.setAttribute('data-mode', _mode);
+  let qt=root.querySelector('#r-quick');
+  if(quick){
+    if(!qt){ qt=document.createElement('p'); qt.id='r-quick'; qt.className='hexd-quick-tag'; const nm=root.querySelector('#r-name'); if(nm&&nm.parentNode) nm.parentNode.insertBefore(qt, nm); }
+    if(qt){ qt.textContent='간편 진단 · 18문항'+(prov?' · 잠정 유형':''); qt.style.display=''; }
+  } else if(qt){ qt.style.display='none'; }
 
   /* 치수 */
   const ranked=(type._rank||scores.slice().sort((a,b)=>b.score-a.score));
@@ -1523,7 +1823,7 @@ function showResult(root, opts){
   const grid=root.querySelector('#scoresGrid'); grid.innerHTML='';
   scores.forEach((s)=>{
     const cls=type.code==='MASTER'?'top':strongSet.has(s.axisId)?'top':weakSet.has(s.axisId)?'low':'';
-    const tag=type.code==='MASTER'?'':cls==='top'?'강점':cls==='low'?'보강':'';
+    const tag=type.code==='MASTER'?'':cls==='top'?(coTop?'공동 강점':'강점'):cls==='low'?'보강':'';
     const row=document.createElement('div'); row.className='hexd-row'; row.title=AXIS_DESC[s.axisId]||'';
     row.innerHTML='<div class="lb"><span class="hexd-score-label">'+labelOf(s.axisId)+'</span><small>'+AXIS_EN[s.axisId]+'</small></div>'
       +'<div class="track"><div class="fill '+cls+'" style="width:0%"></div></div>'
@@ -1532,16 +1832,36 @@ function showResult(root, opts){
     const f=row.querySelector('.fill'); requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.width=s.score+'%'; }); });
   });
   const tn=root.querySelector('#tieNote');
-  if(tn){ const notes=(type._tieNotes||[]).map(n=>n.msg); tn.innerHTML=notes.map(m=>'<div>&#8251; '+linesOf(m)+'</div>').join(''); tn.style.display=notes.length?'block':'none'; }
+  if(tn){ const notes=(quick?qClose:(type._tieNotes||[])).map(n=>n.msg); tn.innerHTML=notes.map(m=>'<div>&#8251; '+linesOf(m)+'</div>').join(''); tn.style.display=notes.length?'block':'none'; }
+  /* 간편 진단 안내 + 일반 진단으로 (기존 '상담 신청 글자 링크' 모양 재사용) */
+  let qn=root.querySelector('#quickNote');
+  if(_mode==='quick'){
+    if(!qn){ qn=document.createElement('p'); qn.id='quickNote'; qn.className='hexd-gap-cta hexd-quick-note'; const sc=root.querySelector('#scoresCard'); if(sc) sc.appendChild(qn); }
+    qn.innerHTML='간편 진단(축마다 3문항) 결과라 한두 문항에 따라 유형이 달라질 수 있어요. 일반 진단으로 더 정확히 볼 수 있고, 이미 답한 문항(최대 18개)은 이어받아 남은 문항만 풀면 돼요.<br><button type="button" data-full>일반 진단으로 더 정확히 보기 &rsaquo;</button>';
+    qn.querySelector('[data-full]').onclick=()=>{
+      /* 2026-12-14: 사전 답(업종·연차·인원·외주)과 본 문항 답을 이어받는다. 일반판 문항 id 가 같은 답(= 같은 문장)만 그대로 쓰이고 나머지를 푼다 */
+      const keep={industry:_pre.industry, yearsInBiz:_pre.yearsInBiz, headcount:_pre.headcount, hasOutsourcing:_pre.hasOutsourcing};
+      const carry=Object.assign({}, _answers);
+      root.querySelectorAll('.hexd-screen[id^="s-ax-"], #s-concern').forEach(el=>el.remove());
+      const rbx=root.querySelector('#resumeBox'); if(rbx) rbx.remove();
+      clearProgress(); _rcode=null; _mode='full'; _shownOverride=null; _answers=carry; _pre=normalizePre(Object.assign(emptyPreSurvey(), keep)); _hxPreLast=-1; _hxCarry=true;
+      const L=preQs(); const first=L.findIndex(q=>{ const v=_pre[q.field]; return Array.isArray(v)?!v.length:v==null; }); _preIdx=first<0?0:first;
+      renderPre(root);
+    };
+    qn.style.display='block';
+  } else if(qn){ qn.style.display='none'; }
 
   /* 강점 풀어 쓰기 (칭찬 먼저) */
   const swWrap=root.querySelector('#swWrap');
   if(swWrap){
     const st=(type.strengths||[]).slice(0,2);
-    const notes=(typeof STRENGTH_NOTES!=='undefined'&&STRENGTH_NOTES[type.code])||[];
     const parts=type.code.indexOf('-')>0?type.code.split('-'):null;
+    /* 간편판: 묻지 않은 문항을 말하지 않도록 실제로 6~7점 준 문항만 근거로 쓴 문장(마스터·균형은 전체 요약 문장이라 그대로, '60문항'만 바꿈) */
+    const notes=(quick&&parts)?parts.map(c=>byCode[c]?quickStrengthNote(byCode[c].axisId):'')
+      :((typeof STRENGTH_NOTES!=='undefined'&&STRENGTH_NOTES[type.code])||[]).map(n=>quick?String(n).replace('60문항','18문항'):n);
     const items=st.map((t,i)=>{
       const ax=parts?byCode[parts[i]]:null;
+      if(quick&&ax) t=quickStrengthTitle(ax.axisId, ax.score);
       const axTxt=ax?labelOf(ax.axisId)+' &middot; '+ax.score:'여섯 영역';
       return '<div class="hexd-st-it"><div class="ax"><b>'+(i+1)+'</b>'+axTxt+'</div><h5>'+escHtml(t)+'</h5>'+(notes[i]?para(notes[i]):'')+'</div>';
     }).join('');
@@ -1582,6 +1902,23 @@ function showResult(root, opts){
   const shareMsg='나는 "'+type.nickname+'" 유형 사업가! 나의 유형도 알아보기 → '+shareUrl;
   const enc=encodeURIComponent(shareMsg);
   root.querySelector('#consultBtn').onclick=goConsult;
+  /* 고민 영역 한 줄(간편판만, 2026-12-14): 상담 버튼 위에서 하나 고르면 상담 신청에 함께 간다(goConsult 가 그 값을 담아 다시 저장) */
+  let cp=root.querySelector('#concernPick');
+  const ctaSub=root.querySelector('#ctaSub');
+  if(quick){
+    if(!cp){ cp=document.createElement('div'); cp.id='concernPick'; cp.className='hexd-concern-pick'; const row=root.querySelector('#shareWrap .hexd-cta-row'); if(row&&row.parentNode) row.parentNode.insertBefore(cp,row); }
+    const paint=()=>{
+      const cur=(_pre.concerns||[])[0]||'';
+      cp.innerHTML='<p class="hexd-concern-q">상담에서 먼저 이야기하고 싶은 영역 하나 <span>(선택)</span></p><div class="hexd-chips">'
+        +CONCERN_OPTIONS.map(o=>'<button type="button" class="hexd-chipb'+(cur===o.id?' main':'')+'" data-cn="'+o.id+'" aria-pressed="'+(cur===o.id)+'">'+o.label+'</button>').join('')+'</div>';
+      cp.querySelectorAll('[data-cn]').forEach(b=>{ b.onclick=()=>{
+        const id=b.getAttribute('data-cn'); _pre.concerns=(cur===id)?[]:[id]; saveProgress('result');
+        renderGap(root, buildGap(scores, type)); paint(); };
+      });
+      if(ctaSub) ctaSub.textContent=cur?'신청서에 이번 진단 결과와 고르신 영역('+labelOf(cur)+')이 함께 전달됩니다':'신청서에 이번 진단 결과가 함께 전달됩니다';
+    };
+    paint(); cp.style.display='';
+  } else { if(cp) cp.style.display='none'; if(ctaSub) ctaSub.textContent='신청서에 이번 진단 결과가 함께 전달됩니다'; }
   root.querySelector('#reviewBtn').onclick=()=>show(root,'s-ax-0');
   /* 후기 남기기: 테마의 후기 글쓰기 스크립트(sbaResultChar)와 같은 형식으로 결과 캐릭터를 기억한 뒤 게시판 글쓰기로 이동 */
   const rw=root.querySelector('#reviewWrite'); if(rw) rw.onclick=()=>{
@@ -1591,7 +1928,8 @@ function showResult(root, opts){
   };
   root.querySelector('#restartBtn').onclick=()=>{
     root.querySelectorAll('.hexd-screen[id^="s-ax-"], #s-concern').forEach(el=>el.remove());
-    clearProgress(); _rcode=null;
+    const rbx=root.querySelector('#resumeBox'); if(rbx) rbx.remove();
+    clearProgress(); _rcode=null; _mode='full'; _hxCarry=false; _shownOverride=null;
     _answers={}; _pre=emptyPreSurvey(); _preIdx=0;
     show(root,'s-intro');
   };
@@ -1600,13 +1938,24 @@ function showResult(root, opts){
   mountResultRadar(root, scores, lowestIdx); /* 화면이 보인 뒤에 붙여야 크기가 잡힌다 */
   hexdArmReveal(root);
 
+  /* 저장 문서(지금 화면 기준): 처음 저장과 상담 재저장(goConsult)이 같이 쓴다. 답은 지금 보이는 문항 것만 */
+  _docNow=function(code){
+    const shown={}, answers={};
+    AXES.forEach(ax=>{ shown[ax.id]=buildAxisQuestions(ax.id,_pre).map(q=>{ if(_answers[q.id]!=null) answers[q.id]=_answers[q.id]; return {id:q.id, n:q.n, text:q.text}; }); });
+    const g=buildGap(scores, type);
+    return {code:code, t:Date.now(), v:2, mode:_mode, user:(window.__sbaHexdUser||''), pre:JSON.parse(JSON.stringify(_pre)), shown, answers,
+      scores:scores.map(s=>({axisId:s.axisId, score:s.score})), type:type.code, nickname:type.nickname,
+      tie:(type._tieNotes||[]).map(n=>({pos:n.pos, step:n.step})).concat(qClose.map(n=>({pos:n.pos, quickClose:n.close}))), gap:{axisId:g.axisId, items:g.items.map(x=>x.id), task:g.task}, concerns:(_pre.concerns||[]).slice(),
+      gapLabel:labelOf(g.axisId), gapScore:g.score, gapItems:g.items.map(x=>({text:x.text, word:likertWord(x.v)}))};
+  };
   /* 익명 저장 (결과 화면이 뜰 때 1회) */
   if(!opts.replay){
-    const shown={}; AXES.forEach(ax=>{ shown[ax.id]=buildAxisQuestions(ax.id,_pre).map(q=>({id:q.id, n:q.n, text:q.text})); });
-    persistResult({code:_rcode, t:Date.now(), v:2, user:(window.__sbaHexdUser||''), pre:JSON.parse(JSON.stringify(_pre)), shown, answers:Object.assign({},_answers),
-      scores:scores.map(s=>({axisId:s.axisId, score:s.score})), type:type.code, nickname:type.nickname,
-      tie:(type._tieNotes||[]).map(n=>({pos:n.pos, step:n.step})), gap:{axisId:gap.axisId, items:gap.items.map(x=>x.id), task:gap.task}, concerns:(_pre.concerns||[]).slice(),
-      gapLabel:labelOf(gap.axisId), gapScore:gap.score, gapItems:gap.items.map(x=>({text:x.text, word:likertWord(x.v)}))});
+    const d=_docNow(_rcode), prev=loadResultByCode(_rcode);
+    let sent=false; try{ sent=!!sessionStorage.getItem('sba_hexd_sent_'+_rcode); }catch(e){}
+    /* 「문항 다시 보기」→「결과 보기」로 같은 코드에 다시 들어온 경우: 서버에 이미 보낸 고민 영역·from 을 그대로 둔다
+       (화면에서 고른 영역이 서버 것과 다르면 goConsult 가 그 차이를 보고 새 코드로 저장한다) */
+    if(prev){ if(prev.from) d.from=prev.from; if(sent){ d.concerns=(prev.concerns||[]).slice(); d.pre.concerns=((prev.pre&&prev.pre.concerns)||prev.concerns||[]).slice(); } }
+    persistResult(d);
   }
 }
 /* 저장된 결과 다시 보기 (이 기기) */
@@ -1615,7 +1964,10 @@ function openByCode(root, code){
   const sb=root.querySelector('#snackbar');
   function toast(m){ if(sb){ sb.textContent=m; sb.classList.add('show'); setTimeout(()=>sb.classList.remove('show'),2800); } }
   if(!p){ toast('이 기기에 저장된 결과를 찾지 못했어요.'); return false; }
+  _mode=(p.mode==='quick')?'quick':'full'; _hxCarry=false; _shownOverride=null;
   _pre=normalizePre(Object.assign(emptyPreSurvey(), p.pre||{})); _answers=Object.assign({},p.answers||{}); _preIdx=0;
+  if(p.concerns&&p.concerns.length) _pre.concerns=p.concerns.slice(); /* 결과 화면에서 고른 고민 영역 */
+  _shownOverride=pickShownOverride(p); if(!_shownOverride) migrateAnswers();
   root.querySelectorAll('.hexd-screen[id^="s-ax-"], #s-concern').forEach(el=>el.remove());
   enterMain(root);
   Object.keys(_answers).forEach(function(qid){ const b=root.querySelector('.hexd-scale-btn[data-q="'+qid+'"][data-v="'+_answers[qid]+'"]'); if(b) b.classList.add('sel'); });
@@ -1631,6 +1983,7 @@ window.__sbaHexdDev = {
   run: function(pre, answerFn, opts){
     opts=opts||{};
     const root=document.querySelector('.hexd'); if(!root) return null;
+    _mode=(opts.mode==='quick')?'quick':'full'; _hxCarry=false; _shownOverride=null;
     _pre=normalizePre(Object.assign(emptyPreSurvey(), pre||{})); _answers={}; _preIdx=0; _rcode=null;
     root.querySelectorAll('.hexd-screen[id^="s-ax-"], #s-concern').forEach(el=>el.remove());
     enterMain(root);
@@ -1649,7 +2002,7 @@ window.__sbaHexdDev = {
             shown:AXES.map(ax=>buildAxisQuestions(ax.id,_pre).filter(q=>q._varKey).map(q=>q.id))};
   },
   questions: function(pre){ const p=normalizePre(Object.assign(emptyPreSurvey(), pre||{})); const o={}; AXES.forEach(ax=>{ o[ax.id]=buildAxisQuestions(ax.id,p).map(q=>(q._varKey?'*':'')+q.text); }); return o; },
-  types: TYPE_30, tasks: TASKS,
+  types: TYPE_30, tasks: TASKS, mode: function(){ return _mode; },
   openByCode: function(c){ return openByCode(document.querySelector('.hexd'), c); }
 };
 
@@ -1892,10 +2245,11 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
     sims.forEach(function(o,ix){ o.kr = o.flag ? (o.flag.indexOf('🇰🇷')>-1) : (ix>=sims.length/2); });
     var img=q('#charImg');
     var gapEl=q('#gapWrap'), gap=null;
-    if(gapEl && gapEl.style.display!=='none'){ var ev=[]; gapEl.querySelectorAll('.hexd-gap-ev li').forEach(function(li){ var bb=li.querySelector('b'); var a=bb?igText(bb):''; var c=li.cloneNode(true); var cb=c.querySelector('b'); if(cb) cb.remove(); ev.push({t:igText(c),a:a}); }); gap={axis:igText(gapEl.querySelector('.hexd-gap-axis .nm')),score:igText(gapEl.querySelector('.hexd-gap-axis .sc')),ev:ev,task:igText(gapEl.querySelector('.hexd-gap-task'))}; }
+    if(gapEl && gapEl.style.display!=='none'){ var ev=[]; gapEl.querySelectorAll('.hexd-gap-ev li').forEach(function(li){ var bb=li.querySelector('b'); var a=bb?igText(bb):''; var c=li.cloneNode(true); var cb=c.querySelector('b'); if(cb) cb.remove(); ev.push({t:igText(c),a:a}); }); gap={axis:igText(gapEl.querySelector('.hexd-gap-axis .nm')),score:igText(gapEl.querySelector('.hexd-gap-axis .sc')),ev:ev,none:igText(gapEl.querySelector('.hexd-gap-none')),task:igText(gapEl.querySelector('.hexd-gap-task'))}; }
+    var res=q('#s-result'); var quick=!!(res&&res.getAttribute('data-mode')==='quick'); var qtag=q('#r-quick');
     var rcodeEl=q('#r-rcode b');
     var gEl=q('.hexd-growth-body'); var growthParas=gEl?[].map.call(gEl.querySelectorAll('p'),function(p){ return p.innerHTML.replace(/<br\s*\/?>/g,' ').replace(/<\/?span[^>]*>/g,' ').replace(/\s+/g,' ').trim(); }).filter(Boolean):[];
-    return {growthParas:growthParas,rcode:rcodeEl?igText(rcodeEl):'',gap:gap,axisNote:igText(q('#r-axisnote')),code:igText(q('#r-code')),name:igText(q('#r-name')),liner:igText(q('#r-liner')),charSrc:img?img.src:'',scores:scores,st:st,wk:wk,sims:sims,growth:(function(){ var g=q('.hexd-growth-body'); if(!g) return ''; var ps=g.querySelectorAll('p'); var arr=ps.length?[].map.call(ps,function(p){ return (p.innerText||p.textContent||'').replace(/\s+/g,' ').trim(); }):[(g.innerText||g.textContent||'').replace(/\s+/g,' ').trim()]; return arr.join(' '); })()};
+    return {quick:quick,qtag:quick&&qtag?igText(qtag):'',growthParas:growthParas,rcode:rcodeEl?igText(rcodeEl):'',gap:gap,axisNote:igText(q('#r-axisnote')),code:igText(q('#r-code')),name:igText(q('#r-name')),liner:igText(q('#r-liner')),charSrc:img?img.src:'',scores:scores,st:st,wk:wk,sims:sims,growth:(function(){ var g=q('.hexd-growth-body'); if(!g) return ''; var ps=g.querySelectorAll('p'); var arr=ps.length?[].map.call(ps,function(p){ return (p.innerText||p.textContent||'').replace(/\s+/g,' ').trim(); }):[(g.innerText||g.textContent||'').replace(/\s+/g,' ').trim()]; return arr.join(' '); })()};
   }
   function igRadar(cv,scores){
     var ctx=cv.getContext('2d'),W=640,H=600,cx=W/2,cy=H/2,R=195,N=scores.length||6;
@@ -1933,13 +2287,13 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
     if(d.sims.length) list.push({t:'sim'});
     if(d.growthParas&&d.growthParas.length){ var packs=[],cur=[],ln=0; function cntL(pk){ var n=0; pk.forEach(function(h,j){ n+=(h.match(/<br>/g)||[]).length+1+(j?0.65:0); }); return n; } d.growthParas.forEach(function(pg){ var h=igLines(igBold(pg)); var L=(h.match(/<br>/g)||[]).length+1+(cur.length?0.65:0); if(cur.length&&ln+L>16.5){ packs.push(cur); cur=[]; ln=L-0.65; } else { ln+=L; } cur.push(h); }); if(cur.length) packs.push(cur); var tightLast=false; if(packs.length>1){ var la=packs[packs.length-1], pv=packs[packs.length-2]; if(cntL(la)<=5 && cntL(pv)+cntL(la)+0.65<=19){ packs.pop(); packs[packs.length-1]=pv.concat(la); tightLast=true; } } packs.forEach(function(pk,i){ list.push({t:'growth',paras:pk,tight:(tightLast&&i===packs.length-1),part:packs.length>1?'('+(i+1)+'/'+packs.length+')':''}); }); }
     var TOTAL=list.length;
-    function brand(p){ return '<div class="igc-brand"><span><b>사업가 유형 테스트</b></span><span>'+p+' / '+TOTAL+'</span></div>'; }
+    function brand(p){ return '<div class="igc-brand"><span><b>사업가 유형 테스트</b>'+(d.quick?' · 간편 진단':'')+'</span><span>'+p+' / '+TOTAL+'</span></div>'; }
     function foot(){ return '<div class="igc-foot"><span><b>@스몰브랜드설계자</b></span><span>유형 : '+(d.name||'')+'</span></div>'; }
     return list.map(function(card,ix){
       var p=ix+1,h;
-      if(card.t==='cover'){ var im=d.charSrc?'<img src="'+d.charSrc+'" crossorigin="anonymous" alt="">':'🧑‍💼'; h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px"></div><div class="igc-hex" style="left:-180px;bottom:-160px;opacity:.32"></div><div class="igc-pad">'+brand(p)+'<div style="text-align:center"><div class="igc-kick">나의 사업가 유형은?</div><div class="igc-char">'+im+'</div>'+(d.code?'<canvas data-pill style="display:block;margin:14px auto 0"></canvas>':'')+'<div class="igc-name">'+d.name+'</div><div class="igc-liner">'+(d.liner||'').replace(/, /,',<br>')+'</div></div></div>'+foot()+'</div>'; }
+      if(card.t==='cover'){ var im=d.charSrc?'<img src="'+d.charSrc+'" crossorigin="anonymous" alt="">':'🧑‍💼'; h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px"></div><div class="igc-hex" style="left:-180px;bottom:-160px;opacity:.32"></div><div class="igc-pad">'+brand(p)+'<div style="text-align:center"><div class="igc-kick">나의 사업가 유형은?'+(d.qtag?'<br><span style="font-size:.62em;opacity:.75">('+d.qtag+')</span>':'')+'</div><div class="igc-char">'+im+'</div>'+(d.code?'<canvas data-pill style="display:block;margin:14px auto 0"></canvas>':'')+'<div class="igc-name">'+d.name+'</div><div class="igc-liner">'+(d.liner||'').replace(/, /,',<br>')+'</div></div></div>'+foot()+'</div>'; }
       else if(card.t==='radar'){ var chips=d.scores.map(function(a){return '<div class="igc-chip"><span class="igc-dot" style="background:'+a.color+'"></span><span class="igc-ck">'+a.label+'</span>'+(a.tag?'<span class="igc-tag '+a.tagCls+'">'+a.tag+'</span>':'')+'<div class="igc-cv" style="color:'+a.color+'">'+a.v+'</div></div>';}).join(''); h='<div class="igc-card"><div class="igc-pad">'+brand(p)+'<div class="igc-title">나의 경영 육각형</div><div class="igc-tbar"></div><div class="igc-sub">6가지 사장 역량을 한눈에</div><canvas data-radar width="1000" height="548" style="display:block;width:912px;height:500px;margin:14px auto 16px;border-radius:28px"></canvas><div class="igc-chips">'+chips+'</div></div>'+foot()+'</div>'; }
-      else if(card.t==='gap'){ var evs=d.gap.ev.map(function(t){ var o=(typeof t==='string')?{t:t,a:''}:t; return '<div class="igc-mini"><div class="mb" style="background:#cc785c"></div><div class="igc-mtxt igc-ev">'+igLines(o.t)+(o.a?'<span class="igc-ans">'+o.a+'</span>':'')+'</div></div>';}).join(''); h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px;opacity:.5"></div><div class="igc-pad">'+brand(p)+'<div class="igc-title">'+(d.code==='MASTER'?'그래도 한 곳을 고른다면':'먼저 살펴볼 곳')+'</div><div class="igc-tbar" style="background:#cc785c"></div><div class="igc-sub"><b style="color:#20241f">'+d.gap.axis+'</b> · '+d.gap.score+' · 이렇게 답하셨어요</div>'+evs+'<div class="igc-gsub">이번 두 주에 해 볼 만한 것</div><div class="igc-gtask">'+igLines(d.gap.task)+'</div></div>'+foot()+'</div>'; }
+      else if(card.t==='gap'){ var evs=d.gap.ev.map(function(t){ var o=(typeof t==='string')?{t:t,a:''}:t; return '<div class="igc-mini"><div class="mb" style="background:#cc785c"></div><div class="igc-mtxt igc-ev">'+igLines(o.t)+(o.a?'<span class="igc-ans">'+o.a+'</span>':'')+'</div></div>';}).join(''); h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px;opacity:.5"></div><div class="igc-pad">'+brand(p)+'<div class="igc-title">'+(d.code==='MASTER'?'그래도 한 곳을 고른다면':'먼저 살펴볼 곳')+'</div><div class="igc-tbar" style="background:#cc785c"></div><div class="igc-sub"><b style="color:#20241f">'+d.gap.axis+'</b> · '+d.gap.score+(evs?' · 이렇게 답하셨어요':'')+'</div>'+(evs||(d.gap.none?'<div class="igc-mini"><div class="mb" style="background:#cc785c"></div><div class="igc-mtxt igc-ev">'+igLines(d.gap.none)+'</div></div>':''))+'<div class="igc-gsub">이번 두 주에 해 볼 만한 것</div><div class="igc-gtask">'+igLines(d.gap.task)+'</div></div>'+foot()+'</div>'; }
       else if(card.t==='sw'){ var its=card.items.map(function(t){ var o=(typeof t==='string')?{t:t,d:''}:t; return '<div class="igc-mini"><div class="mb" style="background:'+card.bar+'"></div><div class="igc-mtxt">'+o.t+'</div>'+(o.d?'<div class="igc-mdesc">'+igLines(o.d)+'</div>':'')+'</div>';}).join(''); h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px;opacity:.5"></div><div class="igc-hex" style="left:-180px;bottom:-160px;opacity:.32"></div><div class="igc-pad">'+brand(p)+'<div class="igc-title">'+card.head+'</div><div class="igc-tbar" style="background:'+card.bar+'"></div><div class="igc-sub">'+card.sub+'</div>'+its+'</div>'+foot()+'</div>'; }
       else if(card.t==='sim'){ var ppl=d.sims.map(function(s){var ach=IG_ACH[s.name]||'비슷한 강점을 가진 경영자';var co=s.co?('<b>'+s.co+'</b> · '):'';var rg=s.kr?'국내':'해외'; return '<div class="igc-sim"><div class="igc-flag">'+rg+'</div><div><div class="igc-simn">'+s.name+'</div><div class="igc-simt">'+co+ach+'</div></div></div>';}).join(''); h='<div class="igc-card"><div class="igc-pad">'+brand(p)+'<div class="igc-title">당신과 닮은 사업가</div><div class="igc-tbar"></div><div class="igc-sub">비슷한 강점을 가진 실존 사업가예요</div>'+ppl+'<div class="igc-note">* \'강점이 닮았다\'는 참고용이에요(약점을 단정하지 않습니다).</div></div>'+foot()+'</div>'; }
       else { h='<div class="igc-card"><div class="igc-pad">'+brand(p)+'<div class="igc-title">성장 방향<span class="p">'+card.part+'</span></div><div class="igc-tbar"></div><div class="igc-sub">지금부터 이렇게 해보세요</div><div class="igc-growth'+(card.tight?' tight':'')+'">'+card.paras.map(function(x){ return '<div class="igc-gp">'+x+'</div>'; }).join('')+'</div></div>'+foot()+'</div>'; }
@@ -2165,7 +2519,7 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
     var nx=t.closest('.hexd-next-btn, .hexd-pre-btn.primary');
     if(nx){ var blocked=nx.disabled||nx.getAttribute('aria-disabled')==='true'||(nx.classList.contains('hexd-next-btn')&&!nx.classList.contains('ready')); if(!blocked) play(4); return; }
     /* v5.1: 시작·이어하기 = 솔, 선택지 = 미, 이전·처음부터·건너뛰기 = 레, 결과 화면 버튼 = 파 */
-    if(t.closest('.hexd #startBtn, .hexd #resumeBtn, .hexd .hexd-resume-go')){ play(5); return; }
+    if(t.closest('.hexd #startBtn, .hexd #quickBtn, .hexd #resumeBtn, .hexd .hexd-resume-go')){ play(5); return; }
     var op=t.closest('.hexd .hexd-opt');
     if(op){ var k=['data-opt','data-extra','data-sub'].find(function(n){ return op.hasAttribute(n); }); if(k) window.__hxPop=[k, op.getAttribute(k)]; play(3); return; }
     if(t.closest('.hexd .hexd-pre-btn.ghost, .hexd .hexd-prev-btn, .hexd .hexd-resume-new, .hexd #concern-skip')){ play(2); return; }

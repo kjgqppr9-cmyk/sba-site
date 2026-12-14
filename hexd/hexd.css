@@ -647,3 +647,23 @@ div[data-block-id="6a3220721cfd844d4bfb8d5b"] .board-item .content{font-size:12.
 .hexd .hexd-gap-cta{margin:18px 0 0;padding-top:14px;border-top:1px solid rgba(176,126,34,.28);font-size:13.5px;line-height:1.7;color:#4b5148;word-break:keep-all}
 .hexd .hexd-gap-cta button{background:none;border:0;padding:4px 0;font:inherit;font-weight:800;color:#006241;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .hexd .hexd-gap-cta button:hover{color:#00613e;text-decoration-thickness:2px}
+/* 2026-12-10 간편 진단 → 12-14 고침: 첫 화면 버튼 2개(일반 = 기존 초록 시작 버튼 그대로 · 간편 = 기존 '처음부터 다시'와 같은 밝은 보조 버튼), 결과 화면 안내 줄은 .hexd-gap-cta 모양 재사용 */
+.hexd .hexd-intro .hx-modes{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.hexd .hexd-start-btn .hx-btn-meta{font-size:12.5px;font-weight:600;opacity:.82;margin-left:4px;letter-spacing:0}
+.hexd .hexd-intro .hexd-start-btn.hx-alt{background:#f2f0eb!important;color:#1f2937!important;box-shadow:4px 4px 9px #d4d0c5,-4px -4px 9px #fdfdfb!important;font-size:15px}
+.hexd .hexd-intro .hexd-start-btn.hx-alt:not(:disabled):active{box-shadow:inset 3px 3px 7px #d4d0c5,inset -3px -3px 7px #fdfdfb!important}
+@media(hover:hover) and (pointer:fine){
+  .hexd #quickBtn:hover .hx-arr{transform:translateX(4px)}
+  .hexd .hexd-intro .hexd-start-btn.hx-alt:hover{filter:none;box-shadow:0 0 0 1.5px rgba(0,117,74,.3),5px 5px 11px #d4d0c5,-5px -5px 11px #fdfdfb!important}
+}
+.hexd #quickBtn .hx-arr{display:inline-block;transition:transform .18s ease}
+.hexd .hexd-quick-note{text-align:left}
+/* 결과 표제란 위 '간편 진단' 꼬리표: 도장(.hexd-stamp)과 같은 금빛 가는 테두리 */
+.hexd .hexd-sheet .hexd-quick-tag{display:inline-block;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:.02em;color:#F2C979;border:1px solid rgba(242,201,121,.5);border-radius:6px;padding:5px 8px 4px;margin:0 0 8px}
+/* 결과 화면 고민 영역 한 줄(간편판): 공유 칩(.hexd-chipb) 모양 그대로, 고른 것은 .main */
+.hexd .hexd-concern-pick{margin:0 0 14px}
+.hexd .hexd-concern-pick .hexd-concern-q{font-size:13.5px;font-weight:700;color:#1f2937;margin:0 0 10px;word-break:keep-all}
+.hexd .hexd-concern-pick .hexd-concern-q span{font-weight:500;color:#6b7280}
+.hexd .hexd-concern-pick .hexd-chips{justify-content:flex-start}
+.hexd .hexd-concern-pick .hexd-chipb{padding:8px 13px}
+.hexd .hexd-gap-none{margin:0 0 18px}
