@@ -814,14 +814,14 @@ function initBlock(root){
   if(startBtn){
     const box=document.createElement('div'); box.className='hx-modes';
     const qb=document.createElement('button'); qb.type='button'; qb.id='quickBtn'; qb.className='hexd-start-btn hx-alt';
-    qb.innerHTML='시간 없으면 3분 간편 진단 <small class="hx-btn-meta">18문항</small> <span class="hx-arr">→</span>';
+    qb.innerHTML='<span class="hx-m-name">간편 진단</span> <span class="hx-m-desc">가볍게 먼저 확인</span> <small class="hx-btn-meta">약 3분 · 18문항</small> <span class="hx-arr">→</span>';
     startBtn.parentNode.insertBefore(box, startBtn); box.appendChild(startBtn); box.appendChild(qb);
-    if(startBtn.innerHTML.indexOf('hx-btn-meta')<0) startBtn.innerHTML=startBtn.innerHTML.replace('진단 시작하기','진단 시작하기 <small class="hx-btn-meta">약 10분 · 60문항</small>');
+    if(startBtn.innerHTML.indexOf('hx-btn-meta')<0) startBtn.innerHTML='<span class="hx-m-name">일반 진단</span> <span class="hx-m-desc">더 정확하게 확인</span> <small class="hx-btn-meta">약 10분 · 60문항</small> <span class="hx-arr">→</span>';
     qb.addEventListener('click',()=>begin('quick'));
     startBtn.addEventListener('click',()=>begin('full'));
     anchor=box;
     const tm=root.querySelector('.hexd-intro .hexd-time');
-    if(tm) tm.innerHTML='&#x23F1; 소요 시간: 약 10분 (사전 8문항 + 본진단 60문항)<br>시간이 없으면 간편 진단 약 3분 (사전 3문항 + 18문항)';
+    if(tm) { tm.textContent='둘 중 하나를 골라 시작하세요'; tm.classList.add('hx-pick'); }
   }
 
   const lo=root.querySelector('#lastOpen');
