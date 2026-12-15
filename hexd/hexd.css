@@ -662,14 +662,14 @@ div[data-block-id="6a3220721cfd844d4bfb8d5b"] .board-item .content{font-size:12.
 .hexd .hexd-intro .hx-m-desc{display:none}
 .hexd .hexd-intro .hx-modes .hx-btn-meta{margin:0 4px 0 6px}
 @container hexd-intro (min-width:520px){
-  .hexd .hexd-intro .hx-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:560px;margin:0 auto}
-  .hexd .hexd-intro .hx-modes .hexd-start-btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-width:0;max-width:none;min-height:124px;padding:20px 52px 20px 24px;border-radius:18px!important;text-align:left;font-size:16px}
+  .hexd .hexd-intro .hx-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:440px;margin:0 auto}
+  .hexd .hexd-intro .hx-modes .hexd-start-btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-width:0;max-width:none;min-height:116px;padding:18px 18px;border-radius:18px!important;text-align:left;font-size:16px}
   .hexd .hexd-intro .hx-modes #quickBtn{order:-1}
   .hexd .hexd-intro .hx-m-name{font-size:21px;font-weight:800;line-height:1.3;letter-spacing:-.02em}
   .hexd .hexd-intro .hx-m-desc{display:block;font-size:14.5px;font-weight:500;line-height:1.45;opacity:.92}
   .hexd .hexd-intro .hx-modes .hx-btn-meta{margin:auto 0 0;font-size:13.5px;font-weight:700;opacity:1}
   .hexd .hexd-intro .hx-alt .hx-m-name,.hexd .hexd-intro .hx-alt .hx-btn-meta,.hexd .hexd-intro .hx-alt .hx-arr{color:#006241}
-  .hexd .hexd-intro .hx-modes .hx-arr{position:absolute;right:22px;bottom:18px;font-size:20px;line-height:1}
+  .hexd .hexd-intro .hx-modes .hx-arr{position:absolute;right:18px;bottom:16px;font-size:20px;line-height:1}
 }
 .hexd .hexd-quick-note{text-align:left}
 /* 결과 표제란 위 '간편 진단' 꼬리표: 도장(.hexd-stamp)과 같은 금빛 가는 테두리 */
