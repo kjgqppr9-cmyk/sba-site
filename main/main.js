@@ -172,7 +172,7 @@ window.__sbaMainRun = function(bm){
           + '<div class="dt">'+when+'</div><strong>'+esc(lecName(l.title))+(l.edition?' '+esc(l.edition):'')+'</strong><small>'+esc(host)+'</small></a>'; }).join('');
       sec.hidden = false;
       list.querySelectorAll('[data-rv]').forEach(function(el, k){ el.style.setProperty('--i', k); setTimeout(function(){ el.classList.add('in'); }, 60); });
-      sec.querySelectorAll('.head [data-rv], .act[data-rv]').forEach(function(el){ el.classList.add('in'); });
+      sec.querySelectorAll('.lec-head[data-rv], .head [data-rv], .act[data-rv]').forEach(function(el){ el.classList.add('in'); });
       return true;
     }
     function load(){
