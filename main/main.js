@@ -10,9 +10,11 @@ window.__sbaMainRun = function(bm){
      완성 후 숨쉬는 글로우, 꼭짓점을 도는 반짝임 → 마지막 1.6초 옅어지고 각도를 바꿔 다시(17초 주기). 금가루는 늘 떠다닌다. */
   function startBlueprint(host, cv){
     var ctx = cv.getContext('2d'); if(!ctx) return false;
-    var W=0,H=0,dpr=1,raf=null,alive=false,t0=performance.now(),still=reduced(),mT=0,mS=0,pT=0,pS=0;
+    var W=0,H=0,dpr=1,raf=null,alive=false,t0=performance.now(),still=reduced(),mT=0,mS=0,pT=0,pS=0,capB=0;
+    var cap=host.querySelector('.mh-cap'), FONT=(getComputedStyle(host).fontFamily||'')+',"Malgun Gothic",sans-serif';   /* 2026-12-21: 꼭짓점 이름도 본문과 같은 글꼴(Pretendard) */
     var qs=/[?&]t=(\d+(?:\.\d+)?)/.exec(location.search||''), tOff=qs?parseFloat(qs[1]):0;   /* 확인용: ?t=초 로 장면을 앞당겨 본다 */
-    function size(){ dpr=Math.min(2,window.devicePixelRatio||1); W=host.clientWidth; H=host.clientHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px'; }
+    function size(){ dpr=Math.min(2,window.devicePixelRatio||1); W=host.clientWidth; H=host.clientHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px'; if(cap){ if(W<768){ var mR=Math.min(W*0.34,160), mcy=H-mR-124; cap.style.bottom='auto'; cap.style.top=Math.round(mcy-mR-24-10-14-cap.offsetHeight)+'px'; } else { cap.style.top=''; cap.style.bottom=''; } }   /* 2026-12-21: 휴대폰은 「진단 결과 예시」를 육각형 바로 위로(맨 아래에 두면 첫 화면 밖이었다) */
+      capB=cap?cap.offsetTop+cap.offsetHeight:0; }
     size(); addEventListener('resize', function(){ size(); if(still) draw(12.5); });
     host.addEventListener('pointermove', function(e){ var r=host.getBoundingClientRect(); mT=(e.clientX-r.left)/r.width-0.5; mS=(e.clientY-r.top)/r.height-0.5; }, {passive:true});
     host.addEventListener('pointerleave', function(){ mT=0; mS=0; });
@@ -38,7 +40,7 @@ window.__sbaMainRun = function(bm){
       pT+=(mT-pT)*0.06; pS+=(mS-pS)*0.06;
       ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
       var mobile=W<768;
-      var R=mobile? Math.min(W*0.34, 160) : Math.min(H*0.36, W*0.205);
+      var R=mobile? Math.min(W*0.34, 160) : Math.min(H*0.36, W*0.205, H*0.50-capB-48);   /* 2026-12-21: 키 낮은 노트북(1366×768)에서 맨 위 꼭짓점 이름이 「진단 결과 예시」 표시와 겹쳤다 → 이름(중심에서 R+24)이 표시 아래 16px 넘게 떨어지도록 */
       var cx=(mobile? W*0.5 : W*0.745)+pT*16, cy=(mobile? H-R-124 : H*0.50)+pS*12;
       var rot=-Math.PI/2+loop*0.36+(t/PERIOD)*0.05;
       /* 격자 */
@@ -83,7 +85,7 @@ window.__sbaMainRun = function(bm){
       var AXC=['#10B981','#F59E0B','#6366F1','#EC4899','#EF4444','#1E3A8A'], AXN=['자기','생산','목표','관계','판매','재무'];
       for(i=0;i<6;i++){ var pn=seg(t,11.2+i*0.25,11.7+i*0.25); if(pn<=0) continue; var nx2=pts[i][0], ny2=pts[i][1], s2=1+0.5*(1-pn);
         ctx.fillStyle=AXC[i]; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(nx2,ny2,7*s2,0,6.283); ctx.fill(); ctx.stroke();
-        var ang2=rot+i*Math.PI/3, lx=nx2+Math.cos(ang2)*24, ly=ny2+Math.sin(ang2)*24; ctx.font='700 '+(mobile?11:13)+'px "Noto Sans KR","Malgun Gothic",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(255,246,220,'+(0.95*pn)+')'; ctx.fillText(AXN[i],lx,ly); }
+        var ang2=rot+i*Math.PI/3, lx=nx2+Math.cos(ang2)*24, ly=ny2+Math.sin(ang2)*24; ctx.font='700 '+(mobile?11:13)+'px '+FONT; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(255,246,220,'+(0.95*pn)+')'; ctx.fillText(AXN[i],lx,ly); }
       ctx.globalAlpha=1;
       /* 금가루 */
       for(var m=0;m<motes.length;m++){ var o=motes[m], yy=((o.y-tt*o.s)%1+1)%1, xx=o.x*W+Math.sin(tt*0.5+o.ph)*10, al=0.14+0.24*(0.5+0.5*Math.sin(tt*1.3+o.ph)); ctx.fillStyle='rgba('+GOLD2+','+al.toFixed(3)+')'; ctx.beginPath(); ctx.arc(xx,yy*H,o.r,0,6.283); ctx.fill(); }
@@ -138,6 +140,55 @@ window.__sbaMainRun = function(bm){
     document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&alive&&!raf) raf=requestAnimationFrame(frame); });
     return true;
   }
+
+  /* 2026-12-21 s1221m2: 다가오는 · 최근 강의 — 강의 페이지가 쓰는 lecture.js 의 LECTURES 를 그대로 읽는다(따로 고칠 곳 없음).
+     강의 페이지 주소에서 지금 쓰는 태그를 찾고 → 그 태그의 lecture.js 를 받아 → 'const LECTURES = [' 부터 첫 '\n];' 까지만 값으로 읽는다(강의 페이지의 다른 코드는 돌리지 않는다).
+     공개 강의 · 초청 특강만(컨설팅 · 개인 · 필싸 일정 제외). 앞으로 있는 것을 먼저, 모자라면 최근에 끝난 것으로 3개를 채운다. 실패하면 섹션을 숨긴 채 둔다. */
+  var LEC_PAGE = '/cmpwyv9vbez2u01un64870ttq';
+  /* 2026-12-21 대표님 결정 E-1: 메인에서만 도구 이름 대신 「AI 직원 과정」(강의 페이지 이름은 그대로). 되돌리려면 이 표를 비운다 */
+  var LEC_RENAME = {'클로드 코드 마스터클래스':'AI 직원 과정'};
+  function lecName(t){ return Object.prototype.hasOwnProperty.call(LEC_RENAME, t) ? LEC_RENAME[t] : t; }
+  function lecInit(root){
+    var sec = root.querySelector('.mx-lec'); if(!sec || sec.__lec) return; sec.__lec = true;
+    var list = sec.querySelector('.lec-list');
+    function p2(n){ return (n<10?'0':'')+n; }
+    var now = new Date(), today = now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate()), WD = ['일','월','화','수','목','금','토'];
+    function fmt(s){ var a = s.split('-'); var d = new Date(+a[0], +a[1]-1, +a[2]); return (+a[1])+'월 '+(+a[2])+'일('+WD[d.getDay()]+')'; }
+    function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    function render(L){
+      var rows = [];
+      L.forEach(function(l){ if(l.kind && l.kind !== 'invite') return; var ss = (l.sessions||[]).map(function(x){ return x.date; }).filter(Boolean).sort(); if(!ss.length) return;
+        rows.push({l:l, d0:ss[0], d1:ss[ss.length-1], n:ss.length}); });
+      var up = rows.filter(function(r){ return r.d1 >= today; }).sort(function(a,b){ return a.d0 < b.d0 ? -1 : 1; });
+      var past = rows.filter(function(r){ return r.d1 < today; }).sort(function(a,b){ return a.d1 > b.d1 ? -1 : 1; });
+      var pick = up.slice(0,3).concat(past.slice(0, Math.max(0, 3-up.length)));
+      if(!pick.length) return false;
+      list.innerHTML = pick.map(function(r){ var l = r.l, isUp = r.d1 >= today;
+        var kd = l.kind === 'invite' ? '초청 특강' : (l.paid ? '유료 과정' : '공개 과정');
+        var host = String(l.host||'').split('·').map(function(s){ return s.trim(); }).filter(function(s){ return s && !/모집|정원|프라이빗/.test(s); }).join(' · ');
+        var when = fmt(r.d0) + (r.n > 1 ? ' 외 '+(r.n-1)+'회' : '');
+        return '<a class="lc" data-rv href="'+LEC_PAGE+'"><div class="top"><span class="st'+(isUp?' up':'')+'">'+(isUp?'다가오는 강의':'진행 완료')+'</span><span class="kd">'+kd+'</span></div>'
+          + '<div class="dt">'+when+'</div><strong>'+esc(lecName(l.title))+(l.edition?' '+esc(l.edition):'')+'</strong><small>'+esc(host)+'</small></a>'; }).join('');
+      sec.hidden = false;
+      list.querySelectorAll('[data-rv]').forEach(function(el, k){ el.style.setProperty('--i', k); setTimeout(function(){ el.classList.add('in'); }, 60); });
+      sec.querySelectorAll('.head [data-rv], .act[data-rv]').forEach(function(el){ el.classList.add('in'); });
+      return true;
+    }
+    function load(){
+      fetch(LEC_PAGE, {credentials:'same-origin'}).then(function(r){ return r.text(); }).then(function(html){
+        var m = /sba-site@([A-Za-z0-9._-]+)\/lec\//.exec(html); if(!m) throw new Error('강의 태그 없음');
+        return fetch('https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@'+m[1]+'/lec/lecture.js');
+      }).then(function(r){ if(!r.ok) throw new Error('lecture.js '+r.status); return r.text(); }).then(function(src){
+        var a = src.indexOf('const LECTURES = ['); var b = src.indexOf('\n];', a); if(a < 0 || b < 0) throw new Error('LECTURES 못 찾음');
+        var L = (new Function('return ' + src.slice(a + 'const LECTURES = '.length, b + 3)))();
+        if(!render(L)) sec.hidden = true;
+      }).catch(function(e){ sec.hidden = true; try{ console.warn('[sba-mx] 강의 목록을 불러오지 못했습니다:', e && e.message); }catch(_){} });
+    }
+    /* 섹션이 화면 가까이 올 때만 받는다(첫 화면 무게를 늘리지 않게). 섹션은 숨겨져 있으니 바로 앞 섹션을 본다 */
+    var probe = sec.previousElementSibling || sec;
+    if(window.IntersectionObserver){ var io = new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })){ io.disconnect(); load(); } }, {rootMargin:'900px 0px'}); io.observe(probe); }
+    else load();
+  }
   var bound=null;
   function fitHdr(root){ var h=document.querySelector('header.global-header'); if(!h) return; var hh=Math.round(h.getBoundingClientRect().height); if(hh>0&&hh<200) root.style.setProperty('--mx-hdr', hh+'px'); }
   function boot(){
@@ -188,6 +239,7 @@ window.__sbaMainRun = function(bm){
     }
     var host = root.querySelector('.mh'), cv = host && host.querySelector('.mh-gl');
     if(host && cv && !cv.__sbaGl){ cv.__sbaGl = true; if(!startBlueprint(host, cv)) cv.style.display='none'; }
+    lecInit(root);
     var cta = root.querySelector('.mx-cta'), ch = cta && cta.querySelector('.cta-hex');
     if(cta && ch && !ch.__on){ ch.__on = true; startHexGold(cta, ch); }
     /* 실적 숫자 줄 (2026-11-19): 화면에 들어올 때 한 번만. 카드 등장은 [data-rv] 가 120ms 스태거로,
@@ -211,7 +263,18 @@ window.__sbaMainRun = function(bm){
     }
     /* 육각형 모델: 행에 마우스를 올리면 레이더의 그 축이 커진다 */
     var radar = root.querySelector('.mx-hex .radar');
-    if(radar && !radar.__hi){ radar.__hi = true; root.querySelectorAll('.mx-hex .axes li').forEach(function(li, k){ li.addEventListener('mouseenter', function(){ radar.setAttribute('data-hi', k); }); li.addEventListener('mouseleave', function(){ radar.removeAttribute('data-hi'); }); }); }
+    /* 2026-12-21: 휴대폰은 마우스가 없어 강조가 안 보였다 → 탭하면 그 줄(.on)과 레이더 축이 켜지고, 다시 탭하면 꺼진다. 마우스는 예전 그대로 */
+    if(radar && !radar.__hi){ radar.__hi = true; var lis = [].slice.call(root.querySelectorAll('.mx-hex .axes li'));
+      function picked(){ for(var j=0;j<lis.length;j++){ if(lis[j].classList.contains('on')) return j; } return -1; }
+      lis.forEach(function(li, k){
+        li.addEventListener('mouseenter', function(){ radar.setAttribute('data-hi', k); });
+        li.addEventListener('mouseleave', function(){ var p = picked(); if(p>=0) radar.setAttribute('data-hi', p); else radar.removeAttribute('data-hi'); });
+        li.addEventListener('click', function(){ var was = li.classList.contains('on'); lis.forEach(function(x){ x.classList.remove('on'); }); if(!was){ li.classList.add('on'); radar.setAttribute('data-hi', k); } else radar.removeAttribute('data-hi'); });
+      }); }
+    /* 2026-12-21: 이름을 한 곳에서 — 이름이 바뀌면 아래 BRAND 한 줄만 고친다(블록의 data-brand 자리 · data-brand-alt 그림 설명이 모두 따라 바뀜) */
+    var BRAND = '스몰브랜드설계자';
+    root.querySelectorAll('[data-brand]').forEach(function(el){ if(el.textContent !== BRAND) el.textContent = BRAND; });
+    root.querySelectorAll('[data-brand-alt]').forEach(function(el){ el.alt = el.getAttribute('data-brand-alt').replace('{BRAND}', BRAND); });
     return true;
   }
   if(!boot()){ var tries=0; var timer=setInterval(function(){ if(boot() || ++tries>200) clearInterval(timer); }, 50); }

@@ -823,6 +823,10 @@ function initBlock(root){
     const tm=root.querySelector('.hexd-intro .hexd-time');
     if(tm) { tm.textContent='둘 중 하나를 골라 시작하세요'; tm.classList.add('hx-pick'); }
   }
+  /* 2026-12-21 대표님: 메인 「3분 간편 진단 시작하기」 바로가기 — 주소에 ?mode=quick 이면 간편 진단을 바로 시작한다.
+     진행 중인 저장이 있으면 바로 시작하지 않고 아래 '이어서 하기' 배너를 그대로 보여 준다(답을 지우지 않게). */
+  let _hxQuickGo=false;
+  try{ _hxQuickGo = /(?:^|[?&])mode=quick(?:&|$)/.test(location.search) && !window.__hxQuickDone; }catch(e){}
 
   const lo=root.querySelector('#lastOpen');
   if(lo){ let lastCode=null; lo.addEventListener('click',()=>{ if(lastCode) openByCode(root, lastCode); });
@@ -843,6 +847,7 @@ function initBlock(root){
     rb.querySelector('#resumeBtn').addEventListener('click',()=>{ resumeProgress(root); });
     rb.querySelector('#resumeNew').addEventListener('click',()=>{ clearProgress(); rb.remove(); });
   }
+  if(_hxQuickGo && startBtn && !root.querySelector('#resumeBox')){ window.__hxQuickDone=true; begin('quick'); }
 }
 
 /* ── 사전질문 렌더 v2 (단일·복수·보조 선택·하위 질문·건너뛰기) ─── */
