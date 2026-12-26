@@ -674,10 +674,24 @@ div[data-block-id="6a3220721cfd844d4bfb8d5b"] .board-item .content{font-size:12.
 .hexd .hexd-quick-note{text-align:left}
 /* 결과 표제란 위 '간편 진단' 꼬리표: 도장(.hexd-stamp)과 같은 금빛 가는 테두리 */
 .hexd .hexd-sheet .hexd-quick-tag{display:inline-block;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:.02em;color:#F2C979;border:1px solid rgba(242,201,121,.5);border-radius:6px;padding:5px 8px 4px;margin:0 0 8px}
-/* 결과 화면 고민 영역 한 줄(간편판): 공유 칩(.hexd-chipb) 모양 그대로, 고른 것은 .main */
-.hexd .hexd-concern-pick{margin:0 0 14px}
-.hexd .hexd-concern-pick .hexd-concern-q{font-size:13.5px;font-weight:700;color:#1f2937;margin:0 0 10px;word-break:keep-all}
-.hexd .hexd-concern-pick .hexd-concern-q span{font-weight:500;color:#6b7280}
-.hexd .hexd-concern-pick .hexd-chips{justify-content:flex-start}
-.hexd .hexd-concern-pick .hexd-chipb{padding:8px 13px}
 .hexd .hexd-gap-none{margin:0 0 18px}
+/* 2026-12-26: 간편판 '먼저 살펴볼 곳' 영역 고르기 — 공유 칩(.hexd-chipb) 모양 그대로, 고른 것은 .main */
+.hexd .hexd-pick{margin:0 0 20px}
+.hexd .hexd-pick-q{font-size:15px;font-weight:700;line-height:1.6;color:#1f2937;margin:0 0 12px;word-break:keep-all}
+.hexd .hexd-pick .hexd-chips{justify-content:flex-start}
+.hexd .hexd-pick .hexd-chipb{min-height:44px;padding:8px 15px;font-size:14px}
+.hexd .hexd-pick .hexd-chipb small{font-size:12.5px;font-weight:600;color:#4b5563}
+.hexd .hexd-pick .hexd-chipb.main{box-shadow:inset 0 0 0 1px #006241;background:#E9EEE7}
+.hexd .hexd-pick-rest{display:contents}
+.hexd .hexd-pick-rest[hidden]{display:none}
+.hexd .hexd-pick-more{min-height:44px;background:none;border:0;padding:4px 6px;font:inherit;font-size:13.5px;font-weight:700;color:#4b5563;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* 부탁말 상자: 과제 상자(.hexd-gap-task)와 같은 둥글기, 바탕은 닮은 사업가 카드와 같은 밝은 색 */
+.hexd .hexd-ask{margin:22px 0 0}
+.hexd .hexd-ask-txt{margin:0 0 12px;padding:16px 18px;border-radius:14px;background:#F7F5F0;box-shadow:var(--hx-inset);font-size:15px;line-height:1.75;color:#1f2937;word-break:keep-all;-webkit-user-select:text;user-select:text}
+.hexd .hexd-ask-btn{width:100%;min-height:50px;cursor:pointer}
+.hexd .hexd-ask-msg p{margin:12px 0 0;font-size:14px;font-weight:600;line-height:1.65;color:#1f2937;word-break:keep-all}
+.hexd .hexd-ask-msg a{display:inline-flex;align-items:center;min-height:44px;font-size:13.5px;font-weight:800;line-height:1.5;color:#006241;text-decoration:underline;text-underline-offset:4px;word-break:keep-all}
+/* 간편판 유형 이름 옆 '추정'(글자는 여기서만 붙여 유형 이름을 읽는 다른 스크립트에 섞이지 않는다) */
+.hexd #s-result[data-mode="quick"] #r-name::after{content:"추정";display:inline-block;margin-left:10px;padding:4px 8px 3px;border:1px solid rgba(242,201,121,.5);border-radius:6px;font-size:13px;font-weight:700;line-height:1.2;letter-spacing:0;color:#F2C979;vertical-align:middle}
+.hexd #shareWrap .hexd-chipb{min-height:44px}
+.hexd #ctaSub{word-break:keep-all;text-wrap:balance}
