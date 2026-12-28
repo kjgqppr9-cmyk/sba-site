@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { withBrowser, demo, dir } from './browser.mjs'
+import { Group, Mesh } from 'three'
+import { metal, shadow } from './studio.js'
+import { hub } from './core.js'
+import { pose } from './motion.js'
 
 const results = {}, problems = []
 const check = (ok,desc) => {
@@ -15,6 +19,44 @@ function stats(data) {
   const f = x => +x.toFixed(3)
   return a.length ? {표본:a.length, 평균:f(a.reduce((x,y)=>x+y,0)/a.length), 중앙값:f(a[Math.floor(a.length*.5)]),상위95:f(a[Math.ceil(a.length*.95)-1])} : '못 쟀음'
 }
+
+// 조립 구간을 작은 휠 이동으로 되짚어도 이음매가 두 번 번쩍이지 않아야 한다.
+function assembly(mobile) {
+  const state = {mobile, axis:null, light:0}, rig = new Group(), core = hub()
+  const pieces = Array.from({length:6},(_,i)=>new Mesh(undefined,metal(null,null,i)))
+  const shade = new Mesh(undefined,shadow()), ai = pieces[4]
+  const mode = mobile ? '휴대폰' : 'PC'
+  function step(s,seconds=0) {
+    state.s = s
+    pose(state,seconds,{pitch:0,yaw:0},rig,pieces,core,shade,1/60)
+  }
+  step(2)
+  check(pieces.every(p=>p.visible && p.position.length()>.26),mode+' 여섯 조각 펼침')
+  step(2.32)
+  check(!ai.visible && pieces.filter(p=>p.visible && p.position.length()===0).length===5,mode+' 다섯 조각이 먼저 모이고 한 자리 비움')
+  let reach = Infinity, steady = true
+  for (let i=0;i<33;i++) {
+    step(2.51+i*.01)
+    const d = ai.position.length()
+    if (!ai.visible || d > reach + .00001 || ai.material.uniforms.mint.value < .70) steady = false
+    reach = d
+  }
+  step(2.84)
+  check(steady && ai.position.length()<.00001 && !state.flash,mode+' 민트 조각이 튀지 않고 맞물림')
+  let once = true
+  for (const s of [2.91,2.82,2.85,...Array(30).fill(3)]) {
+    const phase = state.flash
+    step(s)
+    if (state.flash <= phase && phase < 1) once = false
+  }
+  check(once && state.flash===1,mode+' 결합 뒤 이음매 빛 한 번')
+  step(4)
+  const anchor = [rig.rotation.x,rig.rotation.y,rig.rotation.z,rig.position.y]
+  step(4,2)
+  check(anchor.join()===[rig.rotation.x,rig.rotation.y,rig.rotation.z,rig.position.y].join(),mode+' 갈래선에 닿는 꼭짓점 고정')
+}
+assembly(false)
+assembly(true)
 
 // 이 탭에서 실제로 그린 프레임만 센다. 자바스크립트 소요 시간과 GPU 쿼리는 따로 잰다.
 function measure() {

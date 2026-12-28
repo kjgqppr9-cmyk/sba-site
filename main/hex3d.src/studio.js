@@ -37,32 +37,47 @@ export function studioMap() {
     [-98,32, 13,24, -.1,7, .95,-.03],
     [ -8, 64, 56,10, -.08,5, 2.5, .06],
     [ 28,-63, 67,4, -.06,3, 1.2, -.08]
-  ].map(([x,y,a,b,r,s,l,t]) => [x,y,a,b,cos(r),sin(r),s,l,t])
+  ].map(([x,y,a,b,r,s,l,t]) => {
+    const c = cos(r), d = sin(r)
+    const rx = abs(c)*(a+s) + abs(d)*(b+s), ry = abs(d)*(a+s) + abs(c)*(b+s)
+    const from = Math.floor((x-rx+180)*w/360), to = Math.ceil((x+rx+180)*w/360)
+    return {x,y,a,b,c,d,s,l,t,ry,from,to}
+  })
+  // 첫 화면을 오래 붙잡지 않도록 조명판마다 실제 빛이 닿는 구간만 계산한다.
+  const light = new Float64Array(w), tint = new Float64Array(w)
+  const wave = Float64Array.from(light,(_,u) => .08 * cos(((u+.5)/w*360-180)*PI/77))
   for (let v = 0; v < h; v++) {
     const y = (v + .5) / h * 180 - 90
     const horizon = .23 + .12 * sin((y - 7) * PI / 35) + .12 * (y / 90)
+    for (let u = 0; u < w; u++) light[u] = horizon + wave[u]
+    tint.fill(0)
+    for (const p of panels) {
+      const dy = y - p.y
+      if (abs(dy) > p.ry) continue
+      for (let j = p.from; j < p.to; j++) {
+        const dx = (j+.5)/w*360 - 180 - p.x
+        const a = abs(p.c*dx + p.d*dy) - p.a
+        const b = abs(-p.d*dx + p.c*dy) - p.b
+        const f = clamp(.5 - .5 * max(a,b) / p.s)
+        const radiance = f * f * (3 - 2 * f) * p.l
+        const u = (j + w) % w
+        light[u] += radiance
+        tint[u] += radiance * p.t
+      }
+    }
     for (let u = 0; u < w; u++) {
       const x = (u + .5) / w * 360 - 180
-      let l = horizon + .08 * cos(x * PI / 77), temp = 0
-      for (const card of panels) {
-        let dx = x - card[0], dy = y - card[1]
-        if (dx > 180) dx -= 360
-        if (dx < -180) dx += 360
-        const a = abs(card[4] * dx + card[5] * dy) - card[2]
-        const b = abs(-card[5] * dx + card[4] * dy) - card[3]
-        const f = clamp(.5 - .5 * max(a, b) / card[6])
-        const radiance = f * f * (3 - 2 * f) * card[7]
-        l += radiance
-        temp += radiance * card[8]
-      }
+      let l = light[u], temp = tint[u]
       // 첫 화면에 비치는 큰 확산판과 그 왼편의 검은 가림막.
       const panel = clamp((y+6)/10) * clamp((66-y)/12) * clamp((x+106)/25) * clamp((-x-7)/13)
-      const t = x + 44 - .52*(y-26)
-      const wash = clamp((t+4)/15)
-      const key = .038 + .016 * cos(t*.34) + wash*wash*(3-2*wash)*2.8
-                  + .62 * Math.exp(-((t+16)**2)/18) + .18 * Math.exp(-((t-1)**2)/3)
-      l += (key - l) * panel
-      temp *= 1 - panel
+      if (panel > 0) {
+        const t = x + 44 - .52*(y-26)
+        const wash = clamp((t+4)/15)
+        const key = .038 + .016 * cos(t*.34) + wash*wash*(3-2*wash)*2.8
+                    + .62 * Math.exp(-((t+16)**2)/18) + .18 * Math.exp(-((t-1)**2)/3)
+        l += (key - l) * panel
+        temp *= 1 - panel
+      }
       const i = (v * w + u) * 4
       rgba[i] = 255 * sqrt(clamp(max(.026, l + temp) / 8))
       rgba[i+1] = 255 * sqrt(clamp(max(.03, l) / 8))
@@ -85,7 +100,7 @@ export function brushMap() {
     for (let col = 0; col < n; col++) {
       const i = (n * row + col) * 4
       noise = .84 * noise + .16 * rand()
-      pixels[i] = 255 * clamp(.47 * line + .96 * noise - .215 + scratch * sin(col / n * 2 * PI + phase))
+      pixels[i] = 255 * clamp(.47 * line + .96 * noise - .215 + (scratch ? scratch * sin(col / n * 2 * PI + phase) : 0))
       pixels[i+1] = 255 * rand()
       pixels[i+2] = 255 * rand()
       pixels[i+3] = 255
@@ -124,6 +139,8 @@ const fragmentShader = `
 uniform sampler2D studio, grain;
 uniform float yaw, light, pick, ai, spread, intensity, dent;
 uniform vec2 press, neighbour;
+uniform float mint, low, road, quiet, finale, centreShift, relay;
+uniform float flash, opacityAI, flag, phone;
 varying vec3 point, vNormal, vPos, finish, tangent;
 
 vec3 reflection(vec3 r, float lod) {
@@ -173,7 +190,7 @@ void main() {
   n = normalize(n - holeN * sink * (.65+.20*smoothstep(.022,.036,h)));
   vec3 r = reflect(-v,n);
   // 절삭 방향으로 길게 퍼지는 반사와 좁은 모따기 반사를 따로 계산한다.
-  float rough = mix(.26 + .22 * dent * smoothstep(.18,.42,dot(point.xy,press)), .18, edge) + wide.r * .025;
+  float rough = mix(.26 + .22 * dent * smoothstep(.18,.42,dot(point.xy,press)) - .04*ai + .10*quiet, .18, edge) + wide.r * .025;
   float lod = mix(2.40, 1.1, edge) + .22 * wall;
   vec3 e = reflection(r,lod);
   const float anisotropy = .65;
@@ -181,13 +198,28 @@ void main() {
   vec3 blur = brush * rough * (.169 + .23 * anisotropy);
   e = .53 * e + .235 * (reflection(normalize(r+blur),lod) + reflection(normalize(r-blur),lod));
   e = e * (.77 + .055 * light) + vec3(.006, .009, .012);
+  // 작은 인장에서는 천장판의 정반사를 낮추고, 배경에서는 넓은 보조광으로 그늘을 채운다.
+  e *= 1. - .287*road;
+  e = mix(e, vec3(.425,.40,.36) + min(e,vec3(2.))* .33, quiet);
+  // 정면에 돌아오면 중앙 위의 넓은 확산판과 좌우 한 쌍의 좁은 림을 비춘다.
+  float rx = abs(r.x-centreShift);
+  float key = .203 + .155*smoothstep(.13,.41,r.y);
+  float rimPair = smoothstep(.094,.267,rx);
+  float ceiling = key + .40*rimPair + .046*cos(16.*rx + 5.*r.y);
+  vec3 symmetrical = vec3(1.,.97,.92)*ceiling;
+  e = mix(e,symmetrical,finale*face*(1.-sink));
+  e += vec3(.31*finale*edge);
   e *= 1. + satin * (.34 * lines + .115 * fine.y + .10 * fleck);
 
   float facing = clamp(dot(n,v),0.,1.);
   float fresnel = pow(1.-facing,5.);
   vec3 f0 = mix(vec3(1.,.619,.237),vec3(1.,.746,.327),edge);
   f0 = mix(f0, vec3(1.,.79,.374),pick * .72);
-  const float metalness = .94;
+  // 5번 축만 산화된 청동으로 바꿔 눌린 정도와 위치를 구분한다.
+  f0 = mix(f0,vec3(.52,.264,.038),low);
+  f0 = mix(f0,vec3(.18,.86,.59),mint*ai);
+  e *= 1.-.35*low;
+  float metalness = .94 - .16*low - .10*quiet - .02*ai;
   const float clearcoat = .12;
   vec3 spec = mix(mix(vec3(.04),f0,metalness),vec3(1.),fresnel);
   spec += clearcoat * mix(.04,1.,fresnel) * .65;
@@ -209,22 +241,42 @@ void main() {
   ao *= 1. + turned * (.047*grooves - .048);
   ao *= 1. - .22*ring;
   ao *= 1. - sink * (.22+.71*centre);
+  ao = mix(ao,.40 + .60*ao,quiet);
   vec3 radiance = spec * (e * ao * intensity) + vec3(.007,.005,.002);
+  radiance += vec3(.048,.04,.028)*quiet;
   float mask = max(edge,face);
   radiance *= 1. + pick * (.28 + .39 * mask);
   radiance += vec3(.28,.17,.050) * pick * (.19 + mask);
-  float border = max(edge,exp(-48.*max(0.,join))*face);
-  vec3 seamLight = mix(vec3(1.,.88,.54),vec3(.2,1.,.72),smoothstep(.15,.4,ai));
-  radiance += vec3(1.,.79,.38)*ai*(.75+.33*mask);
-  radiance += seamLight * ai * (4.*border + 6.*joint);
-  radiance += vec3(.18,.52,.36) * (pick+ai*3.) * centre * sink;
+  // 앞면의 새틴 결을 둔 채 양쪽 접합부와 작은 기준 핀에 빛을 모은다.
+  float strip = 1.-smoothstep(.011,.026,join);
+  float spill = exp(-34.*max(.0,join-.012));
+  float front = smoothstep(.143,.213,point.z);
+  vec3 seamLight = mix(vec3(1.,.86,.45),vec3(.145,1.,.625),mint);
+  float flux = abs(relay)*step(.0,relay*point.x);
+  float sweep = 1. - smoothstep(.002,.165,abs(radius - (flash*1.22-.11)));
+  float arc = 1. - smoothstep(.03,.23,abs(radius - (flash*1.22-.11)));
+  radiance += seamLight * ai * .024*face;
+  radiance += seamLight * (.67*strip*front + .078*spill + .64*centre*sink)*ai;
+  radiance += seamLight * flux * (.34 * strip*front + .072*spill);
+  radiance += vec3(1.,.90,.63)*(ai+flux)*(3.8*sweep*strip*front+.60*arc*exp(-11.*join)*face);
+  radiance += vec3(1.,.9,.6)*2.*ai*centre*sink*arc;
+  radiance += vec3(.18,.52,.36) * pick * centre * sink;
   vec3 color = film(radiance);
   float shine = .47+.35*dot(normalize(vec3(-.62,.47,.66)),radial);
   color = mix(color,vec3(.21,.145,.071),.73*mark*face);
   color = mix(color,vec3(1.,.922,.709),shine*glint*face);
-  color = mix(color,mix(vec3(.12,.085,.042),vec3(.59,.432,.194),(.5+.5*hole.y/.019)),centre*sink*.82*(1.-max(pick,ai*2.)));
+  color = mix(color,mix(vec3(.12,.085,.042),vec3(.59,.432,.194),(.5+.5*hole.y/.019)),centre*sink*.82*(1.-max(pick,ai)));
   color += (.04 * lines + fleck * .022) * satin;
-  gl_FragColor = vec4(color,1.);
+  color += ai * lines * .095 * face;
+  // 1장면에서 조각의 앞쪽 돌출 광택이 흰 제목을 덮지 않도록 상단에 차광판을 둔다.
+  vec2 nearTitle = vPos.xy / max(.1,-vPos.z) * 5.17;
+  float top = smoothstep(mix(-.10,.15,phone),mix(.055,.38,phone),nearTitle.y);
+  top *= 1.-smoothstep(mix(.51,.78,phone),.99,nearTitle.x);
+  top *= 1.-smoothstep(mix(.65,.89,phone),1.11,nearTitle.y);
+  float grey = max(.001,dot(color,vec3(.2126,.7152,.0722)));
+  float stop = .33 + .202*(1.-exp(-max(.0,grey-.33)*4.95));
+  color *= mix(1.,min(1.,stop/grey),flag*top);
+  gl_FragColor = vec4(color,opacityAI);
 }
 `
 
@@ -235,9 +287,12 @@ export function metal(studio, grain, axis) {
     press: { value:new Vector2(Math.sin(angle), Math.cos(angle)) },
     neighbour:{value:new Vector2()},
     dent: { value:0 }, yaw: { value:0 }, light: { value:0 }, pick: { value:0 },
-    ai: { value:0 }, spread: { value:0 }, intensity: { value:1 }
+    ai: { value:0 }, spread: { value:0 }, intensity: { value:1 },
+    mint:{value:0}, low:{value:0}, road:{value:0}, quiet:{value:0}, finale:{value:0},
+    flag:{value:0}, phone:{value:0}, flash:{value:0}, opacityAI:{value:1},
+    centreShift:{value:0}, relay:{value:0}
   }
-  return new ShaderMaterial({ uniforms, vertexShader, fragmentShader })
+  return new ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent:axis === 4 })
 }
 
 export function shadow() {

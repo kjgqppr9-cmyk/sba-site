@@ -23,7 +23,7 @@ export function hub() {
   geometry.setAttribute('lip',new Float32BufferAttribute(lip,1))
   geometry.setIndex(indices)
   const material = new ShaderMaterial({
-    uniforms:{ pulse:{value:0} },
+    uniforms:{ pulse:{value:0}, quiet:{value:0} },
     vertexShader:`
       attribute float lip;
       varying float rim;
@@ -37,7 +37,7 @@ export function hub() {
       }
     `,
     fragmentShader:`
-      uniform float pulse;
+      uniform float pulse, quiet;
       varying vec3 space, pt;
       varying float rim;
       void main() {
@@ -48,7 +48,8 @@ export function hub() {
         float groove = .04*sin(length(pt.xy)*650.);
         vec3 green = vec3(.032,.055,.047) + vec3(.08,.126,.104) * (value + groove)*1.9;
         vec3 brass = mix(vec3(.41,.26,.085),vec3(1.,.93,.76),value + pulse);
-        gl_FragColor = vec4(mix(green,brass,rim),1.);
+        vec3 color = mix(green,brass,rim);
+        gl_FragColor = vec4(mix(color,vec3(.64,.57,.42),quiet*.69),1.);
       }
     `
   })

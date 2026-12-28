@@ -16,7 +16,18 @@ export async function stage(browser,size) {
     window.requestAnimationFrame = f => (frames.set(++id,f),id)
     window.cancelAnimationFrame = i => frames.delete(i)
     canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
-    const scene = window.SBAHex.mount(canvas,{onFail:e => {window.failed=e.message}})
+    const scene = window.SBAHex.mount(canvas,{
+      onReady:() => { window.primed = true },
+      onFail:e => { window.failed = e.message }
+    })
+    // 캡처는 시계를 0에 고정한다. 병렬 컴파일을 마칠 때까지 그리기만 다시 요청한다.
+    window.prime = () => {
+      if (window.failed) throw Error(window.failed)
+      const callbacks = [...frames.values()]
+      frames.clear()
+      for (const f of callbacks) f(0)
+      return !!window.primed
+    }
     window.snapshot = ({s,scale}) => {
       scene.setScene(s)
       scene.setTheme(s >= .5 && s < 2.5 || s >= 3.5 && s < 5.5 ? 'light' : 'dark')
@@ -28,6 +39,7 @@ export async function stage(browser,size) {
       return canvas.toDataURL('image/png').split(',')[1]
     }
   })
+  await page.waitForFunction(() => window.prime(),null,{polling:16,timeout:8000})
   return async args => Buffer.from(await page.evaluate(args => snapshot(args),args),'base64')
 }
 

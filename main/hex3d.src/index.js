@@ -13,7 +13,7 @@ function mount(canvas, options = {}) {
   instances.get(canvas)?.destroy()
   const { mobile = false, reduced = false, onReady, onPick, onFail } = options
   const state = {
-    s:0, spin:0, mobile, axis:null, light:0, x:.5, y:.5, scale:mobile ? .42 : .76,
+    s:0, mobile, axis:null, light:0, x:.5, y:.5, scale:mobile ? .42 : .76,
     w:0, h:0, pause:false, drawn:false
   }
   const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -76,6 +76,7 @@ function mount(canvas, options = {}) {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     previous = undefined
+    state.compiling = undefined
     controller?.reset()
   }
   function layout(e) {
@@ -140,6 +141,14 @@ function mount(canvas, options = {}) {
       if (state.drawn) renderer.clear()
       state.drawn = false
       previous = undefined
+      return
+    }
+    // 셰이더가 준비되는 동안 메인 스레드를 막지 않고 첫 그림을 유지한다.
+    // 병렬 컴파일을 지원하지 않는 장치에서는 three.js가 바로 준비됐다고 알려 준다.
+    if (!state.ready && renderer.info.programs.some(p => p.isReady?.() === false)) {
+      if (state.compiling == null) state.compiling = now
+      if (now - state.compiling > 5000) fail(new Error('그래픽 장치 준비가 지연돼 정지 그림을 씁니다.'))
+      else wake(false)
       return
     }
     // 고주사율 모니터에서도 대기 중인 물체는 초당 60회면 충분하다. 입력은 바로 반영한다.
@@ -210,6 +219,7 @@ function mount(canvas, options = {}) {
     rig.add(core)
     shade = new Mesh(new PlaneGeometry(1,1),shadow())
     scene.add(rig, shade)
+    renderer.compile(scene,camera)
     controller = controls(canvas,camera,pieces,core,state,wake,onPick)
     if (window.ResizeObserver) {
       resizeObserver = new ResizeObserver(resize)

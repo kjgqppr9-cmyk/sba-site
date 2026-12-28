@@ -24,7 +24,8 @@ const pictures = []
 await withBrowser(async browser => {
   const snap = await stage(browser,1370)
   for (let s=0;s<7;s++) {
-    const img = await snap({s,scale:s === 2 ? .55 : .68})
+    // AI 조각은 맞물리기 직전, 두 이음새와 결이 함께 보이는 순간을 고른다.
+    const img = await snap({s:s === 3 ? 2.736 : s,scale:s === 2 ? .55 : .68})
     const {x,y,h} = await bounds(img)
     const n = Math.round(h / .8)
     const size = [1200,960,1060,1100,720,920,1120][s]
