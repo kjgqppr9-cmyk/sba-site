@@ -1,4 +1,4 @@
-/* 스몰브랜드설계자 메인 페이지 (2026-12-28) 「금빛 육각형 하나로 끝까지」 — 로더 블록이 불러온 뒤 window.__sbaMainRun(bm) 을 부른다.
+/* 스몰브랜드설계자 메인 페이지 (2026-12-28) 「금빛이 모이는 육각형 은하」 — 로더 블록이 불러온 뒤 window.__sbaMainRun(bm) 을 부른다.
    · 3D 는 hex3d.js(window.SBAHex)가 그린다. 여기서는 스크롤을 읽어 장면(0~6) · 자리 · 고른 역량을 넘길 뿐, 스크롤을 가로채지 않는다.
    · 육각형 자리 = 장면마다 하나씩 있는 .slot. 크기와 자리를 바꾸려면 main.css 의 .slot 만 고친다.
    · 움직임 줄이기 · WebGL 없음 · 저사양 · 엔진 실패 → 같은 자리에 정지 그림 hex-1 ~ hex-7.webp */
@@ -57,26 +57,29 @@ window.__sbaMainRun = function(bm){
   function clamp(x){ return x<0?0:x>1?1:x; }
   function smooth(x){ x = clamp(x); return x*x*(3-2*x); }
 
+  /* 장면 4 무대 진행(0~1) → 형태값. 네 순간에 머무는 길이를 여기서 정한다 */
+  var BEAT = [[0,0],[.05,0],[.34,.26],[.48,.39],[.80,.68],[.94,.82],[1,.82]];
+  function along(q){ for(var i=1;i<BEAT.length;i++) if(q <= BEAT[i][0]){ var a = BEAT[i-1], b = BEAT[i]; return a[1] + (b[1]-a[1])*(q-a[0])/(b[0]-a[0]); } return .82; }
   /* 장면마다: 바탕 밝기, 캔버스 진하기(PC · 휴대폰) */
-  var DARK = [1,0,0,1,0,0,1];
+  var DARK = [1,1,1,1,0,0,1];
   var SHOW = [[1,1],[1,1],[1,1],[1,1],[1,1],[.16,.16],[1,1]];
 
   function stage(root){
     var cv = root.querySelector('.st-gl'), box = root.querySelector('.st');
     var slots = [].slice.call(root.querySelectorAll('.slot')).sort(function(a,b){ return a.dataset.s - b.dataset.s; });
     var tabs = [].slice.call(root.querySelectorAll('.tb')), rows = [].slice.call(root.querySelectorAll('.row'));
+    var title = [].slice.call(root.querySelectorAll('.s1 .bk,.s1 .fr'));
     var asm = root.querySelector('.asm'), pin = root.querySelector('.pin');
     var ways = root.querySelector('.ways'), figs = [].slice.call(root.querySelectorAll('.three figure'));
     var reduced = mq('(prefers-reduced-motion: reduce)'), mobile = function(){ return innerWidth <= 760; };
     var hex = null, live = false, asked = false, paused = null, raf = 0, W = 0, H = 0, wasMobile = null;
     var axis = null, sent = {}, demo = 0;
 
-    /* 정지 그림: 첫 장면은 바로, 나머지는 3D 를 못 쓸 때만 */
+    /* 정지 그림: 3D 를 못 쓸 때만(먼저 깔아 두면 빛이 모이는 입장 장면과 겹친다) */
     function still(n){ var s = slots[n]; if(!s || s.querySelector('img') || !BASE) return; var im = new Image(); im.alt = ''; im.decoding = 'async';
       im.onerror = function(){ im.remove(); }; im.src = BASE + 'hex-' + (n+1) + '.webp'; s.appendChild(im); }
     function fallback(err){ live = false; hex = null; root.classList.remove('live'); root.classList.add('flat'); for(var i=0;i<7;i++) still(i); update();
       if(err) try{ console.warn('[sba-mx] 3D 대신 정지 그림을 씁니다:', err && err.message || err); }catch(e){} }
-    still(0);
     root.querySelectorAll('img[data-f]').forEach(function(im){ if(BASE) im.src = BASE + im.dataset.f; });   /* 새 그림도 같은 태그에서 */
 
     /* 여섯 역량 버튼 ↔ 육각형 */
@@ -95,12 +98,12 @@ window.__sbaMainRun = function(bm){
       var m = mobile(), r = slots.map(function(s){ var q = s.getBoundingClientRect(); return {x:q.left+q.width/2-b.left, y:q.top+q.height/2-b.top, h:q.height}; });
       /* 다음 자리가 화면 아래에서 올라오는 만큼 다음 장면으로 변한다. sg = 자리·밝기·진하기, s = 형태 */
       var g = [0], sg = 0; for(var i=1;i<7;i++) sg += g[i] = smooth((H*1.05 - r[i].y)/(H*.5));
-      var n = Math.min(5, Math.floor(sg)), t = sg - n, A = r[n], B = r[n+1], P, near = Math.round(sg), col = m ? 1 : 0, op;
+      var n = Math.min(5, Math.floor(sg)), t = sg - n, A = r[n], B = r[n+1], P, near = Math.round(sg), look, col = m ? 1 : 0, op;
       if(B.y - A.y < H*1.2){ P = {x:A.x+(B.x-A.x)*t, y:A.y+(B.y-A.y)*t, h:A.h+(B.h-A.h)*t}; op = SHOW[n][col] + (SHOW[n+1][col]-SHOW[n][col])*t; }
-      else { var on = A.y + A.h/2 > -20 ? n : n+1; P = r[on]; op = SHOW[on][col]; }      /* 두 자리가 한 화면보다 멀면 글 위를 가로질러 날지 않는다 */
-      /* 장면 4: 무대가 붙어 있는 동안 빈 자리(2.24~2.43) → 조각 비행(~2.84) → 맞물림과 빛(~3.00) */
+      else { var on = look = A.y + A.h/2 > -20 ? n : n+1; P = r[on]; op = SHOW[on][col]; }      /* 두 자리가 한 화면보다 멀면 글 위를 가로질러 날지 않는다 */
+      /* 장면 4: 무대가 붙어 있는 동안 빈 자리(2.18) → 민트빛 유입(~2.44) → 금빛으로(~2.57) → 여섯 변 한 바퀴(~2.86) → 전체가 자람(~3.00) */
       var ar = asm.getBoundingClientRect(), len = ar.height - pin.offsetHeight, q = len > 40 ? clamp((b.top - ar.top)/len) : g[3];
-      var s = sg - g[3] + .24*g[3] + (q < .2 ? .19*q/.2 : q < .66 ? .19 + .41*(q-.2)/.46 : q < .92 ? .6 + .16*(q-.66)/.26 : .76);
+      var s = sg - g[3] + .18*g[3] + along(q);
       root.classList.toggle('hero', s < .3);
       if(ways){ var wb = ways.getBoundingClientRect(); if(wb.height) ways.style.setProperty('--w', reduced ? 1 : smooth((innerHeight*.86 - wb.top)/(innerHeight*.42)).toFixed(3));
         else figs.forEach(function(f){ f.style.setProperty('--w', reduced ? 1 : smooth((innerHeight*.94 - f.getBoundingClientRect().top)/(innerHeight*.22)).toFixed(3)); }); }
@@ -115,10 +118,13 @@ window.__sbaMainRun = function(bm){
       var off = b.bottom < 0 || b.top > innerHeight || document.hidden;   /* 자리가 화면 밖이면 엔진이 스스로 지우고 쉰다 */
       if(off !== paused){ paused = off; hex[off ? 'pause' : 'resume'](); }
       if(off) return;
-      put('setTheme', DARK[near] ? 'dark' : 'light', DARK[near] ? 'dark' : 'light');
+      look = DARK[look === undefined ? near : look] ? 'dark' : 'light'; put('setTheme', look, look);
       put('setScene', s.toFixed(4), s);
       put('setAnchor', [P.x/W, P.y/H, P.h/H].map(function(v){ return v.toFixed(4); }).join(), {x:P.x/W, y:P.y/H, scale:P.h/H});
       put('setAxis', String(a), a);
+      /* 첫 화면 제목 뒤 빛알만 약하게: 제목 상자를 엔진에 넘긴다 */
+      if(hex.setTitleBox && s < 1){ var e = title.map(function(x){ return x.getBoundingClientRect(); }), c = {x0:(e[0].left-b.left)/W, y0:(e[0].top-b.top)/H, x1:(Math.max(e[0].right,e[1].right)-b.left-e[0].height*.3)/W, y1:(e[1].bottom-b.top)/H};
+        put('setTitleBox', [c.x0,c.y0,c.x1,c.y1].map(function(v){ return v.toFixed(3); }).join(), c); }
     }
     function ask(){ if(!raf) raf = requestAnimationFrame(update); }
     addEventListener('scroll', ask, {passive:true});
