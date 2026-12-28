@@ -1,9 +1,7 @@
-import { Scene, Group, Mesh, PerspectiveCamera, PlaneGeometry, WebGLRenderer } from 'three'
-import { cutPiece } from './metal.js'
-import { studioMap, brushMap, metal, shadow } from './studio.js'
+import { PerspectiveCamera, WebGLRenderer } from 'three'
+import { galaxy } from './studio.js'
 import { controls } from './controls.js'
 import { pose } from './motion.js'
-import { hub } from './core.js'
 
 const here = document.currentScript?.src || document.baseURI
 const clamp = (n, min, max) => Math.min(max, Math.max(min,n))
@@ -14,12 +12,12 @@ function mount(canvas, options = {}) {
   const { mobile = false, reduced = false, onReady, onPick, onFail } = options
   const state = {
     s:0, mobile, axis:null, light:0, x:.5, y:.5, scale:mobile ? .42 : .76,
-    w:0, h:0, pause:false, drawn:false
+    w:0, h:0, pause:false, drawn:false, intro:0, title:!!canvas.closest('.mx')
   }
   const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   let raf = 0, previous, due = 0, dirty = true, seconds = 0, pausedByPage = false, dead = false, stopped = false
-  let renderer, scene, rig, camera, pieces, core, shade, controller, resizeObserver, intersection
-  let grain, studio, geometry, failure, ratioLimit = mobile ? 2 : 1.65
+  let renderer, field, camera, controller, resizeObserver, intersection
+  let failure, level = 0, ratioLimit = mobile ? 2 : 1.65
   let frames = 0, sum = 0, slow = 0, lastStatic, view = true
   const narrow = window.matchMedia?.('(max-width: 760px)')
   const savedBg = canvas.style.background
@@ -37,6 +35,25 @@ function mount(canvas, options = {}) {
       if (!anchor) return
       for (const name of ['x','y','scale']) if (Number.isFinite(anchor[name])) state[name] = anchor[name]
       state.scale = clamp(state.scale,0,8)
+      wake()
+    },
+    setRow(value) {
+      state.row = Number.isFinite(value) ? clamp(value,0,5) : null
+      wake()
+    },
+    setCTA(pos) {
+      state.cta = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? {...pos} : null
+      wake()
+    },
+    setTitleBox(box) {
+      state.titleBox = box && [box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) ? {...box} : null
+      if (field && state.s < .6) {
+        const rect=canvas.getBoundingClientRect()
+        if (rect.width&&rect.height)for (const name of ['hint','tabs']) {
+          const b=canvas.closest('.mx')?.querySelector('.s1 .'+name)?.getBoundingClientRect()
+          if (b) field.u[name].value.set((b.left-rect.left)/rect.width,(b.top-rect.top)/rect.height,(b.right-rect.left)/rect.width,(b.bottom-rect.top)/rect.height)
+        }
+      }
       wake()
     },
     setTheme(theme) { state.light = theme === 'light' ? 1 : 0; wake() },
@@ -61,6 +78,7 @@ function mount(canvas, options = {}) {
       const ratio = Math.min(Math.max(1.35,window.devicePixelRatio || 1),ratioLimit,Math.sqrt(2200000/(state.w * state.h)),4096 / Math.max(state.w,state.h))
       const w = Math.round(state.w * ratio), h = Math.round(state.h * ratio)
       if (canvas.width !== w || canvas.height !== h) renderer.setSize(w,h,false)
+      field.resize(w,h)
     }
     wake()
   }
@@ -82,6 +100,8 @@ function mount(canvas, options = {}) {
   function layout(e) {
     state.mobile = e.matches
     ratioLimit = state.mobile ? 2 : 1.65
+    level=0
+    field?.density(state.mobile,level)
     resize()
   }
   function release() {
@@ -95,17 +115,10 @@ function mount(canvas, options = {}) {
     canvas.removeEventListener('webglcontextlost',lost)
     controller?.destroy()
     controller = null
-    geometry?.dispose()
-    pieces?.forEach(p => p.material.dispose())
-    core?.geometry.dispose()
-    core?.material.dispose()
-    shade?.geometry.dispose()
-    shade?.material.dispose()
-    studio?.dispose()
-    grain?.dispose()
+    field?.dispose()
     if (renderer && !renderer.getContext().isContextLost()) renderer.clear()
     renderer?.dispose()
-    grain = studio = renderer = scene = rig = camera = pieces = core = shade = geometry = null
+    field = renderer = camera = null
   }
   function fail(error) {
     if (dead || stopped) return
@@ -159,15 +172,15 @@ function mount(canvas, options = {}) {
     const dt = clamp(elapsed / 1000, 0, .066)
     previous = now
     seconds += dt
+    state.intro = state.s>.12 ? 3 : Math.min(3,state.intro+Math.max(0,elapsed)/1000)
     const drag = controller.update(dt)
-    const { distance, fov, envelope, animating } = pose(state,seconds,drag,rig,pieces,core,shade,dt)
-    camera.position.z = distance
-    camera.fov = fov
-    camera.zoom = Math.tan(fov * Math.PI / 360) * (distance - .22) * scale / (.989 * envelope)
+    pose(state,seconds,drag,field,canvas.height/h,dt)
+    camera.position.z = 5
+    camera.zoom = Math.tan(camera.fov * Math.PI / 360) * 5 * scale
     // 무대 위의 자리만 투영 중심으로 옮긴다. 좌우로 움직여도 원근은 같다.
     camera.setViewOffset(w,h,w*(.5-x),h*(.5-y),w,h)
     try {
-      renderer.render(scene,camera)
+      field.render(camera)
       if (failure) throw failure
     } catch (error) { fail(error); return }
     if (!state.drawn) {
@@ -178,8 +191,9 @@ function mount(canvas, options = {}) {
       sum += elapsed
       if (frames === 52) {
         const average = sum / 40
-        if (average > 30 && ratioLimit > 1) {
-          ratioLimit = Math.max(1,Math.min(ratioLimit,window.devicePixelRatio || 1) * .74)
+        if (average > 28 && level < (state.mobile?2:3)) {
+          ratioLimit = Math.max(.84,Math.min(ratioLimit,window.devicePixelRatio || 1) * .77)
+          field.density(state.mobile,++level)
           resize()
         } else {
           slow = average > 53 ? slow + 1 : 0
@@ -188,39 +202,24 @@ function mount(canvas, options = {}) {
         frames = sum = 0
       }
     }
-    if (animating) wake(false)
-    else previous = undefined
+    wake(false)
   }
   try {
     if (reduced || mql?.matches) throw new Error('움직임 줄이기가 켜져 있습니다.')
     if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
         (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
         navigator.connection?.saveData) throw new Error('기기 성능 또는 데이터 절약 설정에 맞춰 정지 그림을 씁니다.')
-    const gl = canvas.getContext('webgl2',{alpha:true, antialias:true, powerPreference:'default', stencil:false})
+    const gl = canvas.getContext('webgl2',{alpha:true, antialias:false, powerPreference:'default', stencil:false, depth:false})
     if (!gl) throw new Error('이 브라우저에서 WebGL 2를 쓸 수 없습니다.')
-    renderer = new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
+    renderer = new WebGLRenderer({canvas,context:gl,alpha:true,antialias:false})
     renderer.setClearColor(0,0)
     renderer.debug.onShaderError = (ctx,program,vs,fs) => {
       failure = new Error([ctx.getProgramInfoLog(program),ctx.getShaderInfoLog(vs),ctx.getShaderInfoLog(fs)].join('\n'))
     }
-    scene = new Scene()
-    camera = new PerspectiveCamera(28,1,.05,30)
-    rig = new Group()
-    geometry = cutPiece()
-    studio = studioMap()
-    grain = brushMap()
-    pieces = Array.from({ length:6 },(_,axis) => {
-      const piece = new Mesh(geometry,metal(studio,grain,axis))
-      piece.userData.axis = axis
-      rig.add(piece)
-      return piece
-    })
-    core = hub()
-    rig.add(core)
-    shade = new Mesh(new PlaneGeometry(1,1),shadow())
-    scene.add(rig, shade)
-    renderer.compile(scene,camera)
-    controller = controls(canvas,camera,pieces,core,state,wake,onPick)
+    camera = new PerspectiveCamera(32,1,.05,30)
+    field = galaxy(renderer,state.mobile)
+    field.start(camera)
+    controller = controls(canvas,camera,field.rig,state,wake,onPick)
     if (window.ResizeObserver) {
       resizeObserver = new ResizeObserver(resize)
       resizeObserver.observe(canvas)

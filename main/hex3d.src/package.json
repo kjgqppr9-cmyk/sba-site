@@ -2,7 +2,7 @@
   "name": "sba-hex3d",
   "version": "1.0.0",
   "private": true,
-  "description": "스브설 홈의 금속 육각형과 일곱 장면",
+  "description": "스브설 홈의 금빛 육각형 은하와 일곱 장면",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

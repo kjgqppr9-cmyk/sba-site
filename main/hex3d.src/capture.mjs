@@ -1,7 +1,7 @@
 import { demo } from './browser.mjs'
 import sharp from 'sharp'
 
-// 시험 탭에서 배포용 WebGL 묶음의 첫 프레임을 투명 배경으로 저장한다.
+// 시험 탭에서 배포용 WebGL 묶음의 응집이 끝난 뒤 투명한 프레임을 저장한다.
 export async function stage(browser,size) {
   const page = await browser.newPage({viewport:{width:size,height:size},reducedMotion:'no-preference'})
   page.on('pageerror',e => console.error(e.message))
@@ -28,14 +28,15 @@ export async function stage(browser,size) {
       for (const f of callbacks) f(0)
       return !!window.primed
     }
-    window.snapshot = ({s,scale}) => {
+    window.snapshot = ({s,scale,time=2650,axis=null}) => {
       scene.setScene(s)
-      scene.setTheme(s >= .5 && s < 2.5 || s >= 3.5 && s < 5.5 ? 'light' : 'dark')
+      scene.setAxis(axis)
+      scene.setTheme(s >= 3.55 && s < 5.55 ? 'light' : 'dark')
       scene.setAnchor({x:.5,y:.5,scale})
       const callbacks = [...frames.values()]
       frames.clear()
       if (!callbacks.length) throw Error(window.failed || '장면이 준비되지 않았습니다.')
-      for (const f of callbacks) f(0)
+      for (const f of callbacks) f(time)
       return canvas.toDataURL('image/png').split(',')[1]
     }
   })

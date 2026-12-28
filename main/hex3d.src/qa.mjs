@@ -2,10 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { withBrowser, demo, dir } from './browser.mjs'
-import { Group, Mesh } from 'three'
-import { metal, shadow } from './studio.js'
-import { hub } from './core.js'
-import { pose } from './motion.js'
+import { orbits } from './orbits.js'
 
 const results = {}, problems = []
 const check = (ok,desc) => {
@@ -20,43 +17,17 @@ function stats(data) {
   return a.length ? {표본:a.length, 평균:f(a.reduce((x,y)=>x+y,0)/a.length), 중앙값:f(a[Math.floor(a.length*.5)]),상위95:f(a[Math.ceil(a.length*.95)-1])} : '못 쟀음'
 }
 
-// 조립 구간을 작은 휠 이동으로 되짚어도 이음매가 두 번 번쩍이지 않아야 한다.
-function assembly(mobile) {
-  const state = {mobile, axis:null, light:0}, rig = new Group(), core = hub()
-  const pieces = Array.from({length:6},(_,i)=>new Mesh(undefined,metal(null,null,i)))
-  const shade = new Mesh(undefined,shadow()), ai = pieces[4]
-  const mode = mobile ? '휴대폰' : 'PC'
-  function step(s,seconds=0) {
-    state.s = s
-    pose(state,seconds,{pitch:0,yaw:0},rig,pieces,core,shade,1/60)
+// 같은 기기와 품질 단계에서는 배치가 재현되고, 화면을 줄일 때에도 여섯 별은 남는다.
+for(const mobile of [false,true]){
+  const counts=[]
+  for(let i=0;i<(mobile?3:4);i++){
+    const field=orbits(mobile,i), pos=field.getAttribute('position')
+    counts.push(field.userData.stars)
+    assert.ok(Array.from({length:6},(_,n)=>pos.getX(n)===n && pos.getY(n)===1).every(Boolean))
+    field.dispose()
   }
-  step(2)
-  check(pieces.every(p=>p.visible && p.position.length()>.26),mode+' 여섯 조각 펼침')
-  step(2.32)
-  check(!ai.visible && pieces.filter(p=>p.visible && p.position.length()===0).length===5,mode+' 다섯 조각이 먼저 모이고 한 자리 비움')
-  let reach = Infinity, steady = true
-  for (let i=0;i<33;i++) {
-    step(2.51+i*.01)
-    const d = ai.position.length()
-    if (!ai.visible || d > reach + .00001 || ai.material.uniforms.mint.value < .70) steady = false
-    reach = d
-  }
-  step(2.84)
-  check(steady && ai.position.length()<.00001 && !state.flash,mode+' 민트 조각이 튀지 않고 맞물림')
-  let once = true
-  for (const s of [2.91,2.82,2.85,...Array(30).fill(3)]) {
-    const phase = state.flash
-    step(s)
-    if (state.flash <= phase && phase < 1) once = false
-  }
-  check(once && state.flash===1,mode+' 결합 뒤 이음매 빛 한 번')
-  step(4)
-  const anchor = [rig.rotation.x,rig.rotation.y,rig.rotation.z,rig.position.y]
-  step(4,2)
-  check(anchor.join()===[rig.rotation.x,rig.rotation.y,rig.rotation.z,rig.position.y].join(),mode+' 갈래선에 닿는 꼭짓점 고정')
+  check(counts.every((n,i)=>!i||n<counts[i-1]),(mobile?'휴대폰':'PC')+' 품질 단계별 빛알 수 '+counts.join('·'))
 }
-assembly(false)
-assembly(true)
 
 // 이 탭에서 실제로 그린 프레임만 센다. 자바스크립트 소요 시간과 GPU 쿼리는 따로 잰다.
 function measure() {
@@ -74,12 +45,11 @@ function measure() {
     return slot
   }
   prototype.uniformMatrix4fv = function(slot,transpose,matrix,...args) {
-    if (locations.has(slot) && report.rotation.length < 48) report.rotation.push(...matrix)
+    if (locations.has(slot)) report.rotation = Array.from(matrix)
     return oldUniform.call(this,slot,transpose,matrix,...args)
   }
   prototype.clear = function(mask) {
     report.clears++
-    report.rotation.length = 0
     if (!gl) {
       gl = this
       const detail = gl.getExtension('WEBGL_debug_renderer_info')
@@ -212,7 +182,7 @@ await withBrowser(async browser => {
   await delay(145)
   const later = await orientation(page)
   check(amplitude(before,after)>.32 && amplitude(after,later)>.05,'끌기와 놓은 뒤 관성')
-  check(await page.locator('#axis').inputValue()==='5','끌기로 잘못 선택된 면 없음')
+  check(await page.locator('#axis').inputValue()==='5','끌기로 잘못 선택된 별 없음')
   await page.evaluate(()=>api.pause())
   await verifyIdle(page,'일시 정지')
   await page.evaluate(()=>api.resume())
@@ -239,7 +209,7 @@ await withBrowser(async browser => {
     api.setAxis(3)
   })
   await delay(680)
-  await verifyIdle(page,'분해 장면 선택 완료 뒤')
+  await verifyRunning(page,'별자리 장면 선택 완료 뒤')
   await page.evaluate(()=>{api.setScene(0); api.setAxis(null)})
   await verifyRunning(page,'첫 장면 복귀')
   await page.evaluate(()=>{api.destroy();api.destroy()})
