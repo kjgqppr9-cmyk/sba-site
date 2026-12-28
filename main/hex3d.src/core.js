@@ -149,7 +149,8 @@ void main() {
     float radius=slot<0.?mix(.27,.779,1.+(slot+1.)/(inner-1.)):
       (slot<1.?.84:slot<2.?.922:slot<3.?1.:slot<4.?1.098:slot<5.?1.218:1.36);
     radius+=(p+q+v-1.5)*(.007+.009*fract(slot*.32));
-    r=mix(r,radius,finale);
+    // 중앙의 여섯 겹은 안쪽부터 순서를 지킨 채 마지막 궤도로 갈라진다.
+    r=mix(r,radius,max(finale,smoothstep(.4,.75,recall)));
     float ridge=mix(.76,2.79,smoothstep(.58,.84,r))*(1.-.53*smoothstep(1.,1.4,r));
     lum*=mix(1.,ridge,finale);
   }
@@ -194,22 +195,36 @@ void main() {
     float tiny=1.25+2.27*fract(5.7*seed+v);
     float dustLight=mote*(.33+.66*abs(p));
     if(recall>0.){
-      float t=clamp((recall-.107*seed)/.893,0.,1.);
-      float sort=smoothstep(.02,.35,t);
-      float join=smoothstep(.47,.864,t);
-      float home=smoothstep(.49,1.,t);
-      // 흩어진 가루가 중심 쪽으로 휘어들고 같은 가루가 여섯 변 위에서 멈춘다.
-      float ring=mix(1.59,.165,smoothstep(.0,.50,t))+.146*floor(6.*v)+.021*(q-.5);
-      float angle=a+.76*(1.-join)+.18*(p-.5);
-      vec2 flight=hex(angle)*ring;
-      vec2 sweep=mix(freePos,flight,sort);
-      sweep=mix(sweep,hex(a)*mix(.91+.17*v,1.,home),join);
+      // 저녁에는 여섯 별과 바깥 변이 먼저 자리를 잡고 안쪽 궤도가 뒤따른다.
+      // 모이는 중간에도 별이 변 밖으로 튀지 않도록 별과 변의 도착 시각을 같이 쓴다.
+      bool rim=anchor||kind==0.;
+      float t=clamp((recall-.067*seed)/.933,0.,1.);
+      float approach=rim?smoothstep(.06,.355,recall):smoothstep(.03,.405,t);
+      float lock=rim?smoothstep(.11,.358,recall):smoothstep(.145,.55,t);
+      float home=smoothstep(.59,1.,t);
+      float lane=.195+.126*floor(6.*seed)+(.012+.042*v*v)*(q-.5);
+      float targetR=rim?1.+.64*(r-1.):lane;
+      float angle=a+(rim?.26:.76)*(1.-lock);
+      float ring=mix(1.59+.43*v,targetR,lock);
+      vec2 spiral=hex(angle)*ring;
+      vec2 sweep=mix(freePos,spiral,approach);
       xy=mix(sweep,xy,home);
-      z*=home;
-      float thread=(kind==7.||kind==0.)?(.34+1.21*seed)*sort*(.65+.35*join):.0;
-      if(anchor)thread=smoothstep(.4,.75,t);
-      lum=mix(mix(dustLight,thread,sort),lum,home);
-      px=mix(tiny,px,anchor?smoothstep(.41,.82,t):home);
+      z*=mix(rim?.43*approach:.0,1.,home);
+      float thread=kind==7.?(.39+.62*v):kind==0.?(.55+.85*seed):0.;
+      if(anchor)thread=.94;
+      if(kind==1.)thread=.33+.40*p;
+      if(kind==1.)xy=mix(xy,star(a)*r,lock*(1.-home));
+      float lit=thread*smoothstep(.16,.95,approach);
+      float moving=lum;
+      lum=mix(mix(dustLight,lit,approach),lum,home);
+      if(kind==12.||kind==9.){
+        float stream=smoothstep(.30,.64,recall);
+        xy=mix(xy,star(a)*r,stream);
+        lum=mix(lum,moving*mix(kind==9.?.41:.32,1.,home),stream);
+      }
+      float flare=smoothstep(.26,.47,recall);
+      float size=rim?(anchor?.83*px:mix(tiny,px,.52)):(kind==7.?tiny*.89:tiny);
+      px=mix(mix(tiny,size,anchor?flare:approach),px,home);
     }else{
       xy=mix(xy,freePos,quiet);
       z*=1.-quiet;
@@ -350,7 +365,7 @@ void main() {
   float pointSize=max(1.3,px*perspective*(anchor||bloom||kind==8.?cloudScale:pointScale));
   // 근거리의 빛알이 새벽에 갈색 방울로 뭉치지 않도록 정점과 가루를 구분한다.
   if(!anchor&&!bloom)pointSize=mix(pointSize,min(pointSize,dpr*mix(14.,3.5,day)),max(passage,day));
-  else if(day>.5)pointSize=mix(pointSize,min(pointSize,3.5*dpr),smoothstep(.05,.50,quiet));
+  else if(day>0.)pointSize=mix(pointSize,min(pointSize,3.5*dpr),smoothstep(.05,.50,quiet)*smoothstep(.12,.52,day));
   gl_PointSize=pointSize;
   light=vec4(lum*blink*energy,mint,kind,hue);
 }

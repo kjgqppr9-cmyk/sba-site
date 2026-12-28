@@ -17,7 +17,27 @@ for(const s of [2.04,2.12,2.18,2.27,2.35,2.44,2.51,2.57,2.68,2.77,2.86,3])sample
 for(let i=-1;i<=8;i++)path.push({s:3,row:null,axis:null,course:i*.5,scale:.62,time:3000})
 const first=path.length
 for(let k=0;k<40;k++)sample(3.08+k*.84/39)
-for(const s of [4,4.2,4.5,4.8,5,5.25,5.4,5.55,5.7,5.85,6])sample(s)
+for(const s of [4,4.2,4.5,4.8,5,5.08,5.2,5.26,5.32,5.38,5.44,5.5,5.56,5.62,5.68,5.78,5.82,5.86,6])sample(s)
+
+// 마지막 글이 들기 직전에 여섯 변이 모두 보이고 중심에 금빛이 남는지 확인한다.
+async function checkDusk(frame){
+  const {data,info:{width:w,height:h}}=await sharp(frame).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  const rim=Array.from({length:6},()=>new Set())
+  let gold=0
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=(y*w+x)*4
+    if(data[i+3]<95)continue
+    const dx=(x+.5-w/2)/h, dy=(h/2-y-.5)/h
+    if(dx*dx+dy*dy<.002 && data[i]>data[i+1]+10 && data[i+1]>data[i+2]+35)gold++
+    const theta=Math.atan2(dx,dy)*3/Math.PI
+    const a=(theta+6)%6
+    const d=Math.hypot(dx,dy)*Math.cos((a%1-.5)*Math.PI/3)
+    if(d>.266 && d<.307)rim[Math.floor(a)].add(Math.floor(a%1*16))
+  }
+  assert.ok(gold>20,'저녁의 중심 금빛이 약합니다.')
+  assert.ok(rim.every(r=>r.size>=14),'저녁의 여섯 변이 끊겼습니다.')
+  console.log('저녁 중심 금빛 '+gold+'픽셀, 변마다 16구간 중 '+rim.map(r=>r.size).join('·')+'구간 확인')
+}
 
 await withBrowser(async browser=>{
   const snap=await stage(browser,392)
@@ -25,6 +45,7 @@ await withBrowser(async browser=>{
   for(const at of path){
     const frame=await snap(at)
     frames.push(frame)
+    if(at.s===5.5)await checkDusk(frame)
     const alpha=await sharp(frame).ensureAlpha().extractChannel(3).raw().toBuffer()
     const pixels=alpha.reduce((n,v)=>n+(v>10),0)
     assert.ok(pixels>100,'빛알이 보이지 않는 구간 '+JSON.stringify(at))

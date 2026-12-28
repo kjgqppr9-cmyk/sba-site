@@ -48,11 +48,14 @@ void main(){
   }
   vec2 p=(at-origin)*vec2(ratio,1.)/max(.001,height*.5);
   // 저녁빛의 여섯 모서리는 은하에 남은 빛의 결을 따른다.
-  float duskLight=0.;
+  float duskLight=0., ember=0.;
   if(dusk>0.){
-    float span=mix(1.43,.13,smoothstep(.02,.78,recall));
+    float span=mix(.91,.148,smoothstep(.04,.48,recall));
     float hexD=max(abs(p.x),.5*abs(p.x)+.8660254*abs(p.y))/span;
-    duskLight=dusk*(.58*exp(-hexD*hexD*2.2)+.28*(1.-smoothstep(.72,1.05,hexD)));
+    float axis=min(abs(p.y),abs(.8660254*abs(p.x)-.5*abs(p.y)))/span;
+    ember=exp(-hexD*hexD*11.);
+    float ray=exp(-axis*39.-2.45*hexD);
+    duskLight=dusk*min(.98,.64*exp(-hexD*hexD*1.94)+.30*ember+.33*ray+.16*exp(-.14*hexD*hexD));
   }
   float energy=light.r+light.g;
   if(energy+duskLight<.001)discard;
@@ -67,8 +70,9 @@ void main(){
   color=mix(color,bronze,day);
   float alpha=1.-exp(-energy*(1.14+.45*day));
   if(duskLight>0.){
-    float glow=duskLight*.89*(1.-alpha);
-    color=(color*alpha+vec3(1.,.969,.829)*glow)/max(.0001,glow+alpha);
+    float glow=duskLight*(1.-alpha);
+    vec3 gold=mix(vec3(1.,.675,.145),vec3(1.,.942,.721),ember);
+    color=(color*alpha+gold*glow)/max(.0001,glow+alpha);
     alpha+=glow;
   }
   float x=at.x,y=1.-at.y;

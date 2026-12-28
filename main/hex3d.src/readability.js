@@ -4,12 +4,13 @@ export function readability(canvas,state,u) {
   if(!root)return {update(){},dispose(){}}
   const range=document.createRange()
   const photo=root.querySelector('.s4 .hl')
+  const ending=root.querySelector('.s7')
   const regions=[
     [0,.9,'.s1 .cap, .s1 .sub, .s1 .tb-l'],
     [.03,1.9,'.s2 .stats, .s2 h2, .s2 .why-b p'],
     [1,2.24,'.s3 .head h2, .s3 .head .lead, .s3 .rd i, .s3 .rd em'],
     [2.74,3.15,'.s4 .pro h3, .s4 .pro > p, .s4 .steps b, .s4 .steps small'],
-    [5.62,6,'.s7 .eye, .s7 h2, .s7 .lead, .s7 .ln']
+    [5,6,'.s7 .eye, .s7 h2, .s7 .lead, .s7 .ln, .s7 .btn']
   ].map(([a,b,selector])=>[a,b,[...root.querySelectorAll(selector)]])
   let dirty=true
   const flag=()=>{dirty=true}
@@ -24,9 +25,12 @@ export function readability(canvas,state,u) {
     const assign=(target,b)=>target.set((b.left-base.left)/base.width,(b.top-base.top)/base.height,
       (b.right-base.left)/base.width,(b.bottom-base.top)/base.height)
     u.automatic.value=+!root.classList.contains('touched')
+    // 글이 보이지 않는 저녁빛에 사각형 그림자가 남지 않게 화면과 같은 등장값을 쓴다.
+    const reveal=s>5 && ending?.style.getPropertyValue('--e')
+    u.maskFade.value=s<=5?1:reveal?Math.sqrt(Math.max(0,Math.min(1,+reveal))):Math.max(0,Math.min(1,(s-5.5)/.22))
     let count=0
     for(const [from,to,elements] of regions){
-      if(s<from||s>to)continue
+      if(s<from||s>to||!u.maskFade.value||s===5)continue
       for(const el of elements){
         if(count>=u.masks.value.length)break
         if(el.classList.contains('tb-l')&&el.parentElement.getAttribute('aria-pressed')!=='true')continue
@@ -39,7 +43,6 @@ export function readability(canvas,state,u) {
       }
     }
     u.maskCount.value=count
-    u.maskFade.value=s>5?Math.max(0,Math.min(1,(s-5.62)/.22)):1
     u.veil.value=0
     u.photo.value.set(-2,-2,-1,-1)
     if(photo && s>2.87 && s<3.4){

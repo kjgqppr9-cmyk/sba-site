@@ -13,7 +13,7 @@ export function pose(state,time,drag,field,dpr,dt) {
   const hero=1-smooth(s/.62), spread=between(s,1.36,2,2,2.18)
   const road=between(s,3.72,4,4,4.65), quiet=between(s,4.16,4.96,5.03,5.82)
   const finale=smooth((s-5.07)/.93)
-  const recall=clamp((s-5.03)/.79), dusk=between(s,5.07,5.28,5.42,5.74)
+  const recall=clamp((s-5.03)/.79), dusk=between(s,5.12,5.34,5.52,5.68)
   // 카메라는 중심이 정렬되면 곧게 전진한다. 되감아도 같은 깊이를 지나간다.
   const passage=between(s,3.08,3.305,3.70,3.925)
   const align=1-between(s,3.01,3.22,3.74,3.97)
