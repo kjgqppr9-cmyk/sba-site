@@ -33,7 +33,7 @@
 .mx .st{position:sticky;top:var(--hdr);height:calc(100vh - var(--hdr));height:calc(100lvh - var(--hdr));pointer-events:none;overflow:hidden;overflow:clip}
 .mx .st-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
 .mx.live .st-gl{opacity:1}
-.mx.hero .st-gl{pointer-events:auto;touch-action:pan-y pinch-zoom}
+.mx.live.hero .st-gl{pointer-events:auto;touch-action:pan-y pinch-zoom}
 .mx .slot{position:relative;pointer-events:none;aspect-ratio:1}
 /* 정지 그림: 육각형 높이가 그림 높이의 80% → 자리보다 1.25배로 놓는다 */
 .mx .slot img{position:absolute;left:-12.5%;top:-12.5%;width:125%;height:125%;max-width:none;object-fit:contain;transition:opacity .5s ease}
@@ -79,6 +79,8 @@
 /* ── 스크롤 등장 ── */
 .mx [data-rv]{opacity:0;translate:0 24px;transition:opacity .8s cubic-bezier(.22,.61,.36,1),translate .8s cubic-bezier(.22,.61,.36,1);transition-delay:calc(var(--i,0)*.09s)}
 .mx [data-rv].in{opacity:1;translate:none}
+/* Tab 으로 건너온 링크는 기다리지 않고 바로 보인다 */
+.mx [data-rv]:focus-within{opacity:1;translate:none;transition:none}
 
 /* ══ 장면 1 첫 화면 ══ */
 .mx .s1{color:#EAF3EE}
@@ -97,6 +99,7 @@
 .mx .tabs::before{content:"";opacity:var(--tb,1);position:absolute;z-index:-1;inset:0 calc(var(--px)*-1);background:linear-gradient(180deg,rgba(10,32,24,.66) 0,rgba(10,32,24,.95) 22%,var(--deep) 100%)}
 .mx .hint::before{content:"";position:absolute;z-index:-1;inset:-16px -30px;background:radial-gradient(closest-side,rgba(15,44,34,.96) 40%,rgba(15,44,34,0))}
 .mx.touched .hint{opacity:0}
+.mx.flat .hint{display:none}
 .mx .say{margin-top:auto;padding-bottom:clamp(20px,3.6svh,36px);align-self:flex-start}
 .mx .sub{font-size:18px;line-height:1.7;color:#D3E0D9}
 .mx .sub b{color:var(--mint)}
@@ -292,7 +295,7 @@
   .mx .cap span{display:none}
   .mx .s1 .wrap{--hexa:min(calc(var(--sh)*.6),66vw)}
   .mx .s1 .slot{left:60%;top:52%}
-  .mx .tb-l{display:none}
+  .mx .tb-l{font-size:12.5px;line-height:1.4;word-break:keep-all}
   .mx .row{grid-template-columns:44px 1fr}
   .mx .s6 .slot{position:relative;top:auto}
   .mx .fz{--hexa:36vw}
@@ -418,6 +421,7 @@
   .mx .lc small{grid-column:1/-1;text-align:left;font-size:14.5px}
 
   /* 6 */
+  .mx.flat .s2 .slot img{opacity:.18}
   .mx .s6{padding-top:12px}
   .mx .fz{--hexa:45vw}
   .mx .s6 .trk{right:-34px;top:0;bottom:auto}
