@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { Euler, Vector3 } from 'three'
 import { withBrowser,dir } from './browser.mjs'
 import { stage,grid } from './capture.mjs'
 
@@ -39,6 +40,56 @@ async function checkDusk(frame){
   console.log('저녁 중심 금빛 '+gold+'픽셀, 변마다 16구간 중 '+rim.map(r=>r.size).join('·')+'구간 확인')
 }
 
+// 렌더한 그림에서만 잰다. 궤도 수가 많아도 얇게 흩어져 한 겹처럼 보이는 경우를 잡는다.
+async function inspectOrbits(browser) {
+  const snap=await stage(browser,820)
+  const scale=.59
+  const plane=new Vector3(),rad=Math.PI/180
+  async function frame(s,rotation,zoom=1) {
+    const pic=await snap({s,scale})
+    const {data,info:{width:w,height:h}}=await sharp(pic).ensureAlpha().extractChannel(3).raw().toBuffer({resolveWithObject:true})
+    const rot=new Euler(...rotation.map(x=>x*rad),'YXZ')
+    const at=(x,y)=>{
+      plane.set(x,y,0).multiplyScalar(zoom).applyEuler(rot)
+      const size=2.5*scale/(5-plane.z)
+      const i=Math.floor(w*(.5+size*plane.x)), j=Math.floor(h*(.5-size*plane.y))
+      return data[j*w+i]/255
+    }
+    return {at,total:data.reduce((a,n)=>a+n,0)}
+  }
+  const start=await frame(0,[-12,-14,0])
+  const gap=await frame(1,[8,18,-12])
+  const end=await frame(6,[-4,0,0],1.12)
+  const sectors=Array.from({length:6},(_,k)=>{
+    let total=0
+    for(let j=-.34;j<.34;j+=.006){
+      const a=(k+j)*Math.PI/3
+      for(let r=.21;r<.73;r+=.003)total+=gap.at(r*Math.sin(a),r*Math.cos(a))
+    }
+    return total
+  })
+  const missing=5*sectors[4]/sectors.reduce((a,x,k)=>k===4?a:a+x,0)
+  // 각 변의 양 끝은 큰 별이 있어 제외한다. 궤도 위와 양옆 틈의 불투명도를 같은 표본 수로 비교한다.
+  function lane(r) {
+    let total=0
+    for(let k=0;k<6;k++){
+      const a=k*Math.PI/3,b=(k+1)*Math.PI/3
+      for(let t=.045;t<.96;t+=.004){
+        const x=Math.sin(a)*(1-t)+Math.sin(b)*t
+        const y=Math.cos(a)*(1-t)+Math.cos(b)*t
+        for(let d=-.012;d<=.012;d+=.002)total+=end.at(x*(r+d),y*(r+d))
+      }
+    }
+    return total
+  }
+  const between=[.811,.88,.96,1.06,1.18,1.31,1.44].map(lane)
+  const peaks=[.84,.92,1,1.12,1.24,1.38].map((r,k)=>lane(r)/Math.max(between[k],between[k+1]))
+  assert.ok(missing<.32,'장면 2의 안쪽 궤도가 빈자리를 메웠습니다.')
+  assert.ok(peaks.every(x=>x>1.5),'장면 7의 바깥 여섯 겹이 서로 구분되지 않습니다.')
+  assert.ok(end.total>1.3*start.total,'마지막 은하가 첫 은하보다 두드러지지 않습니다.')
+  console.log('고정 크기에서 빈 쪽/나머지 평균 '+(missing*100).toFixed(1)+'%, 마지막 여섯 겹/옆 틈 '+peaks.map(x=>x.toFixed(2)).join('·')+'배, 불투명도 합계 첫 장면 대비 '+(end.total/start.total).toFixed(2)+'배')
+}
+
 await withBrowser(async browser=>{
   const snap=await stage(browser,392)
   const frames=[],detail=[],tiles=[]
@@ -70,6 +121,7 @@ await withBrowser(async browser=>{
     Number.isInteger(path[i].course)).map(x=>x.toString('base64')))
   assert.equal(lessons.size,4,'과정 네 줄 가운데 중복된 그림이 있습니다.')
   await grid(tiles,8,152,dir+'passage.png')
+  await inspectOrbits(browser)
   await writeFile(dir+'flow.json',JSON.stringify(detail,null,2))
   console.log('왕복 일치 '+frames.length+'곳, 빛 조각 '+rows.size+'개, 과정 '+lessons.size+'개, 터널 '+tiles.length+'장, 빈 화면 없음')
 })

@@ -21,9 +21,10 @@ export function pose(state,time,drag,field,dpr,dt) {
   const travel=7.2*smooth((s-3.17)/.53)
   state.cameraZ=5-travel*(1-settle)
   state.fov=32+16*between(s,3.16,3.47,3.7,3.915)
-  const breath=1+.025*Math.sin(time*.6)*(1-road)*(1-passage)
+  const smallEnd=mobile?finale:0
+  const breath=1+.025*Math.sin(time*.6)*(1-road)*(1-passage)*(1-.52*smallEnd)
   const spin=hero*.11*Math.sin(.034*time/.11)
-  rig.rotation.set(align*rot(0)+hero*(drag.pitch+drag.y*.105),align*rot(1)+hero*(drag.yaw+drag.x*.16),align*rot(2)+spin,'YXZ')
+  rig.rotation.set(align*rot(0)*(1-smallEnd)+hero*(drag.pitch+drag.y*.105),align*rot(1)+hero*(drag.yaw+drag.x*.16),align*rot(2)+spin,'YXZ')
   rig.position.y=road*.01285
   if(axis!==state.shown){
     state.shown=axis
@@ -43,10 +44,12 @@ export function pose(state,time,drag,field,dpr,dt) {
   state.boost=axis==null?(state.boost||0)*Math.exp(-dt*5):grow
   state.call=clamp((state.call||0)+(state.cta?dt:-dt)/.55)
   const gain=between(s,2.86,3,3.11,3.72)
-  const zoom=1+hero*state.boost+.115*gain+.12*finale
+  // 짧은 휴대폰에서는 아래 별을 제목 위에 두고, 넓이는 그 바깥 궤도로 더한다.
+  const growth=mobile?.014+.055*smooth((h-597)/190):.12
+  const zoom=1+hero*state.boost+.115*gain+growth*finale
   rig.scale.setScalar(zoom)
   const radius=scale*h*.5
-  const autoDay=between(s,3.68,3.917,5.17,5.39)
+  const autoDay=between(s,3.75,3.917,5.238,5.4)
   const transitioning=(s>3.22 && s<3.93) || (s>5.05 && s<5.65)
   const values={
     course:s>=2.9&&s<=3.2?state.course??-1:-1,
@@ -55,7 +58,7 @@ export function pose(state,time,drag,field,dpr,dt) {
     inflow:smooth((s-2.18)/.26),gold:smooth((s-2.44)/.13),lap:clamp((s-2.57)/.29),
     gain,restore:between(s,2.15,2.23,2.93,3.09),
     selected:form>0?state.line:axis??-1,age,row:state.line,form,
-    sunrise:between(s,3.22,3.475,3.505,3.69),day:transitioning?autoDay:state.light??autoDay,mobile:mobile?1:0,
+    dawn:between(s,3.325,3.47,3.765,3.90),sunrise:between(s,3.22,3.475,3.505,3.69),day:transitioning?autoDay:state.light??autoDay,mobile:mobile?1:0,
     attract:drag.attract*(1-passage)*(1-.7*form)*(1-.61*quiet)*(1-state.call),
     call:smooth(state.call)*smooth((s-5.57)/.31),css:1/h,
     ratio:w/h,height:scale,title:state.title||state.titleBox?1:0,

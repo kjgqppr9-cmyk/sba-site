@@ -25,7 +25,7 @@ const resolve = `
 varying vec2 at;
 uniform sampler2D sky, mist;
 uniform vec2 pixel, origin, button, buttonSize;
-uniform float ratio, call, css;
+uniform float ratio, call, css, finale, mobile;
 uniform vec4 titleBox,middle,last,hint,tabs,photo,masks[10];
 uniform float maskCount,maskFade,veil;
 float inside(vec2 p,vec4 box){
@@ -34,9 +34,9 @@ float inside(vec2 p,vec4 box){
 }
 float safe(vec2 p,vec4 box){
   vec2 d=max(box.xy-p,p-box.zw);
-  return smoothstep(.0,.024,max(d.x*ratio,d.y));
+  return smoothstep(.0,mix(.024,8.*css,finale*mobile),max(d.x*ratio,d.y));
 }
-uniform float hero, quiet, finale, day, mobile, height, title, dusk, recall;
+uniform float hero, quiet, day, height, title, dusk, recall, dawn;
 vec2 halo(vec2 p) { return texture2D(mist,p).rg; }
 void main(){
   vec3 sum=texture2D(sky,at).rgb*4.;
@@ -67,6 +67,10 @@ void main(){
   color=mix(color,mix(vec3(.25,.72,.57),vec3(.645,.98,.846),smoothstep(.07,1.42,hot)),ai);
   // 투명 캔버스의 마지막 단계에서 낮과 밤을 따로 현상한다. 크림 위에는 진한 금색으로 찍힌다.
   vec3 bronze=mix(vec3(.557,.396,.086),vec3(.76,.545,.13),smoothstep(.24,1.42,hot));
+  // 밝은 바탕에서는 중심과 가장자리의 색 차이가 점마다 작은 갈색 고리를 만든다.
+  // 새벽의 바깥 가루만 같은 금빛으로 현상하고 중심 여섯 갈래의 흰 빛은 남긴다.
+  float edgeGold=dawn*smoothstep(.18,.49,length(p));
+  color=mix(color,vec3(.986,.797,.404),edgeGold);
   color=mix(color,bronze,day);
   float alpha=1.-exp(-energy*(1.14+.45*day));
   if(duskLight>0.){
@@ -90,7 +94,7 @@ void main(){
   }
   alpha*=1.-.83*over*maskFade;
   alpha*=(1.-.70*veil)*mix(.12,1.,safe(coord,photo));
-  alpha*=1.-.74*finale*(1.-dusk)*(1.-smoothstep(.50,.69,length(p)));
+  alpha*=1.-mix(.76,.09,mobile)*finale*(1.-dusk)*(1.-smoothstep(.61,.775,length(p)));
   if(call>0.){
     vec2 d=(at-button)*vec2(ratio,1.);
     d.x=max(0.,abs(d.x)-max(0.,buttonSize.x-buttonSize.y));
@@ -111,7 +115,7 @@ export function galaxy(renderer,mobile) {
   const u={}
   for(const name of ['titleBox','middle','last','hint','tabs','photo'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
-    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course'])u[name]={value:0}
+    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dawn','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course'])u[name]={value:0}
   for(const name of ['cursor','origin','pixel','button','pointer','buttonSize'])u[name]={value:new Vector2()}
   u.masks={value:Array.from({length:10},()=>new Vector4(-2,-2,-1,-1))}
   let pending=figures()

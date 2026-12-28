@@ -6,8 +6,8 @@ export function readability(canvas,state,u) {
   const photo=root.querySelector('.s4 .hl')
   const ending=root.querySelector('.s7')
   const regions=[
-    [0,.9,'.s1 .cap, .s1 .sub, .s1 .tb-l'],
-    [.03,1.9,'.s2 .stats, .s2 h2, .s2 .why-b p'],
+    [0,.9,'.s1 .cap, .s1 .sub, .s1 .say .ln, .s1 .tb-l'],
+    [.03,1.9,'.s2 .stat-h, .s2 .stats, .s2 .why .eye, .s2 h2, .s2 .why-b p'],
     [1,2.24,'.s3 .head h2, .s3 .head .lead, .s3 .rd i, .s3 .rd em'],
     [2.74,3.15,'.s4 .pro h3, .s4 .pro > p, .s4 .steps b, .s4 .steps small'],
     [5.3,6,'.s7 .eye, .s7 h2, .s7 .lead, .s7 .ln, .s7 .btn']
@@ -46,7 +46,15 @@ export function readability(canvas,state,u) {
         if(!view(b))continue
         range.selectNodeContents(el)
         const row=range.getBoundingClientRect()
-        if(view(row))assign(u.masks.value[count++],row)
+        if(!view(row))continue
+        const target=u.masks.value[count++]
+        assign(target,row)
+        // 아직 올라오는 문단은 24px 위의 최종 자리까지 감싸고 멈춘 뒤 글줄에 다시 맞춘다.
+        if(el.hasAttribute('data-rv') && !el.classList.contains('in'))target.y-=24/base.height
+        if(mobile && el.classList.contains('tb-l')){
+          target.y-=10/base.height
+          target.w+=10/base.height
+        }
       }
     }
     u.maskCount.value=count
@@ -74,6 +82,16 @@ export function readability(canvas,state,u) {
     const reveal=s>5 && ending?.style.getPropertyValue('--e')
     u.maskFade.value=s<=5?1:reveal?Math.sqrt(Math.max(0,Math.min(1,+reveal))):Math.max(0,Math.min(1,(s-5.5)/.22))
   }
+  function settled(event){
+    if(event.propertyName==='translate' && event.target.hasAttribute('data-rv'))invalidate()
+  }
   window.addEventListener('scroll',scroll,{passive:true})
-  return {update,invalidate,dispose(){window.removeEventListener('scroll',scroll)}}
+  root.addEventListener('transitionend',settled)
+  root.addEventListener('transitioncancel',settled)
+  function dispose(){
+    window.removeEventListener('scroll',scroll)
+    root.removeEventListener('transitionend',settled)
+    root.removeEventListener('transitioncancel',settled)
+  }
+  return {update,invalidate,dispose}
 }
