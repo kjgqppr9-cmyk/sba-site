@@ -24,7 +24,11 @@
 .mx .dw,.mx .gl{will-change:transform,opacity}
 .mx .nt{will-change:opacity}
 .mx .dw{position:absolute;left:50%;top:50%;width:512px;height:512px;margin:-256px 0 0 -256px;opacity:.002;background:radial-gradient(closest-side,#FFF9EA 0,#FCEFD0 30%,rgba(244,216,156,.9) 52%,rgba(224,184,112,.62) 70%,rgba(150,132,78,.28) 86%,rgba(44,92,73,0) 100%)}
-.mx .dw.eve{background:radial-gradient(closest-side,#FBE3A4 0,#F5CE7C 24%,rgba(233,176,86,.88) 46%,rgba(206,142,58,.58) 66%,rgba(150,104,44,.24) 84%,rgba(70,72,40,0) 100%)}
+.mx .dw.eve{background:radial-gradient(closest-side,#FFF6DE 0,#FAEBC4 26%,#F0D79A 44%,rgba(222,178,96,.96) 58%,rgba(190,138,54,.78) 70%,rgba(128,96,42,.42) 82%,rgba(40,58,36,.14) 92%,rgba(14,36,28,0) 100%)}
+/* 저녁: 어두워지기 직전에 지나간 후기·채널 글은 시간으로 물러난다(어두운 바탕에 어두운 글이 남지 않게) */
+.mx .rvs,.mx .chs{transition:opacity .2s}
+.mx.flat .nt{transition:opacity .25s}
+.mx.dusk .rvs,.mx.dusk .chs{opacity:0;pointer-events:none}
 .mx .gl{position:absolute;left:0;top:0;width:600px;height:600px;margin:-300px 0 0 -300px;background:radial-gradient(closest-side,rgba(48,112,86,.62) 0%,rgba(36,90,68,.36) 46%,rgba(24,62,47,0) 100%)}
 .mx .tun{height:calc(var(--sh)*1.35)}
 
@@ -336,6 +340,7 @@
   .mx .eyb{padding-top:16px;font-size:14px;grid-row:1}
   .mx .s1 .t1{grid-row:2;margin-top:8px}
   .mx .s1 .slot{position:relative;grid-row:4;grid-column:1;left:auto;top:auto;transform:none;justify-self:center;height:max(calc(var(--rest) - 306px),min(calc(var(--rest) - 256px),200px));max-height:84vw;margin:4px 0 30px}
+  @media (min-height:760px){ .mx .s1 .slot{height:calc(var(--rest) - 320px);margin-bottom:44px} }   /* 아래 별의 빛 꼬리가 설명 끝 글자에 닿지 않게 */
   .mx .s1 .sub{grid-row:3;margin-top:12px;font-size:min(14.5px,3.8vw);line-height:1.5;letter-spacing:-.035em}
   .mx .cap{position:static!important;grid-row:7;flex-wrap:wrap;gap:2px 10px;font-size:14px;line-height:1.6;padding-bottom:20px}
   .mx .hint{position:relative!important;right:auto;bottom:auto;grid-row:4;grid-column:1;align-self:end;justify-self:end;margin-bottom:4px;line-height:22px;font-size:13px}

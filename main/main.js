@@ -69,9 +69,9 @@ window.__sbaMainRun = function(bm, base){
   var SHOW = [1,1,1,1,1,.3,1];
   /* 하늘: 진행값 하나로 정한다. n = 밤, d = 새벽빛 원의 진하기, z = 원의 크기
      새벽(3.28~3.97): 빛 원이 가운데에서 커져 화면을 덮고, 그 밑에서 밤이 걷힌다
-     저녁(5.06~5.60): 그것을 거꾸로 — 빛 원이 덮은 밑에 밤이 깔리고, 원이 은하 가운데로 줄어들며 밤이 바깥부터 돌아온다(크림과 밤을 섞은 회녹색이 나오지 않는다) */
+     저녁(5.06~5.60): 그것을 거꾸로 — 샴페인빛 원이 덮은 밑에 밤이 깔리고, 원이 은하 가운데로 조여들며 밤이 가장자리부터 돌아온다. 줄어드는 비율이 고르게 곱으로 줄여, 화면이 한 색으로 덮여 있는 때가 짧다 */
   function sky(v){ return v < 4.5 ? {n:1-step(v,3.48,3.8), d:step(v,3.28,3.46)*(1-step(v,3.8,3.97)), z:mix(.12,3.5,step(v,3.28,3.84))}
-                                  : {n:step(v,5.15,5.27), d:step(v,5.05,5.15)*(1-step(v,5.43,5.58)), z:mix(3.5,.3,step(v,5.17,5.55))}; }
+                                  : {n:step(v,5.15,5.2), d:step(v,5.06,5.15)*(1-step(v,5.5,5.6)), z:2.8*Math.pow(.055,step(v,5.16,5.56))}; }
 
   function stage(root, quit){
     var cv = root.querySelector('.st-gl'), box = root.querySelector('.st');
@@ -138,7 +138,7 @@ window.__sbaMainRun = function(bm, base){
       var s = g1 + g2 + .18*g3 + along(q) + .08*pre + .84*k + .08*g4 + g5 + g6;
 
       /* AI 직원 과정: 네 단계를 읽는 줄에 맞춰 은하의 별이 차례로 켜진다(-1 시작 전, 4 끝난 뒤) */
-      var cu = null, cr = -9; if(s > 2.9 && s < 3.2 && steps.length){ var yl = b.top + H*(m?.7:.56), sc = steps.map(function(li){ var q = li.getBoundingClientRect(); return q.top + q.height/2; }), g = sc[1]-sc[0];
+      var cu = null, cr = -9; if(s > 2.9 && s < 3.2 && steps.length){ var yl = b.top + H*(m ? H < 680 ? .74 : .7 : .56), sc = steps.map(function(li){ var q = li.getBoundingClientRect(); return q.top + q.height/2; }), g = sc[1]-sc[0];
         cu = yl < sc[0] ? (yl-sc[0])/g : yl > sc[3] ? 3 + (yl-sc[3])/g : 0; for(var j=0;j<3 && yl >= sc[0] && yl <= sc[3];j++) if(yl > sc[j]) cu = j + (yl-sc[j])/(sc[j+1]-sc[j]);
         cr = cu; if(cu <= -1 || cu >= 4) cu = null; }
       var P = {x:r[0].x, y:m ? Math.max(H*.27, Math.min(y[0], r[0].y)) : y[0], h:r[0].h};   /* 휴대폰은 첫 자리를 따라 올라가다 넘어간다(빈 자리가 남지 않게) */ function to(x,yy,h,t){ if(t > 0) P = {x:mix(P.x,x,t), y:mix(P.y,yy,t), h:mix(P.h,h,t)}; }
@@ -162,9 +162,10 @@ window.__sbaMainRun = function(bm, base){
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
       if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat, s);
 
-      var S = sky(s); dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); var cO = s > 4.5 ? 1-step(s,5.16,5.27) : 1; style(chan,'opacity',cO < 1 ? cO.toFixed(3) : ''); style(chan,'pointerEvents',cO < .5 ? 'none' : ''); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
+      var S = sky(s); if((flat || reduced) && s > 4.5){ S.d = 0; S.n = s > 5.17 ? 1 : 0; }   /* 움직임 줄이기·정지 그림: 줄어드는 원 대신 밤과 글이 짧게 한꺼번에 바뀐다 */
+      dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); root.classList.toggle('dusk', s > 5.17); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
-      show(flat || reduced || s > (eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
+      show(s > (flat || reduced ? 5.17 : eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
       root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && chT > vh - 20); dodge(hit);
       if(ways){ style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
@@ -183,7 +184,7 @@ window.__sbaMainRun = function(bm, base){
       var off = b.bottom < 0 || b.top > vh || document.hidden;
       if(off !== paused){ paused = off; hex[off ? 'pause' : 'resume'](); }
       if(off) return;
-      var look = S.n > .5 ? 'dark' : 'light'; put('setTheme', look, look);
+      var look = S.n > .5 && (s < 4.5 || s > 5.28) ? 'dark' : 'light'; put('setTheme', look, look);
       put('setScene', s.toFixed(4), s);
       put('setAnchor', [P.x/W, P.y/H, P.h/H].map(function(v){ return v.toFixed(4); }).join(), {x:P.x/W, y:P.y/H, scale:P.h/H});
       put('setAxis', String(a), a);
