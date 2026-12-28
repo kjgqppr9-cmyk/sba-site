@@ -1,0 +1,236 @@
+import { Scene, Group, Mesh, PerspectiveCamera, PlaneGeometry, WebGLRenderer } from 'three'
+import { cutPiece } from './metal.js'
+import { studioMap, brushMap, metal, shadow } from './studio.js'
+import { controls } from './controls.js'
+import { pose } from './motion.js'
+import { hub } from './core.js'
+
+const here = document.currentScript?.src || document.baseURI
+const clamp = (n, min, max) => Math.min(max, Math.max(min,n))
+const instances = new WeakMap()
+
+function mount(canvas, options = {}) {
+  instances.get(canvas)?.destroy()
+  const { mobile = false, reduced = false, onReady, onPick, onFail } = options
+  const state = {
+    s:0, spin:0, mobile, axis:null, light:0, x:.5, y:.5, scale:mobile ? .42 : .76,
+    w:0, h:0, pause:false, drawn:false
+  }
+  const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  let raf = 0, previous, due = 0, dirty = true, seconds = 0, pausedByPage = false, dead = false, stopped = false
+  let renderer, scene, rig, camera, pieces, core, shade, controller, resizeObserver, intersection
+  let grain, studio, geometry, failure, ratioLimit = mobile ? 2 : 1.65
+  let frames = 0, sum = 0, slow = 0, lastStatic, view = true
+  const narrow = window.matchMedia?.('(max-width: 760px)')
+  const savedBg = canvas.style.background
+  const api = {
+    setScene(s) {
+      if (!Number.isFinite(s)) return
+      state.s = clamp(s,0,6)
+      wake()
+    },
+    setAxis(axis) {
+      state.axis = Number.isInteger(axis) && axis >= 0 && axis < 6 ? axis : null
+      wake()
+    },
+    setAnchor(anchor) {
+      if (!anchor) return
+      for (const name of ['x','y','scale']) if (Number.isFinite(anchor[name])) state[name] = anchor[name]
+      state.scale = clamp(state.scale,0,8)
+      wake()
+    },
+    setTheme(theme) { state.light = theme === 'light' ? 1 : 0; wake() },
+    pause() { state.pause = true; suspend() },
+    resume() { state.pause = false; wake() },
+    resize,
+    destroy() {
+      if (dead) return
+      dead = true
+      release()
+      if (lastStatic != null) canvas.style.background = savedBg
+      instances.delete(canvas)
+    }
+  }
+  instances.set(canvas,api)
+
+  function resize() {
+    if (dead) return
+    state.w = canvas.clientWidth
+    state.h = canvas.clientHeight
+    if (state.w && state.h && renderer) {
+      const ratio = Math.min(Math.max(1.35,window.devicePixelRatio || 1),ratioLimit,Math.sqrt(2200000/(state.w * state.h)),4096 / Math.max(state.w,state.h))
+      const w = Math.round(state.w * ratio), h = Math.round(state.h * ratio)
+      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w,h,false)
+    }
+    wake()
+  }
+  function still() {
+    if (onFail || dead || state.pause) return
+    const frame = Math.round(state.s)+1
+    const side = state.scale * canvas.clientHeight / .8
+    const x = state.x * canvas.clientWidth - side / 2, y = state.y * canvas.clientHeight - side / 2
+    const bg = 'url("' + new URL('hex-' + frame + '.webp',here).href + '") ' + x + 'px ' + y + 'px / ' + side + 'px ' + side + 'px no-repeat'
+    if (lastStatic !== bg) canvas.style.background = lastStatic = bg
+  }
+  function suspend() {
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+    previous = undefined
+    controller?.reset()
+  }
+  function layout(e) {
+    state.mobile = e.matches
+    ratioLimit = state.mobile ? 2 : 1.65
+    resize()
+  }
+  function release() {
+    suspend()
+    resizeObserver?.disconnect()
+    intersection?.disconnect()
+    window.removeEventListener('resize',resize)
+    document.removeEventListener('visibilitychange',visibility)
+    mql?.removeEventListener?.('change',preference)
+    narrow?.removeEventListener?.('change',layout)
+    canvas.removeEventListener('webglcontextlost',lost)
+    controller?.destroy()
+    controller = null
+    geometry?.dispose()
+    pieces?.forEach(p => p.material.dispose())
+    core?.geometry.dispose()
+    core?.material.dispose()
+    shade?.geometry.dispose()
+    shade?.material.dispose()
+    studio?.dispose()
+    grain?.dispose()
+    if (renderer && !renderer.getContext().isContextLost()) renderer.clear()
+    renderer?.dispose()
+    grain = studio = renderer = scene = rig = camera = pieces = core = shade = geometry = null
+  }
+  function fail(error) {
+    if (dead || stopped) return
+    stopped = true
+    release()
+    queueMicrotask(() => { if (!dead) { if (onFail) onFail(error); else still() } })
+  }
+  function lost(e) {
+    e.preventDefault()
+    fail(new Error('그래픽 장치와의 연결이 끊겼습니다.'))
+  }
+  function preference(e) { if (e.matches) fail(new Error('움직임 줄이기가 켜져 있습니다.')) }
+  function visibility() {
+    pausedByPage = document.hidden
+    if (pausedByPage) suspend()
+    else wake()
+  }
+  function visible() {
+    return !dead && !stopped && !state.pause && view && !pausedByPage && !document.hidden && state.w && state.h
+  }
+  function wake(changed = true) {
+    if (changed) dirty = true
+    if (dead) return
+    if (stopped) return still()
+    if (visible() && !raf) raf = requestAnimationFrame(draw)
+  }
+  function draw(now) {
+    raf = 0
+    if (!visible()) return
+    const { w, h, x, y, scale } = state
+    const radius = h * scale * .89
+    if (!scale || x*w < -radius || (x-1)*w > radius || y*h < -radius || (y-1)*h > radius) {
+      if (state.drawn) renderer.clear()
+      state.drawn = false
+      previous = undefined
+      return
+    }
+    // 고주사율 모니터에서도 대기 중인 물체는 초당 60회면 충분하다. 입력은 바로 반영한다.
+    if (!dirty && previous != null && now + .55 < due) { wake(false); return }
+    due = dirty || previous == null || now - due > 17 ? now + 1000/60 : due + 1000/60
+    dirty = false
+    const elapsed = previous == null ? 0 : now - previous
+    const dt = clamp(elapsed / 1000, 0, .066)
+    previous = now
+    seconds += dt
+    const drag = controller.update(dt)
+    const { distance, fov, envelope, animating } = pose(state,seconds,drag,rig,pieces,core,shade,dt)
+    camera.position.z = distance
+    camera.fov = fov
+    camera.zoom = Math.tan(fov * Math.PI / 360) * (distance - .22) * scale / (.989 * envelope)
+    // 무대 위의 자리만 투영 중심으로 옮긴다. 좌우로 움직여도 원근은 같다.
+    camera.setViewOffset(w,h,w*(.5-x),h*(.5-y),w,h)
+    try {
+      renderer.render(scene,camera)
+      if (failure) throw failure
+    } catch (error) { fail(error); return }
+    if (!state.drawn) {
+      state.drawn = true
+      if (!state.ready) { state.ready = true; onReady?.() }
+    }
+    if (elapsed > 0 && elapsed < 450 && ++frames > 12) {
+      sum += elapsed
+      if (frames === 52) {
+        const average = sum / 40
+        if (average > 30 && ratioLimit > 1) {
+          ratioLimit = Math.max(1,Math.min(ratioLimit,window.devicePixelRatio || 1) * .74)
+          resize()
+        } else {
+          slow = average > 53 ? slow + 1 : 0
+          if (slow >= 2) { fail(new Error('이 기기에서는 정지 그림으로 보여 드립니다.')); return }
+        }
+        frames = sum = 0
+      }
+    }
+    if (animating) wake(false)
+    else previous = undefined
+  }
+  try {
+    if (reduced || mql?.matches) throw new Error('움직임 줄이기가 켜져 있습니다.')
+    if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+        navigator.connection?.saveData) throw new Error('기기 성능 또는 데이터 절약 설정에 맞춰 정지 그림을 씁니다.')
+    const gl = canvas.getContext('webgl2',{alpha:true, antialias:true, powerPreference:'default', stencil:false})
+    if (!gl) throw new Error('이 브라우저에서 WebGL 2를 쓸 수 없습니다.')
+    renderer = new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
+    renderer.setClearColor(0,0)
+    renderer.debug.onShaderError = (ctx,program,vs,fs) => {
+      failure = new Error([ctx.getProgramInfoLog(program),ctx.getShaderInfoLog(vs),ctx.getShaderInfoLog(fs)].join('\n'))
+    }
+    scene = new Scene()
+    camera = new PerspectiveCamera(28,1,.05,30)
+    rig = new Group()
+    geometry = cutPiece()
+    studio = studioMap()
+    grain = brushMap()
+    pieces = Array.from({ length:6 },(_,axis) => {
+      const piece = new Mesh(geometry,metal(studio,grain,axis))
+      piece.userData.axis = axis
+      rig.add(piece)
+      return piece
+    })
+    core = hub()
+    rig.add(core)
+    shade = new Mesh(new PlaneGeometry(1,1),shadow())
+    scene.add(rig, shade)
+    controller = controls(canvas,camera,pieces,core,state,wake,onPick)
+    if (window.ResizeObserver) {
+      resizeObserver = new ResizeObserver(resize)
+      resizeObserver.observe(canvas)
+    }
+    if (window.IntersectionObserver) {
+      intersection = new IntersectionObserver(([entry]) => {
+        view = entry.isIntersecting
+        if (!view) suspend()
+        else wake()
+      })
+      intersection.observe(canvas)
+    }
+    window.addEventListener('resize',resize,{passive:true})
+    document.addEventListener('visibilitychange',visibility)
+    mql?.addEventListener?.('change',preference)
+    narrow?.addEventListener?.('change',layout)
+    canvas.addEventListener('webglcontextlost',lost,false)
+    resize()
+  } catch (error) { fail(error) }
+  return api
+}
+
+window.SBAHex = { mount }

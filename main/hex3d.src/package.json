@@ -1,0 +1,20 @@
+{
+  "name": "sba-hex3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "스브설 홈의 금속 육각형과 일곱 장면",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node qa.mjs",
+    "stills": "node stills.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.4",
+    "playwright-core": "1.58.2",
+    "sharp": "0.34.5"
+  }
+}
