@@ -119,6 +119,18 @@ window.__sbaMainRun = function(bm, base){
       requestAnimationFrame(function(){ if(!gone && box.contains(document.activeElement) && +getComputedStyle(box).opacity < .99) box.scrollIntoView({block:'center', behavior:'instant'}); }); }); });
     function show(to, cut){ if(to === eTo) return; eTo = to; last.classList.toggle('off', !to); cancelAnimationFrame(eRaf); var from = eNow, t0 = 0, ms = to ? 450 : 180;
       (function f(t){ if(gone) return; if(t && !t0) t0 = t; eNow = cut ? to : mix(from, to, smooth(t0 ? (t-t0)/ms : 0)); last.style.setProperty('--e', eNow.toFixed(3)); if(!cut && eNow !== to) eRaf = requestAnimationFrame(f); })(0); }
+    /* 줄 사이에서 멈추면 가까운 쪽으로 완성된다(장면 3 여섯 역량 · 과정 네 단계). x 는 스크롤이 정한 자리, 돌려주는 값은 화면에 보일 자리.
+       스크롤하는 동안은 줄 사이의 가운데 30% 에서만 바뀌고, 0.15초 멎으면 0.45초에 걸쳐 가까운 줄에 선다. 스크롤 위치는 건드리지 않는다.
+       다시 움직이면 지금 보이는 값에서 이어 간다: k 는 다시 움직이기 시작한 자리와 그때 값 */
+    var restT = 0, qRow = {}, qStep = {};
+    function rest(q, x, n){ var now = performance.now(), i = Math.min(n-1, Math.floor(x)), f = x-i, k;
+      if(q.x === undefined || Math.abs(x-q.x) > 1e-4){
+        k = q.x === undefined || q.i !== i ? null : q.s ? {f:q.x-i, v:q.v} : q.k; if(f <= .35 || f >= .65) k = null;
+        q.v = !k ? i + step(f,.35,.65) : f > k.f ? mix(k.v, i+1, step(f, k.f, Math.max(.65, k.f+.02))) : mix(k.v, i, step(-f, -k.f, -Math.min(.35, k.f-.02)));
+        q.x = x; q.i = i; q.k = k; q.s = null; q.t = now; clearTimeout(restT); restT = setTimeout(ask, 150);
+      } else if(now - q.t >= 140){ k = Math.round(x); if(!q.s){ if(Math.abs(q.v-k) > .001) q.s = {v:q.v, to:k, t:now}; else q.v = k; }
+        if(q.s){ if(now-q.s.t < 450){ q.v = mix(q.s.v, q.s.to, smooth((now-q.s.t)/450)); ask(); } else q.v = q.s.to; } }
+      return q.v; }
     function update(){ raf = 0; if(gone) return; if(!root.isConnected){ quit(); return; } var vw = innerWidth, vh = innerHeight;
       var b = box.getBoundingClientRect(); if(!b.width || !b.height) return;
       var m = mobile(); if(!stick || W !== b.width || H !== b.height){ W = b.width; H = b.height; stick = rests(m, b.top); }
@@ -141,6 +153,7 @@ window.__sbaMainRun = function(bm, base){
       var cu = null, cr = -9; if(s > 2.9 && s < 3.2 && steps.length){ var yl = b.top + H*(m ? H < 680 ? .74 : .7 : .56), sc = steps.map(function(li){ var q = li.getBoundingClientRect(); return q.top + q.height/2; }), g = sc[1]-sc[0];
         cu = yl < sc[0] ? (yl-sc[0])/g : yl > sc[3] ? 3 + (yl-sc[3])/g : 0; for(var j=0;j<3 && yl >= sc[0] && yl <= sc[3];j++) if(yl > sc[j]) cu = j + (yl-sc[j])/(sc[j+1]-sc[j]);
         cr = cu; if(cu <= -1 || cu >= 4) cu = null; }
+      if(cu === null) qStep = {}; else if(!root.classList.contains('flat')) cu = rest(qStep, cu, 4);
       var P = {x:r[0].x, y:m ? Math.max(H*.27, Math.min(y[0], r[0].y)) : y[0], h:r[0].h};   /* 휴대폰은 첫 자리를 따라 올라가다 넘어간다(빈 자리가 남지 않게) */ function to(x,yy,h,t){ if(t > 0) P = {x:mix(P.x,x,t), y:mix(P.y,yy,t), h:mix(P.h,h,t)}; }
       to(r[1].x, y[1], r[1].h, g1); to(r[2].x, y[2], r[2].h, g2); to(r[3].x, y[3], r[3].h, g3);
       to(W*.5, H*.5, Math.min(H*.66, W*.8), pre);
@@ -171,7 +184,7 @@ window.__sbaMainRun = function(bm, base){
       if(ways){ style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
       /* 장면 3: 한 화면에 붙은 채 여섯 역량이 차례로 가운데 선다. u 는 0~5(줄 사이는 소수), 읽는 동안은 정수에 머문다 */
       var u = null, a = null, hd = b.top - hr.top, v = clamp((hd/Math.max(1,hl)*(m?5.5:5.9) - (m?.2:.4))/5)*5;
-      if(!flat){ var i0 = Math.min(4, v|0); v = i0 + step(v-i0, .28, .72); a = Math.round(v); if(hd > -H*(m?.1:.2) && s < 2.03) u = v;
+      if(!flat){ v = rest(qRow, v, 5); a = Math.round(v); if(hd > -H*(m?.1:.2) && s < 2.03) u = v;
         rows.forEach(function(li,k){ var d = k - v, n = Math.abs(d);
           style(li,'opacity',((m ? 1-step(n,.12,.5) : n < 1 ? 1-.78*step(n,.05,.8) : .22*(1-step(n,1,1.5)))*(1-step(hd-hl,H*.02,H*(m?.12:.3)))).toFixed(3)); style(li,'transform','translate3d(0,'+(d*(m ? 60 : H*.325)).toFixed(1)+'px,0)');
           li.classList.toggle('on', k === a); }); if(u === null) a = null; }
@@ -188,8 +201,8 @@ window.__sbaMainRun = function(bm, base){
       put('setScene', s.toFixed(4), s);
       put('setAnchor', [P.x/W, P.y/H, P.h/H].map(function(v){ return v.toFixed(4); }).join(), {x:P.x/W, y:P.y/H, scale:P.h/H});
       put('setAxis', String(a), a);
-      if(hex.setRow) put('setRow', u === null ? 'null' : u.toFixed(3), u);
-      if(hex.setCourse) put('setCourse', cu === null ? 'null' : cu.toFixed(3), cu);
+      if(hex.setRow) put('setRow', String(u), u);
+      if(hex.setCourse) put('setCourse', String(cu), cu);
       /* 첫 화면 제목 뒤 빛알만 약하게: 제목 상자를 엔진에 넘긴다 */
       if(tb){ var e = tb, t = {x0:(e[0].left-b.left)/W, y0:(e[0].top-b.top)/H, x1:(Math.max(e[0].right,e[1].right)-b.left)/W, y1:(e[1].bottom-b.top)/H};
         put('setTitleBox', [t.x0,t.y0,t.x1,t.y1].map(function(v){ return v.toFixed(3); }).join(), t); }
@@ -216,7 +229,7 @@ window.__sbaMainRun = function(bm, base){
     on(window, 'resize', function(){ stick = null; if(hex && hex.resize) hex.resize(); ask(); });
     on(document, 'visibilitychange', ask);
     var ro = window.ResizeObserver ? new ResizeObserver(ask) : null; if(ro) ro.observe(root);        /* 그림 · 강의 목록이 늦게 들어와 자리가 밀릴 때 */
-    update(); root.__hexState = function(){ return {s:sent.s, live:live, axis:sent.setAxis, anchor:sent.setAnchor, theme:sent.setTheme, paused:paused}; };
+    update(); root.__hexState = function(){ return {s:sent.s, live:live, axis:sent.setAxis, anchor:sent.setAnchor, theme:sent.setTheme, row:sent.setRow, course:sent.setCourse, paused:paused}; };
 
     /* 3D 는 첫 글자 뒤에 */
     function weak(){ var n = navigator, c = n.connection || {}; if(c.saveData || (n.deviceMemory && n.deviceMemory <= 2)) return true;
@@ -238,7 +251,7 @@ window.__sbaMainRun = function(bm, base){
       sc.onload = function(){ free(); window.__sbaHexFrom = BASE; mount(); }; sc.onerror = function(){ free(); fallback('hex3d.js 를 받지 못함'); }; document.head.appendChild(sc); }
     if('requestIdleCallback' in window) requestIdleCallback(bring, {timeout:900}); else setTimeout(bring, 250);
     /* 화면이 새 .mx 로 바뀔 때 옛 화면의 3D · 타이머 · 이벤트를 모두 놓는다 */
-    return function(){ gone = true; live = false; if(free) free(); clearInterval(demo); clearTimeout(demoT); clearInterval(wait); clearTimeout(back); cancelAnimationFrame(raf); raf = 1; offs.forEach(function(f){ f(); }); if(ro) ro.disconnect(); if(hex){ var h = hex; hex = null; try{ h.destroy(); }catch(e){} } root.classList.remove('live','flat','touched'); cv.replaceWith(cv.cloneNode(false)); };   /* 같은 화면에서 다시 시작할 수 있게 캔버스는 새것으로 */
+    return function(){ gone = true; live = false; if(free) free(); clearInterval(demo); clearTimeout(demoT); clearInterval(wait); clearTimeout(back); clearTimeout(restT); cancelAnimationFrame(raf); raf = 1; offs.forEach(function(f){ f(); }); if(ro) ro.disconnect(); if(hex){ var h = hex; hex = null; try{ h.destroy(); }catch(e){} } root.classList.remove('live','flat','touched'); cv.replaceWith(cv.cloneNode(false)); };   /* 같은 화면에서 다시 시작할 수 있게 캔버스는 새것으로 */
   }
 
   function reveal(root){

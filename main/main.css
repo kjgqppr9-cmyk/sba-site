@@ -307,11 +307,12 @@
   .mx .btn{min-height:52px}
   .mx .s1 .wrap{--t:min(9.4vw,13.4svh)}
 }
+@media (min-width:761px) and (max-width:1240px){ .mx .tb-l{word-break:keep-all;text-wrap:balance} }   /* 여섯 단추 설명: 어절 단위로 고르게 */
 @media (min-width:761px) and (max-width:1100px){
   .mx .cap span{display:none}
   .mx .s1 .wrap{--hexa:min(calc(var(--sh)*.6),66vw)}
   .mx .s1 .slot{left:60%;top:52%}
-  .mx .tb-l{font-size:12.5px;line-height:1.4;word-break:keep-all}
+  .mx .tb-l{font-size:12.5px;line-height:1.4}
   .mx .row{grid-template-columns:44px 1fr}
   .mx .s6 .slot{position:relative;top:auto}
   .mx .fz{--hexa:36vw}
