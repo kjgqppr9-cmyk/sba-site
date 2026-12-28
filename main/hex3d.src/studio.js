@@ -114,8 +114,18 @@ export function galaxy(renderer,mobile) {
     'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course'])u[name]={value:0}
   for(const name of ['cursor','origin','pixel','button','pointer','buttonSize'])u[name]={value:new Vector2()}
   u.masks={value:Array.from({length:10},()=>new Vector4(-2,-2,-1,-1))}
-  const atlas=figures()
-  u.figures={value:atlas}
+  let pending=figures()
+  u.figures={value:null}
+  function prepare(all=false){
+    while(pending){
+      const result=pending.next()
+      if(result.done){
+        u.figures.value=result.value
+        pending=null
+      }
+      if(!all)break
+    }
+  }
   const stars=new ShaderMaterial({vertexShader,fragmentShader,uniforms:u,transparent:true,
     depthWrite:false,depthTest:false,blending:CustomBlending,blendSrc:OneFactor,blendDst:OneFactor})
   const rig=new Points(orbits(mobile),stars)
@@ -146,11 +156,18 @@ export function galaxy(renderer,mobile) {
     u.pixel.value.set(1/w,1/h)
   }
   function start(camera) {
+    // 화면과 중간 버퍼는 색 공간이 다르다. 그릴 때와 같은 버퍼를 선택해야
+    // three.js가 첫 프레임에서 같은 점군의 셰이더를 다시 만들지 않는다.
+    renderer.setRenderTarget(sky)
     renderer.compile(scene,camera)
+    renderer.setRenderTarget(mist)
     renderer.compile(down,camera)
+    renderer.setRenderTarget(null)
     renderer.compile(final,camera)
   }
   function render(camera){
+    // 주소 복원이나 빠른 스크롤로 세 번째 장면부터 여는 경우도 첫 그림을 보장한다.
+    if(pending && u.form.value>0)prepare(true)
     renderer.setRenderTarget(sky)
     renderer.render(scene,camera)
     if(!mobile) {
@@ -161,7 +178,9 @@ export function galaxy(renderer,mobile) {
     renderer.render(final,camera)
   }
   function dispose(){
-    atlas.dispose()
+    pending=null
+    u.figures.value?.dispose()
+    u.figures.value=null
     sky.dispose()
     mist.dispose()
     stars.dispose()
@@ -170,5 +189,5 @@ export function galaxy(renderer,mobile) {
     plane.dispose()
     rig.geometry.dispose()
   }
-  return {rig,u,density,resize,start,render,dispose,get level(){return level}}
+  return {rig,u,density,resize,start,render,dispose,prepare,get level(){return level}}
 }

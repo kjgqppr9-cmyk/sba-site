@@ -38,6 +38,12 @@ function measure() {
   const pending = []
   const prototype = WebGL2RenderingContext.prototype
   const oldClear = prototype.clear, oldUniform = prototype.uniformMatrix4fv, oldLocation = prototype.getUniformLocation
+  const linkProgram = prototype.linkProgram
+  report.programs = 0
+  prototype.linkProgram = function(...args) {
+    report.programs++
+    return linkProgram.apply(this,args)
+  }
   const locations = new WeakSet()
   prototype.getUniformLocation = function(program,name) {
     const slot = oldLocation.call(this,program,name)
@@ -121,6 +127,7 @@ async function frameCost(page,title,x,y,scale) {
   }
   console.log(title, JSON.stringify(results[title]))
   check(m.frames.length>=101 && !m.hidden && m.frames[100]>m.frames[0], title+' 실제 그리기 100프레임 이상')
+  check(m.programs===3,title+' 첫 점군과 번짐, 합성 셰이더를 한 번씩만 연결')
 }
 async function verifyIdle(page,why) {
   await delay(100)
@@ -214,9 +221,23 @@ await withBrowser(async browser => {
   await verifyRunning(page,'첫 장면 복귀')
   await page.evaluate(()=>{api.destroy();api.destroy()})
   await verifyIdle(page,'두 번 해제 후')
-  await page.evaluate(()=>{window.again = SBAHex.mount(cv,{onReady(){window.readyAgain=true}})})
+  await page.evaluate(()=>{
+    // 유휴 시간이 한 번도 없을 때 멈춤과 해제, 장면 3으로 바로 가기를 확인한다.
+    window.pendingIdle = new Map()
+    let id = 0
+    window.requestIdleCallback = f => {pendingIdle.set(++id,f);return id}
+    window.cancelIdleCallback = i => pendingIdle.delete(i)
+    window.again = SBAHex.mount(cv,{onReady(){window.readyAgain=true}})
+  })
   await page.waitForFunction(()=>window.readyAgain,null,{timeout:4000})
   await verifyRunning(page,'같은 캔버스 재연결')
+  check(await page.evaluate(()=>pendingIdle.size===1),'첫 그림은 뒤 장면의 조각을 기다리지 않음')
+  await page.evaluate(()=>again.pause())
+  check(await page.evaluate(()=>!pendingIdle.size),'멈추면 조각 생성 예약 해제')
+  await page.evaluate(()=>{again.setScene(2);again.setRow(1);again.resume()})
+  await verifyRunning(page,'유휴 시간 없이 장면 3 진입')
+  check(await page.evaluate(()=>!pendingIdle.size),'장면 3에 필요한 조각 즉시 완성')
+  await page.evaluate(()=>again.destroy())
   await page.close()
   page = await open(browser,1366,693,false)
   await frameCost(page,'노트북',.68,.5,.8)

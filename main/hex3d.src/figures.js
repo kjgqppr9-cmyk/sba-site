@@ -174,21 +174,24 @@ function order(x,y){
   return key
 }
 
-export function figures() {
+// 여섯 표면은 첫 장면에 쓰지 않으므로 한 종류를 다시 네 번으로 나눠 만든다.
+export function* figures() {
   const count=5760
   const data=new Float32Array(count*6*4)
   let seed=3075
   function rand(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296 }
   const shapes=[heart,gears,mountain,people,horn,coins]
-  shapes.forEach((sample,row)=>{
-    const samples=[]
+  for(let row=0;row<shapes.length;row++){
+    const sample=shapes[row], samples=[]
     for(let i=0;i<count;i++){
       const pt=sample((i+rand())/count,rand(),rand(),rand())
       samples.push({pt,order:order(pt[0],pt[1])})
+      if((i+1)%(count/4)===0 && i+1<count)yield
     }
     samples.sort((a,b)=>a.order-b.order)
     samples.forEach(({pt},i)=>data.set(pt,(count*row+i)*4))
-  })
+    if(row+1<shapes.length)yield
+  }
   const texture=new DataTexture(data,count/3,18,RGBAFormat,FloatType)
   texture.minFilter=texture.magFilter=NearestFilter
   texture.needsUpdate=true

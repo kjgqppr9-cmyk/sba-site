@@ -19,6 +19,8 @@ function mount(canvas, options = {}) {
   let raf = 0, previous, due = 0, dirty = true, seconds = 0, pausedByPage = false, dead = false, stopped = false
   let renderer, field, camera, controller, resizeObserver, intersection, textMask
   let failure, level = 0, ratioLimit = mobile ? 2 : 1.65
+  let idle = null, titleMeasured = false
+  const useIdle = !!(window.requestIdleCallback && window.cancelIdleCallback)
   let frames = 0, sum = 0, slow = 0, lastStatic, view = true
   const narrow = window.matchMedia?.('(max-width: 760px)')
   const savedBg = canvas.style.background
@@ -56,7 +58,24 @@ function mount(canvas, options = {}) {
       wake()
     },
     setTitleBox(box) {
+      const prior=state.titleBox
       state.titleBox = box && [box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) ? {...box} : null
+      // 세로 스크롤에서는 제목 세 줄과 안내·버튼이 같은 만큼 움직인다.
+      // 화면이 스타일을 쓴 직후 다시 배치하지 않고 방금 받은 이동량만 더한다.
+      if (field && titleMeasured && prior && state.titleBox && state.s < .6 &&
+          prior.x0===box.x0 && prior.x1===box.x1 &&
+          Math.abs((box.y1-box.y0)-(prior.y1-prior.y0))<1e-6) {
+        const dy=box.y0-prior.y0
+        if(state.lines)for(const row of state.lines){row[1]+=dy;row[3]+=dy}
+        for(const name of ['hint','tabs']){
+          const b=field.u[name].value
+          b.y+=dy
+          b.w+=dy
+        }
+        wake()
+        return
+      }
+      titleMeasured=false
       state.lines=null
       if (field && state.s < .6) {
         const rect=canvas.getBoundingClientRect()
@@ -77,6 +96,7 @@ function mount(canvas, options = {}) {
               ])
             }
           }
+          titleMeasured=true
           if(lines.length===3)state.lines=lines
         }
         if (rect.width&&rect.height)for (const name of ['hint','tabs']) {
@@ -102,6 +122,8 @@ function mount(canvas, options = {}) {
 
   function resize() {
     if (dead) return
+    textMask?.invalidate()
+    titleMeasured=false
     state.w = canvas.clientWidth
     state.h = canvas.clientHeight
     if (state.w && state.h && renderer) {
@@ -120,11 +142,27 @@ function mount(canvas, options = {}) {
     const bg = 'url("' + new URL('hex-' + frame + '.webp',here).href + '") ' + x + 'px ' + y + 'px / ' + side + 'px ' + side + 'px no-repeat'
     if (lastStatic !== bg) canvas.style.background = lastStatic = bg
   }
+  function scheduleFigures() {
+    if (idle != null || !visible() || !state.drawn || field.u.figures.value) return
+    const prepare = () => {
+      idle = null
+      if (!visible() || !state.drawn || field.u.figures.value) return
+      // 높은 주사율에서도 작업을 계속 미루지 않도록 한 조각의 1/4만 준비한다.
+      try { field.prepare() } catch (error) { fail(error) }
+    }
+    idle = useIdle ? window.requestIdleCallback(prepare,{timeout:120}) : window.setTimeout(prepare,48)
+  }
   function suspend() {
+    if (idle != null) {
+      if (useIdle) window.cancelIdleCallback(idle)
+      else window.clearTimeout(idle)
+      idle = null
+    }
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     previous = undefined
     state.compiling = undefined
+    textMask?.invalidate()
     controller?.reset()
   }
   function layout(e) {
@@ -144,6 +182,7 @@ function mount(canvas, options = {}) {
     narrow?.removeEventListener?.('change',layout)
     canvas.removeEventListener('webglcontextlost',lost)
     textMask?.dispose()
+    textMask = null
     controller?.destroy()
     controller = null
     field?.dispose()
@@ -198,7 +237,7 @@ function mount(canvas, options = {}) {
     // 고주사율 모니터에서도 대기 중인 물체는 초당 60회면 충분하다. 입력은 바로 반영한다.
     if (!dirty && previous != null && now + .55 < due) { wake(false); return }
     due = dirty || previous == null || now - due > 17 ? now + 1000/60 : due + 1000/60
-    textMask.update(dirty)
+    textMask.update()
     dirty = false
     const elapsed = previous == null ? 0 : now - previous
     const dt = clamp(elapsed / 1000, 0, .066)
@@ -220,6 +259,7 @@ function mount(canvas, options = {}) {
       state.drawn = true
       if (!state.ready) { state.ready = true; onReady?.() }
     }
+    if (field && !field.u.figures.value) scheduleFigures()
     if (elapsed > 0 && elapsed < 450 && ++frames > 12) {
       sum += elapsed
       if (frames === 52) {
@@ -252,6 +292,7 @@ function mount(canvas, options = {}) {
     camera = new PerspectiveCamera(32,1,.05,30)
     field = galaxy(renderer,state.mobile)
     textMask = readability(canvas,state,field.u)
+    resize()
     field.start(camera)
     controller = controls(canvas,camera,field.rig,state,wake,onPick)
     if (window.ResizeObserver) {
@@ -271,7 +312,6 @@ function mount(canvas, options = {}) {
     mql?.addEventListener?.('change',preference)
     narrow?.addEventListener?.('change',layout)
     canvas.addEventListener('webglcontextlost',lost,false)
-    resize()
   } catch (error) { fail(error) }
   return api
 }
