@@ -30,7 +30,7 @@
 .mx.flat .nt{transition:opacity .25s}
 .mx.dusk .rvs,.mx.dusk .chs{opacity:0;pointer-events:none}
 .mx .gl{position:absolute;left:0;top:0;width:600px;height:600px;margin:-300px 0 0 -300px;background:radial-gradient(closest-side,rgba(48,112,86,.62) 0%,rgba(36,90,68,.36) 46%,rgba(24,62,47,0) 100%)}
-.mx .tun{height:calc(var(--sh)*1.35)}
+.mx .tun{height:calc(var(--sh)*.74)}
 
 /* ── 고정 무대 ── 주소창이 접히는 휴대폰에서도 아래가 비지 않게 lvh */
 /* 본문 끝에서 함께 멈추도록 본문 크기의 틀 안에 붙인다 */
@@ -309,7 +309,6 @@
 }
 @media (min-width:761px) and (max-width:1240px){ .mx .tb-l{word-break:keep-all;text-wrap:balance} }   /* 여섯 단추 설명: 어절 단위로 고르게 */
 @media (min-width:761px) and (max-width:1100px){
-  .mx .cap span{display:none}
   .mx .s1 .wrap{--hexa:min(calc(var(--sh)*.6),66vw)}
   .mx .s1 .slot{left:60%;top:52%}
   .mx .tb-l{font-size:12.5px;line-height:1.4}
@@ -324,6 +323,11 @@
   .mx .s4 .lead br.m{display:inline}
   .mx .bio:nth-of-type(-n+2) br{display:none}
   .mx .rv p{font-size:clamp(15.5px,2.05vw,19px);letter-spacing:-.045em}
+}
+/* 가로로 넓은 작은 화면(1024×768 따위): 왼쪽 두 별이 제목에 닿지 않게 육각형을 제목 오른쪽 빈 곳 가운데 둔다 */
+@media (min-width:761px) and (max-width:1100px) and (min-aspect-ratio:4/5){
+  .mx .s1 .wrap{--hexa:min(calc(var(--sh)*.6),calc((100vw - var(--px)*2 - var(--t)*5.03 - 28px)/.866))}
+  .mx .s1 .slot{left:calc(50% + var(--t)*2.515 + 14px)}
 }
 
 /* ══ 휴대폰 — 줄인 PC 가 아니라 따로 짠 판 ══ */
@@ -376,18 +380,18 @@
   .mx .s2 .t2{font-size:min(13vw,66px)}
   .mx .s3{padding:44px 0 40px}
   .mx .s3 .head .lead{margin-top:18px}
-  .mx .hx{--stp:17svh;--ph:calc(var(--sh)*.507 + 206px);height:calc(var(--ph) + var(--stp)*5.5);margin-top:10px}
+  .mx .hx{--stp:15.8svh;--ph:calc(var(--sh)*.635 + 208px);height:calc(var(--ph) + var(--stp)*5.5);margin-top:10px}
   .mx .hp{display:block;height:var(--ph)}
-  .mx .s3 .trk,.mx.flat .s3 .trk{position:relative;top:auto;height:calc(var(--sh)*.507 + 34px)}
-  .mx .hx{--hexa:min(calc(var(--sh)*.37),80vw)}
-  .mx .s3 .slot{left:50%;margin-left:calc(var(--hexa)*-.5);top:calc(var(--sh)*.285 - var(--hexa)/2)}
+  .mx .s3 .trk,.mx.flat .s3 .trk{position:relative;top:auto;height:calc(var(--sh)*.635)}
+  .mx .hx{--hexa:min(calc(var(--sh)*.37),74vw)}
+  .mx .s3 .slot{left:50%;margin-left:calc(var(--hexa)*-.5);top:calc(var(--sh)*.33 - var(--hexa)/2)}
   .mx .rd{left:0;right:0;bottom:18px;width:auto;font-size:12.5px}
-  .mx .rows{height:172px}
+  .mx .rows{height:208px}
   .mx .row{grid-template-columns:34px 1fr;top:0;translate:none}
   .mx .row .no{font-size:13px;padding-top:.9em}
-  .mx .row h3{font-size:44px}
-  .mx .row-l{margin-top:8px!important;font-size:17px}
-  .mx .ai-line{font-size:16px;gap:9px}
+  .mx .row h3{font-size:clamp(44px,min(16vw,7.4svh),66px)}
+  .mx .row-l{margin-top:14px!important;font-size:19px}
+  .mx .ai-line{margin-top:11px!important;font-size:17.5px;gap:9px}
   .mx .note{display:block;margin-top:34px;font-size:17px}
   .mx .note b{font-size:33px}
   .mx .note .btn{width:100%;margin-top:22px}
@@ -468,7 +472,12 @@
   .mx .s7 .wrap{--hexa:clamp(204px,calc((var(--sh) - 398px)*.9),84vw);--gap7:max(0px,calc((var(--sh) - 398px - var(--hexa))*.5));align-items:stretch;justify-content:flex-start;text-align:left;min-height:0;padding-top:20px;padding-bottom:26px}
   .mx .s7 .slot{position:relative;left:auto;top:auto;transform:none;align-self:center;margin:var(--gap7) 0}
   .mx .go{right:16px;bottom:16px;min-height:44px;padding:0 18px;font-size:14px}
-  .mx .tun{height:calc(var(--sh)*1.26)}
+  /* 낮 장면: 글을 가리지 않게 아래 띠 위에 앉는다 */
+  .mx::after{content:"";position:fixed;z-index:4;left:0;right:0;bottom:0;height:68px;background:var(--cream);border-top:1px solid var(--line);translate:0 100%;visibility:hidden;transition:translate .4s cubic-bezier(.22,.61,.36,1),visibility 0s .4s}
+  .mx.bar.mid::after{translate:none;visibility:visible;transition:translate .4s cubic-bezier(.22,.61,.36,1)}
+  .mx.bar .go{left:16px;right:16px;bottom:11px;min-height:46px;justify-content:center;font-size:15px}
+  .mx section a{scroll-margin-bottom:84px}
+  .mx .tun{height:calc(var(--sh)*.84)}
   .mx .s7{height:calc(var(--sh)*1.08)}
   .mx .end{margin-top:0}
   .mx .s7 .t1 br.m{display:none}

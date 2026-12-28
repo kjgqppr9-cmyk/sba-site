@@ -143,11 +143,12 @@ window.__sbaMainRun = function(bm, base){
       /* 장면 4: 빈 자리(2.18) → 민트빛 유입(~2.44) → 금빛으로(~2.57) → 여섯 변 한 바퀴(~2.86) → 전체가 자람(~3.00) */
       var ar = asm.getBoundingClientRect(), len = ar.height - pin.offsetHeight, q = len > 40 ? clamp((b.top - ar.top)/len) : g3;
       /* 통과: 가운데로 모여(3.08) 은하 한가운데를 지나(3.92) 새벽으로 */
-      var tr = tun.getBoundingClientRect(), t0 = tr.top - b.top, pre = smooth((H - t0)/(H*.5)), k = clamp((H*.5 - t0)/(tr.height - H*.28));   /* 앞 카드가 아직 위에 있을 때 모이기 시작해, 다음 제목이 아래에서 올라올 때 새벽이 끝난다 */
+      var tr = tun.getBoundingClientRect(), t0 = tr.top - b.top, pre = smooth((H - t0)/(H*.35)), k = clamp((H*.65 - t0)/(tr.height - H*.13));   /* 앞 카드가 아직 위에 있을 때 모이기 시작해, 다음 제목이 아래에서 올라올 때 새벽이 끝난다 */
       var hub0 = r[4].y - t0 + H*.78 - tr.height, g4 = k < 1 ? 0 : smooth((hub0 - r[4].y)/(hub0 - y[4])), g5 = g4 < 1 ? 0 : go(5, H*.2);
       /* 마지막: 채널 줄이 지나간 뒤 흩어진 빛이 돌아온다 */
       var lr = last.getBoundingClientRect(), g6 = smooth((H*.52 - (lr.top-b.top))/(H*.52 + (lr.height-H)*.6));
-      var s = g1 + g2 + .18*g3 + along(q) + .08*pre + .84*k + .08*g4 + g5 + g6;
+      var hr = hx.getBoundingClientRect(), hl = hr.height - hp.offsetHeight, hd = b.top - hr.top, out = g2 < 1 ? 0 : step(hd-hl, H*(m?.02:.06), H*(m?.18:.36));   /* 여섯째 역량의 설명이 물러나면 그 조각도 함께 걷히고, 한쪽이 눌린 육각형이 다음 문장을 맞는다 */
+      var s = g1 + g2 + .18*Math.max(g3, out) + along(q) + .08*pre + .84*k + .08*g4 + g5 + g6;
 
       /* AI 직원 과정: 네 단계를 읽는 줄에 맞춰 은하의 별이 차례로 켜진다(-1 시작 전, 4 끝난 뒤) */
       var cu = null, cr = -9; if(s > 2.9 && s < 3.2 && steps.length){ var yl = b.top + H*(m ? H < 680 ? .74 : .7 : .56), sc = steps.map(function(li){ var q = li.getBoundingClientRect(); return q.top + q.height/2; }), g = sc[1]-sc[0];
@@ -171,7 +172,7 @@ window.__sbaMainRun = function(bm, base){
       if(!m && s < .02) op = 1;
 
       /* 자리 읽기는 여기까지 모두 끝낸다. 아래부터는 쓰기만 한다(번갈아 하면 브라우저가 배치를 여러 번 다시 계산한다) */
-      var flat = root.classList.contains('flat'), hr = hx.getBoundingClientRect(), hl = hr.height - hp.offsetHeight, chT = chan.getBoundingClientRect().top, hit = blocked(s);
+      var flat = root.classList.contains('flat'), chT = chan.getBoundingClientRect().top; dock(m && s >= 3.93 && s < 5.12); var hit = swap ? true : bar ? false : blocked(s);
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
       if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat, s);
 
@@ -180,10 +181,10 @@ window.__sbaMainRun = function(bm, base){
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
       show(s > (flat || reduced ? 5.17 : eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
-      root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && chT > vh - 20); dodge(hit);
+      root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && (bar || chT > vh - 20)); dodge(hit);
       if(ways){ style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
       /* 장면 3: 한 화면에 붙은 채 여섯 역량이 차례로 가운데 선다. u 는 0~5(줄 사이는 소수), 읽는 동안은 정수에 머문다 */
-      var u = null, a = null, hd = b.top - hr.top, v = clamp((hd/Math.max(1,hl)*(m?5.5:5.9) - (m?.2:.4))/5)*5;
+      var u = null, a = null, v = clamp((hd/Math.max(1,hl)*(m?5.5:5.9) - (m?.2:.4))/5)*5;
       if(!flat){ v = rest(qRow, v, 5); a = Math.round(v); if(hd > -H*(m?.1:.2) && s < 2.03) u = v;
         rows.forEach(function(li,k){ var d = k - v, n = Math.abs(d);
           style(li,'opacity',((m ? 1-step(n,.12,.5) : n < 1 ? 1-.78*step(n,.05,.8) : .22*(1-step(n,1,1.5)))*(1-step(hd-hl,H*.02,H*(m?.12:.3)))).toFixed(3)); style(li,'transform','translate3d(0,'+(d*(m ? 60 : H*.325)).toFixed(1)+'px,0)');
@@ -216,10 +217,13 @@ window.__sbaMainRun = function(bm, base){
       for(var i=0;i<9;i++) ways.children[i].setAttribute('d', d[i/3|0]); }
     /* 따라오는 버튼은 글줄 · 다른 버튼과 겹치는 동안 비켜 있고, 빈 곳이 되면 0.3초 뒤 돌아온다 */
     var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl,.lec-list')), back = 0, range = document.createRange();
-    function blocked(s){ if(s <= .65 || s >= 5.12) return null; var w = goB.offsetWidth + 16, h = goB.offsetHeight + 12, x = innerWidth - w - (innerWidth <= 760 ? 60 : 8), y = innerHeight - h - 10, hit = false;
+    function blocked(s){ if(s <= .65 || s >= 5.12) return null; var w = goB.offsetWidth + 16, h = goB.offsetHeight + 12, x = innerWidth - w - (innerWidth <= 760 ? 60 : 8), y = innerHeight - h - (innerWidth <= 760 ? 10 : 24), hit = false;
       for(var i=0;i<words.length && !hit;i++){ var e = words[i], q = e.getBoundingClientRect(); if(q.bottom < y || q.top > innerHeight || q.right < x || !q.height) continue;
         if(/im|fig|hl|btn|lec-list/.test(e.className)){ hit = true; break; } range.selectNodeContents(e); var L = range.getClientRects(); for(var j=0;j<L.length;j++) if(L[j].right > x && L[j].bottom > y && L[j].top < innerHeight && L[j].width > 2){ hit = true; break; } }
       return hit; }
+    /* 휴대폰의 낮 장면(5 · 6)은 글과 사진이 폭을 꽉 채워 비킬 자리가 없다. 그동안은 화면 맨 아래 띠에 넓은 버튼으로 앉는다. 모양은 버튼이 사라져 있는 사이에 바뀐다 */
+    var bar = false, swap = 0;
+    function dock(want){ if(want === bar){ clearTimeout(swap); swap = 0; } else if(!swap) swap = setTimeout(function(){ swap = 0; bar = want; root.classList.toggle('bar', bar); ask(); }, 420); }
     function dodge(hit){ if(hit === null) return; if(hit){ clearTimeout(back); back = 0; goB.classList.add('wait'); } else if(goB.classList.contains('wait') && !back) back = setTimeout(function(){ back = 0; goB.classList.remove('wait'); }, 300); }
     /* 마지막 버튼에 손을 올리면 빛이 버튼으로 모인다 */
     function call(on){ if(!hex || !hex.setCTA) return; if(!on){ hex.setCTA(null); return; } var q = cta.getBoundingClientRect(), b = box.getBoundingClientRect(); hex.setCTA({x:(q.left+q.width/2-b.left)/b.width, y:(q.top+q.height/2-b.top)/b.height}); }
@@ -251,7 +255,7 @@ window.__sbaMainRun = function(bm, base){
       sc.onload = function(){ free(); window.__sbaHexFrom = BASE; mount(); }; sc.onerror = function(){ free(); fallback('hex3d.js 를 받지 못함'); }; document.head.appendChild(sc); }
     if('requestIdleCallback' in window) requestIdleCallback(bring, {timeout:900}); else setTimeout(bring, 250);
     /* 화면이 새 .mx 로 바뀔 때 옛 화면의 3D · 타이머 · 이벤트를 모두 놓는다 */
-    return function(){ gone = true; live = false; if(free) free(); clearInterval(demo); clearTimeout(demoT); clearInterval(wait); clearTimeout(back); clearTimeout(restT); cancelAnimationFrame(raf); raf = 1; offs.forEach(function(f){ f(); }); if(ro) ro.disconnect(); if(hex){ var h = hex; hex = null; try{ h.destroy(); }catch(e){} } root.classList.remove('live','flat','touched'); cv.replaceWith(cv.cloneNode(false)); };   /* 같은 화면에서 다시 시작할 수 있게 캔버스는 새것으로 */
+    return function(){ gone = true; live = false; if(free) free(); clearInterval(demo); clearTimeout(demoT); clearInterval(wait); clearTimeout(back); clearTimeout(swap); clearTimeout(restT); cancelAnimationFrame(raf); raf = 1; offs.forEach(function(f){ f(); }); if(ro) ro.disconnect(); if(hex){ var h = hex; hex = null; try{ h.destroy(); }catch(e){} } root.classList.remove('live','flat','touched','bar'); cv.replaceWith(cv.cloneNode(false)); };   /* 같은 화면에서 다시 시작할 수 있게 캔버스는 새것으로 */
   }
 
   function reveal(root){
