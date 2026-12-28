@@ -95,7 +95,7 @@ export function orbits(mobile,level=0) {
   // 각 조각도 같은 궤도에 있던 점을 쓴다. 새 정점을 만들거나 바꿔 끼우지 않는다.
   const paths=new Float32Array(pos.length/3), ids=[]
   for(let i=0;i<paths.length;i++)if(look[i*4+2]===7)ids.push(i)
-  const amount=Math.min(ids.length,mobile?1100:2400)
+  const amount=Math.min(ids.length,mobile?2304:5760)
   for(let j=0;j<amount;j++){
     const i=ids[Math.floor(j*ids.length/amount)]
     paths[i]=(j+.5)/amount

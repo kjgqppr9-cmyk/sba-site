@@ -17,7 +17,8 @@ float distance6(float a,float b) { return abs(mod(a-b+3.,6.)-3.); }
 float bell(float x) { return exp(-x*x); }
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec4 shape(float index) {
-  vec4 samplePoint=texture2D(figures,vec2(path,(index+.5)/6.));
+  // 조각 하나를 세 줄에 나눠 작은 그래픽 장치에서도 2,048픽셀 폭을 넘기지 않는다.
+  vec4 samplePoint=texture2D(figures,vec2(fract(path*3.),(index*3.+floor(path*3.)+.5)/18.));
   vec3 p=samplePoint.xyz;
   float part=floor(samplePoint.w*.25);
   float edge=samplePoint.w-part*4.;
@@ -25,7 +26,8 @@ vec4 shape(float index) {
   if(index<.5){
     float beat=fract(clock*1.1);
     p*=1.+.035*(bell((beat-.21)/.065)+.57*bell((beat-.41)/.085));
-    if(part>0.)spark=1.1+1.8*bell((p.x+.75-1.5*beat)/.093);
+    if(part>0.)spark=1.63+2.48*bell((p.x+.75-1.5*beat)/.093);
+    else alpha=mix(.47,.96,smoothstep(.025,.142,abs(p.y)))*mix(.8,1.,smoothstep(.71,1.2,edge));
   } else if(index<1.5){
     vec2 c=part<1.5?vec2(-.235,-.108):vec2(.304,.162);
     p.xy=c+turn(clock*(part<1.5?.36:-.54))*(p.xy-c);
@@ -49,16 +51,23 @@ vec4 shape(float index) {
   } else {
     if(part>0.){
       float cycle=fract(clock/2.4+(3.-part)/3.);
-      p.y+=.063*(1.-smoothstep(0.,.24,cycle)+smoothstep(.76,1.,cycle));
+      p.y+=.028*(1.-smoothstep(0.,.24,cycle)+smoothstep(.76,1.,cycle));
       spark=1.2*bell((cycle-.26)/.081);
     }
+    alpha*=mix(.24,1.,smoothstep(-.055,.028,p.z));
     p.yz=turn(.49)*p.yz;
     p.y+=.032;
   }
-  p.xz=turn(.19+.255*sin(clock*1.1))*p.xz;
+  float scale=index<.5?1.105:index<1.5?1.16:index<2.5?1.115:index<3.5?1.112:index<4.5?1.165:1.295;
+  p*=scale;
+  float yaw=.19+.376*sin(clock*.69+.47);
+  if(index>2.5 && index<3.5)yaw=.19+.285*sin(clock*.79+.35);
+  if(index>3.5 && index<4.5)yaw=-.125+.28*sin(clock*.69);
+  p.xz=turn(yaw)*p.xz;
   p.yz=turn(-.072)*p.yz;
-  float power=alpha*mix(.32,1.,smoothstep(-.245,.17,p.z));
-  return vec4(p,power*(.56+edge*.82+spark));
+  float power=alpha*mix(.355,1.09,smoothstep(-.24,.21,p.z-.16*p.x));
+  float sheen=.88+.22*smoothstep(-.58,.56,p.y-.48*p.x);
+  return vec4(p,power*sheen*(.27+edge*1.08+spark));
 }
 void main() {
   float a=position.x, r=position.y, z=position.z;
@@ -206,8 +215,8 @@ void main() {
     dest=mix(dest,figure.xyz,form);
     dest.xy+=sin(3.141593*form)*.13*vec2(-startPos.y,startPos.x);
     float depth=smoothstep(-.27,.19,figure.z);
-    px=mix(px,(2.35+1.54*seed)*(.83+.32*depth),form);
-    lum=mix(lum,figure.w*(.78+.58*q),form);
+    px=mix(px,(2.59+1.54*seed)*(.858+.329*depth),form);
+    lum=mix(lum,figure.w*(.74+.84*q),form);
     hue=mix(hue,.86,form);
   }
   if(form>0. && kind==3. && life.w==0. && seed>.83){
