@@ -24,6 +24,7 @@
 .mx .dw,.mx .gl{will-change:transform,opacity}
 .mx .nt{will-change:opacity}
 .mx .dw{position:absolute;left:50%;top:50%;width:512px;height:512px;margin:-256px 0 0 -256px;opacity:.002;background:radial-gradient(closest-side,#FFF9EA 0,#FCEFD0 30%,rgba(244,216,156,.9) 52%,rgba(224,184,112,.62) 70%,rgba(150,132,78,.28) 86%,rgba(44,92,73,0) 100%)}
+.mx .dw.eve{background:radial-gradient(closest-side,#FBE3A4 0,#F5CE7C 24%,rgba(233,176,86,.88) 46%,rgba(206,142,58,.58) 66%,rgba(150,104,44,.24) 84%,rgba(70,72,40,0) 100%)}
 .mx .gl{position:absolute;left:0;top:0;width:600px;height:600px;margin:-300px 0 0 -300px;background:radial-gradient(closest-side,rgba(48,112,86,.62) 0%,rgba(36,90,68,.36) 46%,rgba(24,62,47,0) 100%)}
 .mx .tun{height:calc(var(--sh)*1.35)}
 
@@ -100,7 +101,8 @@
 .mx .hint::before{content:"";position:absolute;z-index:-1;inset:-16px -30px;background:radial-gradient(closest-side,rgba(15,44,34,.96) 40%,rgba(15,44,34,0))}
 .mx.touched .hint{opacity:0}
 .mx.flat .hint{display:none}
-.mx .say{margin-top:auto;padding-bottom:clamp(20px,3.6svh,36px);align-self:flex-start}
+.mx .s1 .sub{position:relative;z-index:3;margin-top:auto}
+.mx .say{margin-top:0;padding-bottom:clamp(20px,3.6svh,36px);align-self:flex-start}
 .mx .sub{font-size:18px;line-height:1.7;color:#D3E0D9}
 .mx .sub b{color:var(--mint)}
 .mx .act{display:flex;align-items:center;gap:28px;margin-top:clamp(14px,2.6svh,26px)}
@@ -181,9 +183,17 @@
 .mx .steps li{display:grid;grid-template-columns:52px 1fr;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--lined)}
 .mx .steps i{font-style:normal;font-size:15px;font-weight:600;color:#A9BEB3;font-variant-numeric:tabular-nums}
 .mx .steps i,.mx .steps b{transition:color .35s}
-.mx .steps li.on i{color:#FBEFC3}
+.mx .steps li.on i{color:#F3D889}
+.mx .steps li{position:relative}
+.mx .steps li::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,#FBEFC3,#D9AE4B 60%,rgba(217,174,75,.2));transform:scaleX(0);transform-origin:0 50%;transition:transform .55s cubic-bezier(.22,.61,.36,1)}
+.mx .steps li.on::after{transform:none}
+.mx .steps small{transition:color .35s}
+.mx .cst{display:none}
 .mx .steps b{display:block;font-size:21px;letter-spacing:-.035em;color:#fff}
 .mx .steps small{display:block;margin-top:5px;font-size:16px;color:#B9CCC3}
+/* 지금 보이는 빛 조각의 단계만 또렷하게(물러난 줄도 대비 5:1 이상) */
+.mx .steps.now li:not(.on) b{color:#93AA9E}
+.mx .steps.now li:not(.on) small,.mx .steps.now li:not(.on) i{color:#81988D}
 .mx .hl{position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;margin-top:clamp(80px,12svh,120px);border-radius:22px;overflow:hidden;background:#00402C}
 .mx .hl img{order:2;width:100%;height:100%;min-height:440px;object-fit:cover;object-position:82% 50%}
 .mx .hl .txt{padding:clamp(36px,4.6vw,76px);align-self:center}
@@ -269,6 +279,8 @@
 .mx .s7{height:calc(var(--sh)*1.14)}
 .mx .s7 .wrap{position:sticky;top:var(--hdr);--hexa:max(480px,min(calc(var(--sh)*.8),58vw));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:var(--sh)}
 .mx .s7 .eye,.mx .end{opacity:var(--e,1)}
+.mx .s7.off .end{pointer-events:none}
+.mx a,.mx button{scroll-margin:96px 0 24px}
 .mx .s7 .eye:focus-within,.mx .end:focus-within{opacity:1}
 .mx .s7 .slot{position:absolute;left:50%;top:50%;width:var(--hexa);transform:translate(-50%,-50%)}
 .mx .end{isolation:isolate}
@@ -320,13 +332,14 @@
   .mx .btn{min-height:56px;font-size:17px}
 
   /* 1: 제목 → 육각형(제목 끝과 겹침) → 여섯 버튼 → 첫 버튼까지 한 화면. 설명은 바로 아래 */
-  .mx .s1 .wrap{--t:min(14.9vw,9.4svh,74px);height:auto;display:grid;grid-template-columns:100%;grid-template-rows:auto auto auto auto auto auto;min-height:calc(var(--sh) + 92px)}
+  .mx .s1 .wrap{--t:min(14.9vw,9.4svh,74px);--rest:calc(var(--sh) - 3*var(--t)*1.06);height:auto;display:grid;grid-template-columns:100%;grid-template-rows:repeat(7,auto);align-content:start}
   .mx .eyb{padding-top:16px;font-size:14px;grid-row:1}
   .mx .s1 .t1{grid-row:2;margin-top:8px}
-  .mx .s1 .slot{position:relative;grid-row:3;grid-column:1;left:auto;top:auto;transform:none;justify-self:center;margin:10px 0 0;height:calc(var(--sh) - 3*var(--t)*1.06 - 246px);max-height:84vw;margin-bottom:22px}
-  .mx .cap{position:static!important;grid-row:6;flex-wrap:wrap;gap:2px 10px;font-size:14px;line-height:1.6;padding-bottom:20px}
-  .mx .hint{position:relative!important;right:auto;bottom:auto;grid-row:3;grid-column:1;align-self:end;justify-self:end;margin-bottom:4px;line-height:22px;font-size:13px}
-  .mx .tabs{grid-row:4;height:52px;grid-template-columns:repeat(6,auto);justify-content:space-between;border-top:0}
+  .mx .s1 .slot{position:relative;grid-row:4;grid-column:1;left:auto;top:auto;transform:none;justify-self:center;height:max(calc(var(--rest) - 306px),min(calc(var(--rest) - 256px),200px));max-height:84vw;margin:4px 0 30px}
+  .mx .s1 .sub{grid-row:3;margin-top:12px;font-size:min(14.5px,3.8vw);line-height:1.5;letter-spacing:-.035em}
+  .mx .cap{position:static!important;grid-row:7;flex-wrap:wrap;gap:2px 10px;font-size:14px;line-height:1.6;padding-bottom:20px}
+  .mx .hint{position:relative!important;right:auto;bottom:auto;grid-row:4;grid-column:1;align-self:end;justify-self:end;margin-bottom:4px;line-height:22px;font-size:13px}
+  .mx .tabs{grid-row:5;height:52px;grid-template-columns:repeat(6,auto);justify-content:space-between;border-top:0}
   .mx .tb{position:static;display:block;padding:0;text-align:center;min-height:44px}
   .mx .tb i{display:none}
   .mx .tb b{position:relative;display:block;font-size:13px;letter-spacing:-.05em;line-height:44px}
@@ -334,9 +347,8 @@
   .mx .tb b::after{content:"";position:absolute;left:0;right:0;bottom:7px;height:1px;background:linear-gradient(90deg,#FBEFC3,#D9AE4B);transform:scaleX(0);transform-origin:0 50%;transition:transform .45s cubic-bezier(.22,.61,.36,1)}
   .mx .tb[aria-pressed=true] b::after{transform:none}
   .mx .tb-l{position:absolute;left:0;top:-26px;margin:0;font-size:13.5px;line-height:22px;white-space:nowrap;text-shadow:0 0 6px #0A2018,0 0 3px #0A2018}
-  .mx .say{grid-row:5;margin:0;padding-bottom:14px;align-self:stretch;display:flex;flex-direction:column}
-  .mx .say .act{order:1;margin-top:0;flex-direction:column;align-items:stretch;gap:6px}
-  .mx .say .sub{order:2;margin-top:18px;font-size:16.5px;line-height:1.65}
+  .mx .say{grid-row:6;margin:0;padding-bottom:12px;align-self:stretch;display:flex;flex-direction:column}
+  .mx .say .act{margin-top:0;flex-direction:column;align-items:stretch;gap:6px}
   .mx .say .ln{justify-content:center;align-self:center}
 
   /* 2 */
@@ -385,7 +397,8 @@
   .mx .pro{margin-top:26px}
   .mx .pro h3{font-size:33px}
   .mx .pro>p{font-size:16.5px;line-height:1.62;margin-top:14px}
-  .mx .steps{margin:22px 0 22px}
+  .mx.live .cst{display:block;height:148px;margin-top:10px}
+  .mx .steps{margin:8px 0 22px}
   .mx .steps li{grid-template-columns:34px 1fr;padding:12px 0}
   .mx .steps b{font-size:19px}
   .mx .steps small{font-size:15px}

@@ -34,6 +34,9 @@ window.__sbaMainRun = function(bm, base){
         var when = fmt(r.d0) + (r.n > 1 ? ' 외 '+(r.n-1)+'회' : '');
         return '<a class="lc" data-rv href="'+LEC_PAGE+'"><div class="top"><span class="st'+(isUp?' up':'')+'">'+(isUp?'다가오는 강의':'진행 완료')+'</span><span class="kd">'+kd+'</span></div>'
           + '<div class="dt">'+when+'</div><strong>'+esc(lecName(l.title))+(l.edition?' '+esc(l.edition):'')+'</strong><small>'+esc(host)+'</small></a>'; }).join('');
+      /* 목록이 뒤늦게 열려 키보드 초점이 화면 밖으로 밀리면 다시 보이게 한다. 보통 스크롤은 건드리지 않는다 */
+      var f = document.activeElement, seen = function(){ var q = f.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; };
+      if(f && root.contains(f) && f.matches(':focus-visible') && seen() && sec.compareDocumentPosition(f) & 4) requestAnimationFrame(function(){ if(document.activeElement === f && !seen()) f.scrollIntoView({block:'nearest', behavior:'instant'}); });
       sec.hidden = false;
       list.querySelectorAll('[data-rv]').forEach(function(el, k){ el.style.setProperty('--i', k); setTimeout(function(){ el.classList.add('in'); }, 60); });
       sec.querySelectorAll('.lec-head[data-rv], .head [data-rv], .act[data-rv]').forEach(function(el){ el.classList.add('in'); });
@@ -64,17 +67,16 @@ window.__sbaMainRun = function(bm, base){
   function step(x,a,b){ return smooth((x-a)/(b-a)); }
   /* 장면마다 캔버스 진하기 */
   var SHOW = [1,1,1,1,1,.3,1];
-  /* 하늘: 진행값 하나로 정한다(엔진의 낮 전환 3.45~3.80 · 밤 전환 5.27~5.64 와 같은 때). n = 밤, d = 새벽빛 원의 진하기, z = 원의 크기 */
+  /* 하늘: 진행값 하나로 정한다. n = 밤, d = 새벽빛 원의 진하기, z = 원의 크기
+     새벽(3.28~3.97): 빛 원이 가운데에서 커져 화면을 덮고, 그 밑에서 밤이 걷힌다
+     저녁(5.06~5.60): 그것을 거꾸로 — 빛 원이 덮은 밑에 밤이 깔리고, 원이 은하 가운데로 줄어들며 밤이 바깥부터 돌아온다(크림과 밤을 섞은 회녹색이 나오지 않는다) */
   function sky(v){ return v < 4.5 ? {n:1-step(v,3.48,3.8), d:step(v,3.28,3.46)*(1-step(v,3.8,3.97)), z:mix(.12,3.5,step(v,3.28,3.84))}
-                                  : {n:step(v,5.15,5.62), d:0, z:.12}; }
-  /* 저녁: 크림 → 연한 초록 → 짙은 초록. 크림 위에 밤을 그냥 겹치면 회색이 끼므로 색을 차례로 지나간다 */
-  var DUSK = [[242,240,235],[205,221,205],[104,154,128],[28,84,63],[10,32,24]];
-  function dusk(t){ var p = clamp(t)*(DUSK.length-1), i = Math.min(DUSK.length-2, p|0), a = DUSK[i], b = DUSK[i+1]; return 'rgb('+a.map(function(c,k){ return Math.round(mix(c,b[k],p-i)); }).join()+')'; }
+                                  : {n:step(v,5.15,5.27), d:step(v,5.05,5.15)*(1-step(v,5.43,5.58)), z:mix(3.5,.3,step(v,5.17,5.55))}; }
 
-  function stage(root){
+  function stage(root, quit){
     var cv = root.querySelector('.st-gl'), box = root.querySelector('.st');
     var slots = [].slice.call(root.querySelectorAll('.slot')).sort(function(a,b){ return a.dataset.s - b.dataset.s; });
-    var steps = [].slice.call(root.querySelectorAll('.steps li')), hx = root.querySelector('.hx'), hp = root.querySelector('.hp');
+    var steps = [].slice.call(root.querySelectorAll('.steps li')), cst = root.querySelector('.cst'), hx = root.querySelector('.hx'), hp = root.querySelector('.hp');
     var offs = []; function on(t, n, f, o){ t.addEventListener(n, f, o); offs.push(function(){ t.removeEventListener(n, f, o); }); }
     var tabs = [].slice.call(root.querySelectorAll('.tb')), rows = [].slice.call(root.querySelectorAll('.row'));
     var title = [].slice.call(root.querySelectorAll('.s1 .bk,.s1 .fr'));
@@ -110,7 +112,14 @@ window.__sbaMainRun = function(bm, base){
     var was = {}; function style2(k, v){ if(was[k] !== v){ was[k] = v; root.style.setProperty(k, v); } }
     function style(el, k, v){ if(el['_'+k] !== v){ el['_'+k] = v; el.style[k] = v; } }
 
-    function update(){ raf = 0; if(gone) return; var vw = innerWidth, vh = innerHeight;
+    /* 마지막 글: 스크롤에 묶으면 반쯤 비치는 채 멈출 수 있어, 하늘이 다 어두워진 뒤 0.45초 동안 시간으로 나타난다. --e 는 엔진이 글 뒤 빛을 낮출 때도 읽는다 */
+    var eTo = -1, eNow = 0, eRaf = 0;
+    /* 채널 줄·마지막 글이 옅어져 있을 때 키보드 초점이 들어오면, 읽을 수 있는 자리(화면 가운데)로 돌린다 */
+    [chan, last.querySelector('.end')].forEach(function(box){ on(box, 'focusin', function(e){ if(!e.target.matches(':focus-visible')) return;
+      requestAnimationFrame(function(){ if(!gone && box.contains(document.activeElement) && +getComputedStyle(box).opacity < .99) box.scrollIntoView({block:'center', behavior:'instant'}); }); }); });
+    function show(to, cut){ if(to === eTo) return; eTo = to; last.classList.toggle('off', !to); cancelAnimationFrame(eRaf); var from = eNow, t0 = 0, ms = to ? 450 : 180;
+      (function f(t){ if(gone) return; if(t && !t0) t0 = t; eNow = cut ? to : mix(from, to, smooth(t0 ? (t-t0)/ms : 0)); last.style.setProperty('--e', eNow.toFixed(3)); if(!cut && eNow !== to) eRaf = requestAnimationFrame(f); })(0); }
+    function update(){ raf = 0; if(gone) return; if(!root.isConnected){ quit(); return; } var vw = innerWidth, vh = innerHeight;
       var b = box.getBoundingClientRect(); if(!b.width || !b.height) return;
       var m = mobile(); if(!stick || W !== b.width || H !== b.height){ W = b.width; H = b.height; stick = rests(m, b.top); }
       var top = root.getBoundingClientRect().top, down = b.top - top;
@@ -129,32 +138,33 @@ window.__sbaMainRun = function(bm, base){
       var s = g1 + g2 + .18*g3 + along(q) + .08*pre + .84*k + .08*g4 + g5 + g6;
 
       /* AI 직원 과정: 네 단계를 읽는 줄에 맞춰 은하의 별이 차례로 켜진다(-1 시작 전, 4 끝난 뒤) */
-      var cu = null; if(s > 2.9 && s < 3.2 && steps.length){ var yl = b.top + H*(m?.6:.56), sc = steps.map(function(li){ var q = li.getBoundingClientRect(); return q.top + q.height/2; }), g = sc[1]-sc[0];
+      var cu = null, cr = -9; if(s > 2.9 && s < 3.2 && steps.length){ var yl = b.top + H*(m?.7:.56), sc = steps.map(function(li){ var q = li.getBoundingClientRect(); return q.top + q.height/2; }), g = sc[1]-sc[0];
         cu = yl < sc[0] ? (yl-sc[0])/g : yl > sc[3] ? 3 + (yl-sc[3])/g : 0; for(var j=0;j<3 && yl >= sc[0] && yl <= sc[3];j++) if(yl > sc[j]) cu = j + (yl-sc[j])/(sc[j+1]-sc[j]);
-        if(cu <= -1 || cu >= 4) cu = null; }
-      var P = {x:r[0].x, y:y[0], h:r[0].h}; function to(x,yy,h,t){ if(t > 0) P = {x:mix(P.x,x,t), y:mix(P.y,yy,t), h:mix(P.h,h,t)}; }
+        cr = cu; if(cu <= -1 || cu >= 4) cu = null; }
+      var P = {x:r[0].x, y:m ? Math.max(H*.27, Math.min(y[0], r[0].y)) : y[0], h:r[0].h};   /* 휴대폰은 첫 자리를 따라 올라가다 넘어간다(빈 자리가 남지 않게) */ function to(x,yy,h,t){ if(t > 0) P = {x:mix(P.x,x,t), y:mix(P.y,yy,t), h:mix(P.h,h,t)}; }
       to(r[1].x, y[1], r[1].h, g1); to(r[2].x, y[2], r[2].h, g2); to(r[3].x, y[3], r[3].h, g3);
       to(W*.5, H*.5, Math.min(H*.66, W*.8), pre);
       to(r[4].x, Math.max(-H*.26, Math.min(r[4].y, y[4])), r[4].h, step(s,3.7,3.91));   /* 터널을 나오며 다시 모이는 자리. 제목이 올라오기 전에 끝난다 */
-      var ct = m && cu !== null ? smooth(cu < 0 ? 1+cu : cu > 3 ? 4-cu : 1) : 0; to(W*.85, H*.6, Math.min(W*.285, H*.2), ct);   /* 휴대폰: 네 단계를 읽는 동안 은하는 줄 오른쪽 빈 곳에서 단계 그림이 된다 */
+      var cq = m && cr > -3 ? cst.getBoundingClientRect() : null, ct = cq && cq.height ? step(cr,-2.6,-.5)*(1-step(cr,3.5,4.7)) : 0;
+      if(ct) to(W*.5, cq.top + cq.height/2 - b.top, cq.height*.7, ct);   /* 휴대폰: 네 단계를 읽는 동안 은하는 목록 바로 위 제 무대에서 단계 그림이 된다 */
       to(r[5].x, y[5], r[5].h, g5);
       to(W*.5, H*(m?.45:.5), m ? Math.min(H*.42, W*.76) : H*.7, step(s,5.02,5.3)); to(r[6].x, y[6], r[6].h, step(s,5.36,5.86));   /* 흩어진 빛은 먼저 화면 가운데로 와 여섯 변을 세우고, 그다음 마지막 자리로 커진다 */
       var op = mix(1, SHOW[5], clamp(g5*7)); op = mix(op, 1, clamp(g6*6));
       op *= 1 - .5*Math.sin(Math.PI*g1) - .7*Math.sin(Math.PI*g2) - .5*Math.sin(Math.PI*g3);                       /* 글 뒤를 지나는 동안은 옅게 */
-      if(m) op *= 1 - .6*step(g1,0,.16)*(1-g2);
+      if(m) op *= 1 - .6*step(H*.4 - r[0].y, 0, H*.22)*(1-g2);
       var hq = card.getBoundingClientRect(); op *= 1 - .8*step(1 - Math.abs(hq.top + hq.height/2 - b.top - H/2)/(H*.55), 0, .5);   /* 「스브설의 방식」 사진이 지나는 동안 뒤의 별은 물러난다 */
       if(m) op *= 1 - .7*step(y[3] - r[3].y, 0, H*.3)*(1-pre);                               /* 휴대폰: 과정 설명 뒤에서는 옅게 */
       op = mix(op, .9, ct);
       if(!m && s < .02) op = 1;
 
       /* 자리 읽기는 여기까지 모두 끝낸다. 아래부터는 쓰기만 한다(번갈아 하면 브라우저가 배치를 여러 번 다시 계산한다) */
-      var flat = root.classList.contains('flat'), hr = hx.getBoundingClientRect(), hl = hr.height - hp.offsetHeight, chT = chan.getBoundingClientRect().top, hit = blocked();
+      var flat = root.classList.contains('flat'), hr = hx.getBoundingClientRect(), hl = hr.height - hp.offsetHeight, chT = chan.getBoundingClientRect().top, hit = blocked(s);
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
       if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat, s);
 
-      var S = sky(s); style(night,'opacity',s > 4.5 ? (S.n > 0 ? 1 : 0) : S.n.toFixed(3)); style(night,'background',s > 4.5 && S.n > 0 && S.n < 1 ? 'radial-gradient(circle at '+Math.round(P.x)+'px '+Math.round(P.y)+'px,'+dusk(S.n*.8)+','+dusk(S.n*1.22)+' '+Math.round(Math.max(W,H)*.72)+'px)' : ''); style(chan,'opacity',s > 4.5 ? (1-step(s,5.16,5.27)).toFixed(3) : ''); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
+      var S = sky(s); dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); var cO = s > 4.5 ? 1-step(s,5.16,5.27) : 1; style(chan,'opacity',cO < 1 ? cO.toFixed(3) : ''); style(chan,'pointerEvents',cO < .5 ? 'none' : ''); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
-      last.style.setProperty('--e', root.classList.contains('flat') || reduced ? 1 : step(s,5.5,5.8).toFixed(3));
+      show(flat || reduced || s > (eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
       root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && chT > vh - 20); dodge(hit);
       if(ways){ style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
@@ -165,7 +175,7 @@ window.__sbaMainRun = function(bm, base){
           style(li,'opacity',((m ? 1-step(n,.12,.5) : n < 1 ? 1-.78*step(n,.05,.8) : .22*(1-step(n,1,1.5)))*(1-step(hd-hl,H*.02,H*(m?.12:.3)))).toFixed(3)); style(li,'transform','translate3d(0,'+(d*(m ? 60 : H*.325)).toFixed(1)+'px,0)');
           li.classList.toggle('on', k === a); }); if(u === null) a = null; }
       else rows.forEach(function(li){ style(li,'opacity',''); style(li,'transform',''); });
-      steps.forEach(function(li,k){ li.classList.toggle('on', cu !== null && Math.round(cu) === k); });
+      var cn = cu === null ? -1 : Math.round(cu); steps.forEach(function(li,k){ li.classList.toggle('on', cn === k); }); if(steps.length) steps[0].parentNode.classList.toggle('now', cn >= 0 && cn < 4);
       if(s < .5) a = axis;
       sent.s = s;
       if(!hex || !live) return;
@@ -186,13 +196,13 @@ window.__sbaMainRun = function(bm, base){
     /* 장면 5 의 빛줄기: 육각형 아래 별에서 세 카드로. 자리는 실제 화면에서 재서 그린다 */
     function wires(m, P, b, flat, s){ if(!flat && (s < 3.6 || s > 4.9)) return; var o = ways.getBoundingClientRect(); if(!o.width) return; var R = P.h/2, cx = P.x+b.left-o.left, cy = P.y+b.top-o.top;
       var q = pics.map(function(p){ var e = p.getBoundingClientRect(); return {x:e.left+e.width/2-o.left, y:e.top-o.top, h:e.height}; }), key = [m,cx,cy,R,q[0].x,q[0].y,q[2].y].map(Math.round).join(); if(key === drawn) return; drawn = key;
-      var d = m ? q.map(function(p){ var y0 = cy+R, y1 = Math.max(q[0].y-18, y0+30), x = -10, e = p.y+p.h/2; return 'M'+cx+' '+y0+'V'+(y1-14)+'Q'+cx+' '+y1+' '+(cx-14)+' '+y1+'H'+(x+14)+'Q'+x+' '+y1+' '+x+' '+(y1+14)+'V'+(e-10)+'Q'+x+' '+e+' '+(x+10)+' '+e; })
+      var d = m ? q.map(function(p,i){ var o = q[i-1], y = cy+R, e = p.y; return i ? 'M'+p.x+' '+(o.y+o.h)+'V'+e : 'M'+cx+' '+y+'C'+cx+' '+(e-12)+' '+p.x+' '+(e-52)+' '+p.x+' '+e; })   /* 휴대폰: 육각형 아래 별에서 첫 사진으로 휘어 내려가고, 사진과 사진 사이를 잇는다 */
         : q.map(function(p,i){ var sx = cx+(i-1)*R*.866, sy = cy+(i === 1 ? R : R*.5), e = p.y; return i === 1 ? 'M'+sx+' '+sy+'V'+e : 'M'+sx+' '+sy+'C'+sx+' '+(sy+(e-sy)*.62)+' '+p.x+' '+(sy+(e-sy)*.22)+' '+p.x+' '+e; });
       if(!ways.firstChild) ways.innerHTML = d.map(function(){ return '<path class="a" pathLength="1"/><path class="f" pathLength="1"/><path class="f f2" pathLength="1"/>'; }).join('');
       for(var i=0;i<9;i++) ways.children[i].setAttribute('d', d[i/3|0]); }
     /* 따라오는 버튼은 글줄 · 다른 버튼과 겹치는 동안 비켜 있고, 빈 곳이 되면 0.3초 뒤 돌아온다 */
     var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl,.lec-list')), back = 0, range = document.createRange();
-    function blocked(){ if(!root.classList.contains('mid')) return null; var w = goB.offsetWidth + 16, h = goB.offsetHeight + 12, x = innerWidth - w - (innerWidth <= 760 ? 60 : 8), y = innerHeight - h - 10, hit = false;
+    function blocked(s){ if(s <= .65 || s >= 5.12) return null; var w = goB.offsetWidth + 16, h = goB.offsetHeight + 12, x = innerWidth - w - (innerWidth <= 760 ? 60 : 8), y = innerHeight - h - 10, hit = false;
       for(var i=0;i<words.length && !hit;i++){ var e = words[i], q = e.getBoundingClientRect(); if(q.bottom < y || q.top > innerHeight || q.right < x || !q.height) continue;
         if(/im|fig|hl|btn|lec-list/.test(e.className)){ hit = true; break; } range.selectNodeContents(e); var L = range.getClientRects(); for(var j=0;j<L.length;j++) if(L[j].right > x && L[j].bottom > y && L[j].top < innerHeight && L[j].width > 2){ hit = true; break; } }
       return hit; }
@@ -251,6 +261,7 @@ window.__sbaMainRun = function(bm, base){
   function fitHdr(root){ var h = document.querySelector('header.global-header'); if(!h) return; var hh = Math.round(h.getBoundingClientRect().height); if(hh>0 && hh<200) root.style.setProperty('--mx-hdr', hh+'px'); }
   function boot(){ if(dead) return true;
     var root = bm.container && bm.container.querySelector('.mx');
+    if(root && !root.isConnected) root = null;   /* 컨테이너째 빠진 경우 */
     if(!root){ if(leave){ leave(); leave = null; bound = null; } return false; }
     if(bound === root) return true;
     if(leave) leave();
@@ -259,7 +270,7 @@ window.__sbaMainRun = function(bm, base){
     /* 이름은 위 BRAND_NAME 한 줄만 고친다(data-brand 자리 · data-brand-alt 그림 설명이 모두 따라 바뀜) */
     root.querySelectorAll('[data-brand]').forEach(function(el){ if(el.textContent !== BRAND_NAME) el.textContent = BRAND_NAME; });
     root.querySelectorAll('[data-brand-alt]').forEach(function(el){ el.alt = el.getAttribute('data-brand-alt').replace('{BRAND}', BRAND_NAME); });
-    reveal(root); var off = stage(root); leave = function(){ removeEventListener('resize', fit); off(); }; lecInit(root);
+    reveal(root); var off = stage(root, function(){ if(bound === root && leave){ var f = leave; leave = null; bound = null; f(); } }); leave = function(){ removeEventListener('resize', fit); off(); }; lecInit(root);
     return true;
   }
   if(!boot()) timer = setInterval(function(){ if(boot() || ++tries>200) clearInterval(timer); }, 50);
