@@ -4036,9 +4036,10 @@ void main() {
     freePos.x+=.25;
     xy=mix(xy,freePos,quiet);
     z*=1.-quiet;
-    float mote=step(.77,seed)*(1.-smoothstep(.9,1.25,length(freePos)));
-    lum=mix(lum,mote*(.33+.74*p),quiet);
-    px=mix(px,1.2+3.*q,quiet);
+    // 떠다니는 방향과 알갱이 크기를 분리한다. 같은 방향의 먼지만 굵어지는 것을 막는다.
+    float mote=step(.77,seed)*(1.-smoothstep(.77,1.27,length(freePos)));
+    lum=mix(lum,mote*(.33+.74*abs(p)),quiet);
+    px=mix(px,1.25+2.95*fract(5.7*seed+v),quiet);
   }
   // 모든 궤도·꼭짓점에 단 하나의 호흡값을 적용한다.
   if(!dust)xy*=breath;
@@ -4225,7 +4226,8 @@ void main(){
   float x=at.x,y=1.-at.y;
   vec2 coord=vec2(x,y);
   vec2 inner=min(coord-titleBox.xy,titleBox.zw-coord);
-  float cover=smoothstep(0.,.029,min(inner.x*ratio,inner.y))*hero*title;
+  // 마지막 글자의 가장자리까지 같은 밝기를 지키고, 상자 바깥 12px에서만 부드럽게 푼다.
+  float cover=smoothstep(-12.*css,0.,min(inner.x*ratio,inner.y))*hero*title;
   color*=1.-.59*cover;
   alpha*=1.-.23*cover;
   alpha*=mix(1.,safe(coord,hint)*safe(coord,tabs),hero);

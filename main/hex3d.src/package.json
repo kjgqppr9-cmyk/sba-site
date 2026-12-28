@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node qa.mjs",
+    "test:flow": "node flow.mjs",
     "stills": "node stills.mjs"
   },
   "dependencies": {

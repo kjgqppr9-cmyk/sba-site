@@ -57,7 +57,8 @@ void main(){
   float x=at.x,y=1.-at.y;
   vec2 coord=vec2(x,y);
   vec2 inner=min(coord-titleBox.xy,titleBox.zw-coord);
-  float cover=smoothstep(0.,.029,min(inner.x*ratio,inner.y))*hero*title;
+  // 마지막 글자의 가장자리까지 같은 밝기를 지키고, 상자 바깥 12px에서만 부드럽게 푼다.
+  float cover=smoothstep(-12.*css,0.,min(inner.x*ratio,inner.y))*hero*title;
   color*=1.-.59*cover;
   alpha*=1.-.23*cover;
   alpha*=mix(1.,safe(coord,hint)*safe(coord,tabs),hero);

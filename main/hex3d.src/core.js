@@ -175,9 +175,10 @@ void main() {
     freePos.x+=.25;
     xy=mix(xy,freePos,quiet);
     z*=1.-quiet;
-    float mote=step(.77,seed)*(1.-smoothstep(.9,1.25,length(freePos)));
-    lum=mix(lum,mote*(.33+.74*p),quiet);
-    px=mix(px,1.2+3.*q,quiet);
+    // 떠다니는 방향과 알갱이 크기를 분리한다. 같은 방향의 먼지만 굵어지는 것을 막는다.
+    float mote=step(.77,seed)*(1.-smoothstep(.77,1.27,length(freePos)));
+    lum=mix(lum,mote*(.33+.74*abs(p)),quiet);
+    px=mix(px,1.25+2.95*fract(5.7*seed+v),quiet);
   }
   // 모든 궤도·꼭짓점에 단 하나의 호흡값을 적용한다.
   if(!dust)xy*=breath;
