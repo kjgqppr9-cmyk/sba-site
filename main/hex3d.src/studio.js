@@ -26,7 +26,11 @@ varying vec2 at;
 uniform sampler2D sky, mist;
 uniform vec2 pixel, origin, button, buttonSize;
 uniform float ratio, call, css;
-uniform vec4 titleBox,hint,tabs;
+uniform vec4 titleBox,middle,last,hint,tabs;
+float inside(vec2 p,vec4 box){
+  vec2 d=min(p-box.xy,box.zw-p);
+  return min(d.x*ratio,d.y);
+}
 float safe(vec2 p,vec4 box){
   vec2 d=max(box.xy-p,p-box.zw);
   return smoothstep(.0,.024,max(d.x*ratio,d.y));
@@ -56,9 +60,9 @@ void main(){
   vec2 p=(at-origin)*vec2(ratio,1.)/max(.001,height*.5);
   float x=at.x,y=1.-at.y;
   vec2 coord=vec2(x,y);
-  vec2 inner=min(coord-titleBox.xy,titleBox.zw-coord);
+  float inner=max(inside(coord,titleBox),max(inside(coord,middle),inside(coord,last)));
   // 마지막 글자의 가장자리까지 같은 밝기를 지키고, 상자 바깥 12px에서만 부드럽게 푼다.
-  float cover=smoothstep(-12.*css,0.,min(inner.x*ratio,inner.y))*hero*title;
+  float cover=smoothstep(-12.*css,0.,inner)*hero*title;
   color*=1.-.59*cover;
   alpha*=1.-.23*cover;
   alpha*=mix(1.,safe(coord,hint)*safe(coord,tabs),hero);
@@ -81,7 +85,7 @@ export function galaxy(renderer,mobile) {
   const sky=new WebGLRenderTarget(1,1,{type,depthBuffer:false,stencilBuffer:false})
   const mist=new WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false})
   const u={}
-  for(const name of ['titleBox','hint','tabs'])u[name]={value:new Vector4(-2,-2,-1,-1)}
+  for(const name of ['titleBox','middle','last','hint','tabs'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
     'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise'])u[name]={value:0}
   for(const name of ['cursor','origin','pixel','button','pointer','buttonSize'])u[name]={value:new Vector2()}

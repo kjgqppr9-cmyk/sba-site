@@ -52,8 +52,28 @@ function mount(canvas, options = {}) {
     },
     setTitleBox(box) {
       state.titleBox = box && [box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) ? {...box} : null
+      state.lines=null
       if (field && state.s < .6) {
         const rect=canvas.getBoundingClientRect()
+        const title=canvas.closest('.mx')?.querySelector('.s1 h1')
+        // 실제 세 줄을 구분해 짧은 둘째 줄 옆 별은 밝게 남긴다.
+        // 다른 화면에서 줄 구성이 바뀌면 화면 쪽이 준 상자 전체를 쓴다.
+        if(state.titleBox && title && rect.width && rect.height){
+          const range=document.createRange(), lines=[]
+          for(const span of title.querySelectorAll('.bk,.fr')){
+            range.selectNodeContents(span)
+            for(const row of range.getClientRects()){
+              if(row.width<1 || row.height<1)continue
+              lines.push([
+                Math.max(box.x0,(row.left-rect.left-3)/rect.width),
+                Math.max(box.y0,(row.top-rect.top-3)/rect.height),
+                Math.min(box.x1,(row.right-rect.left+3)/rect.width),
+                Math.min(box.y1,(row.bottom-rect.top+3)/rect.height)
+              ])
+            }
+          }
+          if(lines.length===3)state.lines=lines
+        }
         if (rect.width&&rect.height)for (const name of ['hint','tabs']) {
           const b=canvas.closest('.mx')?.querySelector('.s1 .'+name)?.getBoundingClientRect()
           if (b) field.u[name].value.set((b.left-rect.left)/rect.width,(b.top-rect.top)/rect.height,(b.right-rect.left)/rect.width,(b.bottom-rect.top)/rect.height)

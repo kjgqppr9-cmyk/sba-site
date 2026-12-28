@@ -63,9 +63,17 @@ export function pose(state,time,drag,field,dpr,dt) {
   }
   for(const key in values)u[key].value=values[key]
   const box=state.titleBox
-  if (box)u.titleBox.value.set(box.x0,box.y0,box.x1,box.y1)
+  if(state.lines) {
+    u.titleBox.value.fromArray(state.lines[0])
+    u.middle.value.fromArray(state.lines[1])
+    u.last.value.fromArray(state.lines[2])
+  } else if (box)u.titleBox.value.set(box.x0,box.y0,box.x1,box.y1)
   else if(mobile)u.titleBox.value.set(0,.05,.83,.3)
   else u.titleBox.value.set(0,.14,.51,.49)
+  if(!state.lines){
+    u.middle.value.set(-2,-2,-1,-1)
+    u.last.value.set(-2,-2,-1,-1)
+  }
   u.origin.value.set(x,1-y)
   u.cursor.value.set(drag.x*hero,drag.y*hero)
   u.pointer.value.set(drag.mx,drag.my)
