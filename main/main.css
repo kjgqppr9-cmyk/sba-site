@@ -30,7 +30,7 @@
 .mx.flat .nt{transition:opacity .25s}
 .mx.dusk .rvs,.mx.dusk .chs{opacity:0;pointer-events:none}
 .mx .gl{position:absolute;left:0;top:0;width:600px;height:600px;margin:-300px 0 0 -300px;background:radial-gradient(closest-side,rgba(48,112,86,.62) 0%,rgba(36,90,68,.36) 46%,rgba(24,62,47,0) 100%)}
-.mx .tun{height:calc(var(--sh)*.74)}
+.mx .tun{height:calc(var(--sh)*1.35)}
 
 /* ── 고정 무대 ── 주소창이 접히는 휴대폰에서도 아래가 비지 않게 lvh */
 /* 본문 끝에서 함께 멈추도록 본문 크기의 틀 안에 붙인다 */
@@ -477,7 +477,7 @@
   .mx.bar.mid::after{translate:none;visibility:visible;transition:translate .4s cubic-bezier(.22,.61,.36,1)}
   .mx.bar .go{left:16px;right:16px;bottom:11px;min-height:46px;justify-content:center;font-size:15px}
   .mx section a{scroll-margin-bottom:84px}
-  .mx .tun{height:calc(var(--sh)*.84)}
+  .mx .tun{height:calc(var(--sh)*1.26)}
   .mx .s7{height:calc(var(--sh)*1.08)}
   .mx .end{margin-top:0}
   .mx .s7 .t1 br.m{display:none}

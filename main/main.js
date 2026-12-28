@@ -143,7 +143,7 @@ window.__sbaMainRun = function(bm, base){
       /* 장면 4: 빈 자리(2.18) → 민트빛 유입(~2.44) → 금빛으로(~2.57) → 여섯 변 한 바퀴(~2.86) → 전체가 자람(~3.00) */
       var ar = asm.getBoundingClientRect(), len = ar.height - pin.offsetHeight, q = len > 40 ? clamp((b.top - ar.top)/len) : g3;
       /* 통과: 가운데로 모여(3.08) 은하 한가운데를 지나(3.92) 새벽으로 */
-      var tr = tun.getBoundingClientRect(), t0 = tr.top - b.top, pre = smooth((H - t0)/(H*.35)), k = clamp((H*.65 - t0)/(tr.height - H*.13));   /* 앞 카드가 아직 위에 있을 때 모이기 시작해, 다음 제목이 아래에서 올라올 때 새벽이 끝난다 */
+      var tr = tun.getBoundingClientRect(), t0 = tr.top - b.top, pre = smooth((H - t0)/(H*.5)), k = clamp((H*.5 - t0)/(tr.height - H*.28));   /* 앞 카드가 아직 위에 있을 때 모이기 시작해, 다음 제목이 아래에서 올라올 때 새벽이 끝난다 */
       var hub0 = r[4].y - t0 + H*.78 - tr.height, g4 = k < 1 ? 0 : smooth((hub0 - r[4].y)/(hub0 - y[4])), g5 = g4 < 1 ? 0 : go(5, H*.2);
       /* 마지막: 채널 줄이 지나간 뒤 흩어진 빛이 돌아온다 */
       var lr = last.getBoundingClientRect(), g6 = smooth((H*.52 - (lr.top-b.top))/(H*.52 + (lr.height-H)*.6));
