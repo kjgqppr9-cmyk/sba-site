@@ -133,7 +133,7 @@ window.__sbaMainRun = function(bm){
       if(m) op *= 1 - .7*step(y[3] - r[3].y, 0, H*.3)*(1-pre);                               /* 휴대폰: 과정 설명 뒤에서는 옅게 */
       if(!m && s < .02) op = 1;
 
-      var S = sky(s); style(night,'opacity',S.n.toFixed(3)); style(dawn,'opacity',S.d.toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+S.z.toFixed(3)+')');
+      var S = sky(s); style(night,'opacity',S.n.toFixed(3)); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+(S.z*Math.max(innerWidth,innerHeight)/512).toFixed(3)+')');
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
       last.style.setProperty('--e', root.classList.contains('flat') || reduced ? 1 : step(s,5.62,5.9).toFixed(3));
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
