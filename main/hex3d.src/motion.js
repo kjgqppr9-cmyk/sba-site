@@ -22,6 +22,13 @@ export function pose(state,time,drag,field,dpr,dt) {
     state.picked=time
   }
   const age=time-state.picked
+  const target=state.row??axis??(s>=1.86 && s<=2.18?state.line??0:0)
+  if (state.row!=null || state.line==null || s<1.58 || s>2.22) state.line=target
+  else if(state.line!==target) {
+    const diff=target-state.line
+    state.line+=Math.sign(diff)*Math.min(Math.abs(diff),dt*2.65*Math.max(1,Math.abs(diff)))
+  }
+  const form=between(s,1.66,1.86,2.08,2.18)
   const approach=smooth((age-.09)/.7)
   const grow=axis==null?0:.037*approach-.012*smooth((age-.84)/.43)
   state.boost=axis==null?(state.boost||0)*Math.exp(-dt*5):grow
@@ -35,7 +42,8 @@ export function pose(state,time,drag,field,dpr,dt) {
     gap:between(s,.38,1,1,1.78),missing:between(s,2,2.18,2.335,2.44),
     inflow:smooth((s-2.18)/.26),gold:smooth((s-2.44)/.13),lap:clamp((s-2.57)/.29),
     gain,restore:between(s,2.15,2.23,2.93,3.09),
-    selected:axis??-1,age,day:between(s,3.45,3.8,5.27,5.64),mobile:mobile?1:0,
+    selected:form>0?state.line:axis??-1,age,row:state.line,form,
+    day:between(s,3.45,3.8,5.27,5.64),mobile:mobile?1:0,
     attract:drag.attract*hero,call:state.call*finale,
     ratio:w/h,height:scale,title:state.title||state.titleBox?1:0,
     pointScale:dpr*(mobile?1.25:1)*Math.min(1.3,Math.max(.52,(radius/290)**.55)),

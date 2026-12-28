@@ -28,9 +28,10 @@ export async function stage(browser,size) {
       for (const f of callbacks) f(0)
       return !!window.primed
     }
-    window.snapshot = ({s,scale,time=2650,axis=null}) => {
+    window.snapshot = ({s,scale,time=2650,axis=null,row=null}) => {
       scene.setScene(s)
       scene.setAxis(axis)
+      scene.setRow(row)
       scene.setTheme(s >= 3.55 && s < 5.55 ? 'light' : 'dark')
       scene.setAnchor({x:.5,y:.5,scale})
       const callbacks = [...frames.values()]

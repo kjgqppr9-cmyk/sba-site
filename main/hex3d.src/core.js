@@ -1,6 +1,9 @@
 // 빛알은 같은 원근 카메라에 투영한다. 한 변의 거리 1, 여섯 변을 다 지나면 6이다.
 export const vertexShader = `
 attribute vec4 look, life;
+attribute float path;
+uniform sampler2D figures;
+uniform float row, form;
 uniform float clock, intro, breath, selected, age, hero, pointScale, cloudScale, energy;
 uniform float gap, spread, quiet, finale, road, inflow, gold, lap, gain, missing;
 uniform vec2 cursor, pointer, button;
@@ -11,6 +14,51 @@ vec2 star(float a) { return vec2(sin(a*unit),cos(a*unit)); }
 vec2 hex(float a) { float k=floor(a); return mix(star(k),star(k+1.),fract(a)); }
 float distance6(float a,float b) { return abs(mod(a-b+3.,6.)-3.); }
 float bell(float x) { return exp(-x*x); }
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec4 shape(float index) {
+  vec4 samplePoint=texture2D(figures,vec2(path,(index+.5)/6.));
+  vec3 p=samplePoint.xyz;
+  float part=floor(samplePoint.w*.25);
+  float edge=samplePoint.w-part*4.;
+  float spark=0., alpha=1.;
+  if(index<.5){
+    float beat=fract(clock*1.1);
+    p*=1.+.035*(bell((beat-.21)/.065)+.57*bell((beat-.41)/.085));
+    if(part>0.)spark=1.1+1.8*bell((p.x+.75-1.5*beat)/.093);
+  } else if(index<1.5){
+    vec2 c=part<1.5?vec2(-.235,-.108):vec2(.304,.162);
+    p.xy=c+turn(clock*(part<1.5?.36:-.54))*(p.xy-c);
+  } else if(index<2.5){
+    if(part>0.) {
+      p.z+=.074*sin(clock*2.2-p.x*6.)*(p.x-.093)/.37;
+      spark=.42;
+    }
+  } else if(index<3.5){
+    if(part>0.)spark=1.65*bell((p.x-.61*sin(clock*1.4+part*1.3))/.059);
+  } else if(index<4.5){
+    if(part>0.){
+      float cycle=fract(clock/1.6+(part-1.)/3.);
+      vec2 center=vec2(.047,0.);
+      p.xy=center+normalize(p.xy-center)*(.275+.36*cycle);
+      spark=1.3*(1.-cycle);
+      alpha=smoothstep(0.,.085,cycle)*(1.-smoothstep(.87,1.,cycle));
+    }
+    p.xy=turn(.349)*p.xy;
+    p.xz=turn(-.15)*p.xz;
+  } else {
+    if(part>0.){
+      float cycle=fract(clock/2.4+(3.-part)/3.);
+      p.y+=.063*(1.-smoothstep(0.,.24,cycle)+smoothstep(.76,1.,cycle));
+      spark=1.2*bell((cycle-.26)/.081);
+    }
+    p.yz=turn(.49)*p.yz;
+    p.y+=.032;
+  }
+  p.xz=turn(.19+.255*sin(clock*1.1))*p.xz;
+  p.yz=turn(-.072)*p.yz;
+  float power=alpha*mix(.32,1.,smoothstep(-.245,.17,p.z));
+  return vec4(p,power*(.56+edge*.82+spark));
+}
 void main() {
   float a=position.x, r=position.y, z=position.z;
   float px=look.x, lum=look.y, kind=look.z, seed=look.w;
@@ -56,7 +104,7 @@ void main() {
   float target=distance6(a,selected);
   float pick=selected<0.?0.:1.-smoothstep(.03,.39,target);
   float click=1.-exp(-age*10.);
-  float held=pick*click*smoothstep(.67,.94,r);
+  float held=mix(pick*click,1.-smoothstep(.16,.84,target),form)*smoothstep(.67,.94,r);
   float wave=selected<0.?0.:bell((target-age/.55)/.235)*smoothstep(.39,.92,r);
   float all=selected<0.?0.:smoothstep(.42,.92,age);
   float neighbour=selected<0.?0.:(1.-smoothstep(.99,1.24,target))*smoothstep(.04,.25,age-.37*target)*outer;
@@ -70,10 +118,11 @@ void main() {
   // 한 힘이 빠져나갈 때는 그 변의 알갱이가 빈자리로 새고, 다른 다섯 별은 남는다.
   lum*=1.-.962*hole*max(gap,missing);
   r*=1.-gap*hole*.14;
-  float currentStar=selected<0.?0.:1.-smoothstep(.035,.24,target);
+  float currentStar=selected<0.?0.:1.-smoothstep(.16,.84,target);
   float cluster=1.-smoothstep(.032,.19,abs(fract(a+.5)-.5));
   float line=smoothstep(.9,.995,r)*cluster;
-  if(!anchor)lum*=mix(1.,.13+.8*line,spread);
+  if(!anchor)lum*=mix(1.,.145+.82*line,spread);
+  if(kind==7.)lum*=1.-.81*form;
   lum*=1.-.45*spread*(1.-currentStar)*(selected<0.?0.:1.);
   r*=1.+.176*spread*outer;
   if(anchor)z+=.15*spread;
@@ -133,6 +182,29 @@ void main() {
     dest=mix(dest,birth,fall);
     lum*=mix(1.,.44+.56*q,sqrt(fall));
     if(anchor||bloom)lum*=1.-smoothstep(.01,.44,fall);
+  }
+  if(form>0. && path>0.){
+    float id=floor(row), crossfade=smoothstep(.21,.79,fract(row));
+    vec4 start=shape(id), end=shape(min(id+1.,5.));
+    vec4 figure=mix(start,end,crossfade);
+    float arc=sin(3.141593*crossfade);
+    figure.xy+=arc*(.07+.13*seed)*vec2(-(end.y-start.y),end.x-start.x);
+    figure.z+=arc*.19*(q-.5);
+    vec3 startPos=dest;
+    dest=mix(dest,figure.xyz,form);
+    dest.xy+=sin(3.141593*form)*.13*vec2(-startPos.y,startPos.x);
+    float depth=smoothstep(-.27,.19,figure.z);
+    px=mix(px,(2.35+1.54*seed)*(.83+.32*depth),form);
+    lum=mix(lum,figure.w*(.78+.58*q),form);
+    hue=mix(hue,.86,form);
+  }
+  if(form>0. && kind==3. && life.w==0. && seed>.83){
+    float k=floor(row)+smoothstep(.21,.79,fract(row));
+    float band=fract(v+clock*.16);
+    vec3 link=vec3(star(k)*(.62+.56*band)+star(k+1.5)*(.005*seed+.05*sin(band*3.141593)),.24*band);
+    dest=mix(dest,link,form);
+    lum=mix(lum,.74*bell((band-.7)/.56)*smoothstep(.0,.12,band)*(1.-smoothstep(.88,1.,band)),form);
+    px=mix(px,1.75,form);
   }
   float blink=.84+.16*sin(clock*(.6+1.9*q)+v*39.);
   if(anchor||bloom)blink=.93+.07*sin(clock*1.2+seed*8.);

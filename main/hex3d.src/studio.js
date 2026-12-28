@@ -3,6 +3,7 @@ import {
   HalfFloatType, UnsignedByteType, CustomBlending, OneFactor, NoBlending
 } from 'three'
 import { orbits } from './orbits.js'
+import { figures } from './figures.js'
 import { vertexShader, fragmentShader } from './core.js'
 
 const quad = `varying vec2 at;
@@ -73,8 +74,10 @@ export function galaxy(renderer,mobile) {
   const u={}
   for(const name of ['titleBox','hint','tabs'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
-    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call'])u[name]={value:0}
+    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form'])u[name]={value:0}
   for(const name of ['cursor','origin','pixel','button','pointer'])u[name]={value:new Vector2()}
+  const atlas=figures()
+  u.figures={value:atlas}
   const stars=new ShaderMaterial({vertexShader,fragmentShader,uniforms:u,transparent:true,
     depthWrite:false,depthTest:false,blending:CustomBlending,blendSrc:OneFactor,blendDst:OneFactor})
   const rig=new Points(orbits(mobile),stars)
@@ -120,6 +123,7 @@ export function galaxy(renderer,mobile) {
     renderer.render(final,camera)
   }
   function dispose(){
+    atlas.dispose()
     sky.dispose()
     mist.dispose()
     stars.dispose()

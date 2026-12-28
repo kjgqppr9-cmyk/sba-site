@@ -91,6 +91,15 @@ export function orbits(mobile,level=0) {
   geo.setAttribute('position',new Float32BufferAttribute(pos,3))
   geo.setAttribute('look',new Float32BufferAttribute(look,4))
   geo.setAttribute('life',new Float32BufferAttribute(life,4))
+  // 각 조각도 같은 궤도에 있던 점을 쓴다. 새 정점을 만들거나 바꿔 끼우지 않는다.
+  const paths=new Float32Array(pos.length/3), ids=[]
+  for(let i=0;i<paths.length;i++)if(look[i*4+2]===7)ids.push(i)
+  const amount=Math.min(ids.length,mobile?1100:2400)
+  for(let j=0;j<amount;j++){
+    const i=ids[Math.floor(j*ids.length/amount)]
+    paths[i]=(j+.5)/amount
+  }
+  geo.setAttribute('path',new Float32BufferAttribute(paths,1))
   geo.userData.stars=n+rim-edge+lanes-inside+curveCount*6+(mobile?62:166)
   return geo
 }
