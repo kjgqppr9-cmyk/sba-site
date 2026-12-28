@@ -6,7 +6,11 @@ const poses=[[-12,-14,0],[8,18,-12],[-8,10,0],[-14,-16,6],[-18,0,0],[0,0,0],[-4,
 
 // 장면 4에서 여섯 변을 도는 빛의 위치도 스크롤 값 하나로 정한다.
 export function pose(state,time,drag,field,dpr,dt) {
-  const {s,mobile,scale,h,w,x,y,axis}=state
+  const {mobile,scale,h,w,x,y,axis}=state
+  // 읽는 줄이 지정된 동안에는 장면 경계의 흩어짐이나 터널을 섞지 않는다.
+  // 줄을 벗어나 null을 받으면 원래 스크롤 위치로 바로 이어진다.
+  const readingCourse=state.course!=null && state.course>=0 && state.course<=3
+  const s=state.row!=null ? 2 : readingCourse ? 3 : state.s
   const {u,rig}=field
   const index=Math.min(5,Math.floor(s)), t=smooth(s-index)
   const rot=k=>rad*(poses[index][k]*(1-t)+poses[index+1][k]*t)

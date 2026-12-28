@@ -284,7 +284,8 @@ void main() {
     if(anchor||bloom)lum*=1.-smoothstep(.01,.44,fall);
   }
   if(form>0. && path>0.){
-    float id=floor(row), crossfade=smoothstep(.21,.79,fract(row));
+    // 줄 사이 전환과 멎은 뒤의 완성 속도는 화면이 결정한다. 여기서 다시 가속하지 않는다.
+    float id=floor(row), crossfade=fract(row);
     vec4 start=shape(id), end=shape(min(id+1.,5.));
     vec4 figure=mix(start,end,crossfade);
     float arc=sin(3.141593*crossfade);
@@ -299,7 +300,7 @@ void main() {
     hue=mix(hue,.86,form);
   }
   if(form>0. && kind==3. && life.w==0. && seed>.83){
-    float k=floor(row)+smoothstep(.21,.79,fract(row));
+    float k=row;
     float band=fract(v+clock*.16);
     vec3 link=vec3(star(k)*(.62+.56*band)+star(k+1.5)*(.005*seed+.05*sin(band*3.141593)),.24*band);
     dest=mix(dest,link,form);
@@ -307,10 +308,11 @@ void main() {
     px=mix(px,1.75,form);
   }
   if(course> -1. && course<4.){
-    float show=smoothstep(-1.,-.14,course)*(1.-smoothstep(3.14,4.,course));
+    // 첫 단계로 모이고 마지막 단계에서 풀릴 때도 화면이 준 진행률을 쓴다.
+    float show=min(1.,min(course+1.,4.-course));
     float page=clamp(course,0.,3.);
     float id=floor(page);
-    float turnPage=smoothstep(.17,.83,fract(page));
+    float turnPage=fract(page);
     float lit=show*(1.-smoothstep(.0,.86,distance6(a,id+turnPage)))*outer;
     lum*=1.+1.1*lit;
     if(anchor)px*=1.+lit*.41;
