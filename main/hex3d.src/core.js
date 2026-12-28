@@ -57,7 +57,7 @@ vec4 shape(float index) {
       p.y+=.028*(1.-smoothstep(0.,.24,cycle)+smoothstep(.76,1.,cycle));
       spark=1.2*bell((cycle-.26)/.081);
     }
-    alpha*=mix(.24,1.,smoothstep(-.055,.028,p.z));
+    alpha*=mix(part>0.&&edge>1.5&&edge<1.6?.74:.24,1.,smoothstep(-.055,.028,p.z));
     p.yz=turn(.49)*p.yz;
     p.y+=.032;
   }

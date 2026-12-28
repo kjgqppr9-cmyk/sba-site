@@ -83,24 +83,33 @@ function mountain(t,u,v,w){
   const peak=side?[-.336,.064,-.147]:top
   const base=side?[[-.673,-.38,-.082],[-.377,-.429,.125],[-.037,-.381,-.093],[-.314,-.347,-.329]]:
     [[-.43,-.402,-.023],[.015,-.453,.362],[.646,-.382,-.03],[.125,-.372,-.36]]
-  // 앞면과 사면의 채광을 달리하고 빛이 모이는 능선과 산정에는 눈을 얹는다.
+  // 빛이 모이는 능선과 면을 같은 비율로 꺾어서 눈이 덮인 봉우리를 만든다.
+  const ridge=x=>{
+    const t=clamp((peak[1]-x[1])/(peak[1]+.39))
+    const edge=sin(t*Math.PI)
+    x[0]+=edge*(.023*sin(t*25)+.012*sin(t*42)+.009*sin(t*81))
+    x[1]+=edge*.011*sin(17*x[0]+7*t)
+    return x
+  }
   const k=u<.37?0:u<.75?1:u<.87?2:3, l=(k+1)%4
   const split=[0,.37,.75,.87,1], f=(u-split[k])/(split[k+1]-split[k])
-  if(v<.094)return [...between(peak,base[k],w),k===1?1.9:1.24]
+  if(v<.094)return [...ridge(between(peak,base[k],w)),k===1?1.9:1.24]
   if(v<.165)return [...between(base[k],base[l],w),.93]
   const h=sqrt((v-.165)/.835)
   const pt=between(peak,between(base[k],base[l],w),h)
   const snow=h<(side?.225:.34)+.09*sin(12*w+2.8*k)+.05*cos(24*w)
   const facet=(k===0?.93:k===1?.41:.19)*(.78+.36*f)
   pt[2]+=.027*h*(1-h)*sin(53*w)
-  return [...pt,snow?1.96:facet*(1.09-.42*h)]
+  return [...ridge(pt),snow?1.96:facet*(1.09-.42*h)]
 }
 
 function people(t,u,v,w){
   if(t<.096){
-    const a=tau*u, ring=Math.floor(v*3)
-    return [(.643+.027*ring)*cos(a),-.182+(.213+.026*ring)*sin(a),
-      .37*sin(a),4*(ring+1)+1.08]
+    const ring=Math.floor(v*3)
+    const lift=sin(Math.PI*u)
+    if(ring===2)return [lerp(-.467,.467,u),-.253-.167*lift,.07+.23*lift,12.83]
+    const side=ring===0?-1:1
+    return [side*(.409-.395*u),-.083+.113*lift+.048*u,.071+.16*u,4*(ring+1)+1.07]
   }
   const group=t<.356?-1:t<.746?0:1, f=group===0?1:.787
   const x=.425*group, y=group===0?.043:-.052, z=group===0?.145:-.075
@@ -148,13 +157,13 @@ function coins(t,u,v,w) {
   const height=3+2*j, stacked=min(height-1,Math.floor(v*(height+.64)))
   const top=stacked===height-1
   const a=tau*u, x=.386*(j-1), y=-.373+.115*stacked, part=top?(j+1)*4:0
-  const f=top?.37:.015
+  const f=top?.491:.015
   const face=w<f
   const rim=!face && w<f+.293
   const radius=face?.165*sqrt(w/f):.166
   const h=face||rim?.046:-.029+.061*(w-f-.293)/(.707-f)
   const groove=.165+.225*abs(cos(a*21.))+.139*sin(a)
-  return [x+cos(a)*radius,y+h,radius*sin(a),part+(rim?1.83:face?1.09:groove)]
+  return [x+cos(a)*radius,y+h,radius*sin(a),part+(rim?1.83:face?1.54:groove)]
 }
 
 // 색인 순서가 이웃한 점끼리 이어지도록 x·y 비트를 교차해 정렬한다.
