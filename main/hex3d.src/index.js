@@ -175,8 +175,9 @@ function mount(canvas, options = {}) {
     state.intro = state.s>.12 ? 3 : Math.min(3,state.intro+Math.max(0,elapsed)/1000)
     const drag = controller.update(dt)
     pose(state,seconds,drag,field,canvas.height/h,dt)
-    camera.position.z = 5
-    camera.zoom = Math.tan(camera.fov * Math.PI / 360) * 5 * scale
+    camera.position.z = state.cameraZ
+    camera.fov = state.fov
+    camera.zoom = Math.tan(32 * Math.PI / 360) * 5 * scale
     // 무대 위의 자리만 투영 중심으로 옮긴다. 좌우로 움직여도 원근은 같다.
     camera.setViewOffset(w,h,w*(.5-x),h*(.5-y),w,h)
     try {
@@ -191,7 +192,7 @@ function mount(canvas, options = {}) {
       sum += elapsed
       if (frames === 52) {
         const average = sum / 40
-        if (average > 28 && level < (state.mobile?2:3)) {
+        if (average > (state.mobile?32:18.3) && level < (state.mobile?2:3)) {
           ratioLimit = Math.max(.84,Math.min(ratioLimit,window.devicePixelRatio || 1) * .77)
           field.density(state.mobile,++level)
           resize()

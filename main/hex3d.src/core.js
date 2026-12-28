@@ -3,7 +3,7 @@ export const vertexShader = `
 attribute vec4 look, life;
 attribute float path;
 uniform sampler2D figures;
-uniform float row, form;
+uniform float row, form, passage, settle, travel;
 uniform float clock, intro, breath, selected, age, hero, pointScale, cloudScale, energy;
 uniform float gap, spread, quiet, finale, road, inflow, gold, lap, gain, missing;
 uniform vec2 cursor, pointer, button;
@@ -211,7 +211,36 @@ void main() {
   float depth=dest.z;
   dest.xy+=cursor*(.085*depth);
   vec4 eye=modelViewMatrix*vec4(dest,1.);
-  float perspective=5./max(.1,-eye.z);
+  // 여덟 겹의 궤도를 앞뒤로 펼친다. 시야 밖으로 지나간 빛은 수평선 너머에 다시 모인다.
+  if(passage>0.){
+    float deck=kind==7.?1.8-.8*life.w:1.8;
+    vec2 tunnel=dest.xy;
+    float glow=1.;
+    if(kind==7.){
+      tunnel=hex(a)*(.952+.038*p+.011*(v-.5));
+      glow=1.75;
+      px*=1.+.44*passage;
+    } else if(kind==3.||kind==9.||dust||kind==1.||kind==10.||kind==11.){
+      float flight=fract(.093*clock+v-life.w*.043);
+      deck=-4.1+5.86*flight;
+      float edge=floor(a+.5)+.076*(q-.5);
+      tunnel=hex(mix(a,edge,kind==3.?.82:.0))*(.78+.39*q);
+      glow=smoothstep(0.,.10,flight)*(1.-smoothstep(.91,1.,flight))*(kind==3.?1.68:.82);
+    } else if(bloom){
+      deck=kind==5.?-4.65:1.8;
+      glow=kind==5.?.71:.18;
+    }
+    float fromEye=5.-travel-deck;
+    eye.xy=mix(eye.xy,tunnel,passage);
+    eye.z=mix(eye.z,deck-5.+travel*(1.-settle),passage);
+    if(fromEye<=0.){
+      eye.z-=7.2*(1.-settle);
+      glow*=smoothstep(.0,.49,-fromEye);
+    }
+    lum*=mix(1.,glow,passage)*smoothstep(.13,.87,-eye.z);
+    if(eye.z>-.055)eye.z=-.055;
+  }
+  float perspective=min(3.05,5./max(.1,-eye.z));
   gl_Position=projectionMatrix*eye;
   // 스크린 좌표에서 끌어당겨 깊이가 다른 별도 손가락과 같은 곳으로 모인다.
   vec2 uv=.5*gl_Position.xy/gl_Position.w+.5;

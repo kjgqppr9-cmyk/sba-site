@@ -40,7 +40,8 @@ export function orbits(mobile,level=0) {
     const width=(.0055+.009*(.5+.5*Math.sin(4.5*band)))*(.59+w)
     const size=(1.37+rand()**2*2.85)*(.76+.29*r)
     const light=(.34+rand()**1.7*.82)*(.98+.26*Math.sin(2.13*band))*(1.26-.35*r)
-    add(a,r+normal()*width,normal()*(.009+.022*w),size,light,7)
+    const deck=mobile?(band===0?6+j%2:6-band):Math.min(7,8-band)
+    add(a,r+normal()*width,normal()*(.009+.022*w),size,light,7,rand(),rand(),rand(),deck)
   }
   // 각 꼭짓점을 스쳐 들어오는 빛줄기는 연속된 여러 시점의 위치에 점을 찍어 꼬리를 남긴다.
   // 궤도 자체의 호흡·회전은 건드리지 않고 빛알만 흘려보낸다.

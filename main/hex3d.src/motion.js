@@ -11,11 +11,18 @@ export function pose(state,time,drag,field,dpr,dt) {
   const index=Math.min(5,Math.floor(s)), t=smooth(s-index)
   const rot=k=>rad*(poses[index][k]*(1-t)+poses[index+1][k]*t)
   const hero=1-smooth(s/.62), spread=between(s,1.36,2,2,2.18)
-  const road=between(s,3.32,4,4,4.65), quiet=between(s,4.16,4.96,5.03,5.82)
+  const road=between(s,3.72,4,4,4.65), quiet=between(s,4.16,4.96,5.03,5.82)
   const finale=smooth((s-5.07)/.93)
-  const breath=1+.025*Math.sin(time*.6)*(1-road)
+  // 카메라는 중심이 정렬되면 곧게 전진한다. 되감아도 같은 깊이를 지나간다.
+  const passage=between(s,3.08,3.305,3.70,3.925)
+  const align=1-between(s,3.01,3.22,3.74,3.97)
+  const settle=smooth((s-3.70)/.225)
+  const travel=7.2*smooth((s-3.17)/.53)
+  state.cameraZ=5-travel*(1-settle)
+  state.fov=32+16*between(s,3.16,3.47,3.7,3.915)
+  const breath=1+.025*Math.sin(time*.6)*(1-road)*(1-passage)
   const spin=hero*.11*Math.sin(.034*time/.11)
-  rig.rotation.set(rot(0)+hero*(drag.pitch+drag.y*.105),rot(1)+hero*(drag.yaw+drag.x*.16),rot(2)+spin,'YXZ')
+  rig.rotation.set(align*rot(0)+hero*(drag.pitch+drag.y*.105),align*rot(1)+hero*(drag.yaw+drag.x*.16),align*rot(2)+spin,'YXZ')
   rig.position.y=road*.01285
   if(axis!==state.shown){
     state.shown=axis
@@ -38,12 +45,12 @@ export function pose(state,time,drag,field,dpr,dt) {
   rig.scale.setScalar(zoom)
   const radius=scale*h*.5
   const values={
-    clock:time,intro:state.intro,breath,hero,spread,road,quiet,finale,
+    clock:time,intro:state.intro,breath,hero,spread,road,quiet,finale,passage,settle,travel,
     gap:between(s,.38,1,1,1.78),missing:between(s,2,2.18,2.335,2.44),
     inflow:smooth((s-2.18)/.26),gold:smooth((s-2.44)/.13),lap:clamp((s-2.57)/.29),
     gain,restore:between(s,2.15,2.23,2.93,3.09),
     selected:form>0?state.line:axis??-1,age,row:state.line,form,
-    day:between(s,3.45,3.8,5.27,5.64),mobile:mobile?1:0,
+    day:between(s,3.545,3.8,5.185,5.495),mobile:mobile?1:0,
     attract:drag.attract*hero,call:state.call*finale,
     ratio:w/h,height:scale,title:state.title||state.titleBox?1:0,
     pointScale:dpr*(mobile?1.25:1)*Math.min(1.3,Math.max(.52,(radius/290)**.55)),

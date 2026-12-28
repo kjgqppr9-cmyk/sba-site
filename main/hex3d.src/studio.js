@@ -74,7 +74,7 @@ export function galaxy(renderer,mobile) {
   const u={}
   for(const name of ['titleBox','hint','tabs'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
-    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form'])u[name]={value:0}
+    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel'])u[name]={value:0}
   for(const name of ['cursor','origin','pixel','button','pointer'])u[name]={value:new Vector2()}
   const atlas=figures()
   u.figures={value:atlas}
