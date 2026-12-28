@@ -3,10 +3,11 @@ export const vertexShader = `
 attribute vec4 look, life;
 attribute float path;
 uniform sampler2D figures;
-uniform float row, form, passage, settle, travel;
+uniform float row, form, passage, settle, travel, sunrise;
 uniform float clock, intro, breath, selected, age, hero, pointScale, cloudScale, energy;
 uniform float gap, spread, quiet, finale, road, inflow, gold, lap, gain, missing;
-uniform vec2 cursor, pointer, button;
+uniform vec2 cursor, pointer, button, buttonSize;
+uniform float css, mobile;
 uniform float attract, call, ratio, height, restore;
 varying vec4 light;
 const float unit = 1.047197551;
@@ -104,7 +105,7 @@ void main() {
   float target=distance6(a,selected);
   float pick=selected<0.?0.:1.-smoothstep(.03,.39,target);
   float click=1.-exp(-age*10.);
-  float held=mix(pick*click,1.-smoothstep(.16,.84,target),form)*smoothstep(.67,.94,r);
+  float held=mix(pick*click*hero,1.-smoothstep(.16,.84,target),form)*smoothstep(.67,.94,r);
   float wave=selected<0.?0.:bell((target-age/.55)/.235)*smoothstep(.39,.92,r);
   float all=selected<0.?0.:smoothstep(.42,.92,age);
   float neighbour=selected<0.?0.:(1.-smoothstep(.99,1.24,target))*smoothstep(.04,.25,age-.37*target)*outer;
@@ -123,9 +124,19 @@ void main() {
   float line=smoothstep(.9,.995,r)*cluster;
   if(!anchor)lum*=mix(1.,.145+.82*line,spread);
   if(kind==7.)lum*=1.-.81*form;
-  lum*=1.-.45*spread*(1.-currentStar)*(selected<0.?0.:1.);
+  lum*=1.-.45*spread*(1.-currentStar)*form;
   r*=1.+.176*spread*outer;
   if(anchor)z+=.15*spread;
+  // 마지막에는 안쪽의 몇 가닥이 밖으로 이어져 PC 열네 겹, 휴대폰 열 겹이 된다.
+  if(finale>0. && kind==7.){
+    float radius=.182+.82*r;
+    float slot=floor(seed*(mobile>.5?10.:14.));
+    if(slot<3.) radius=1.12+.16*slot+.014*(p+q-1.);
+    else if(mobile<.5 && slot<5.)radius=.581+.096*(slot-3.)+.009*(p+q-1.);
+    r=mix(r,radius,finale);
+    lum*=1.-.76*finale*smoothstep(1.,1.52,r);
+  }
+  if(anchor)px*=1.+.25*finale;
   vec2 xy=hex(a)*r;
   if(kind==1.||dust||kind==9.||kind==12.)xy=star(a)*r;
   if(kind==3.||kind==9.){
@@ -228,7 +239,8 @@ void main() {
       glow=smoothstep(0.,.10,flight)*(1.-smoothstep(.91,1.,flight))*(kind==3.?1.68:.82);
     } else if(bloom){
       deck=kind==5.?-4.65:1.8;
-      glow=kind==5.?.71:.18;
+      glow=kind==5.?.71+sunrise*2.45:.18;
+      if(kind==5.)px*=1.+1.37*sunrise;
     }
     float fromEye=5.-travel-deck;
     eye.xy=mix(eye.xy,tunnel,passage);
@@ -245,14 +257,25 @@ void main() {
   // 스크린 좌표에서 끌어당겨 깊이가 다른 별도 손가락과 같은 곳으로 모인다.
   vec2 uv=.5*gl_Position.xy/gl_Position.w+.5;
   vec2 delta=(pointer-uv)*vec2(ratio,1.);
-  float force=attract*(1.-smoothstep(.02,.175,length(delta)));
+  float force=attract*(1.-smoothstep(.02,mobile>.5?.22:.18,length(delta)));
   if(!anchor)uv=mix(uv,pointer,force*(.13+.36*q));
   lum*=1.+.34*force;
-  if(call>0. && !anchor) {
-    float gather=call*(.26+.68*seed);
-    uv=mix(uv,button,gather);
-    uv+=.018*star(q*6.+clock*.62)*gather;
-    lum*=1.+.38*call;
+  // 버튼 중심은 비워 두고 바깥 가장자리만 따라간다. 줄과 둥근 양 끝의 밀도는 같다.
+  if(call>0. && (kind==0.||kind==7.) && v<(mobile>.5?.043:.044)){
+    float dist=length((uv-button)*vec2(1.,1./ratio));
+    // 휴대폰에서는 별자리와 버튼 사이에 제목이 있다. 글을 지나가는 동안은 아주 약하게 한다.
+    float gather=call*(mobile>.5?1.:1.-smoothstep(.375,.435,dist));
+    float reach=max(0.,buttonSize.x-buttonSize.y);
+    float radius=buttonSize.y+css*(2.+16.*p*p);
+    float halfLen=2.*reach+3.141593*radius;
+    float pathLen=fract(q+.014*clock)*2.*halfLen;
+    float offset=mod(pathLen,halfLen)-2.*reach;
+    vec2 border=offset<0.?vec2(offset+reach,radius):
+      vec2(reach+radius*sin(offset/radius),radius*cos(offset/radius));
+    border*=pathLen<halfLen?1.:-1.;
+    uv=mix(uv,button+border/vec2(ratio,1.),gather);
+    px=mix(px,2.6+2.55*seed,gather);
+    lum*=(1.+.64*gather)*(1.-mobile*.86*sin(3.141593*gather));
   }
   gl_Position.xy=(uv*2.-1.)*gl_Position.w;
   gl_PointSize=max(1.3,px*perspective*(anchor||bloom||kind==8.?cloudScale:pointScale));
@@ -261,6 +284,7 @@ void main() {
 `
 
 export const fragmentShader = `
+uniform float sunrise;
 varying vec4 light;
 void main() {
   vec2 q=gl_PointCoord*2.-1.;
@@ -281,6 +305,10 @@ void main() {
     float hexD=max(abs(q.x),.5*abs(q.x)+.8660254*abs(q.y));
     float radial=hexD*hexD;
     e=1.21*exp(-radial*133.)+.48*exp(-radial*25.)+.19*exp(-radial*4.35);
+    if(sunrise>0.){
+      float axis=min(abs(q.y),abs(.8660254*abs(q.x)-.5*abs(q.y)));
+      e+=sunrise*(exp(-axis*123.)*exp(-5.85*d)+2.6*exp(-510.*rr));
+    }
   } else if (k==11.) {
     e=.84*exp(-rr*3.63);
   } else if(k==6.) {

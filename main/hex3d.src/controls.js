@@ -40,7 +40,10 @@ export function controls(canvas, camera, rig, state, wake, onPick) {
     if (e.button !== 0 || !e.isPrimary || active) return
     aim(e)
     const key = hit(e)
-    if (key == null) return
+    if (key == null) {
+      if (e.pointerType === 'touch') { hold=.45; influence=0; tx=ty=0 }
+      return
+    }
     const x = e.clientX, y = e.clientY
     active = { id:e.pointerId, key, x, y, startX:x, startY:y, time:e.timeStamp, moved:false }
     vx = vy = 0
@@ -79,7 +82,7 @@ export function controls(canvas, camera, rig, state, wake, onPick) {
     const record = active
     active = null
     if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId)
-    if(e.pointerType==='touch') { hold=.38; influence=0; tx=ty=0 }
+    if(e.pointerType==='touch') { hold=.45; influence=0; tx=ty=0 }
     rest = 3
     if (e.type !== 'pointerup' || e.timeStamp - record.time > 80) vx = vy = 0
     if (e.type === 'pointerup' && record.key >= 0 && !record.moved && Math.hypot(e.clientX-record.startX, e.clientY-record.startY) < 8 && state.s < .45) {
@@ -114,13 +117,29 @@ export function controls(canvas, camera, rig, state, wake, onPick) {
     if (active) up({ type:'pointercancel', pointerId:active.id })
     tx = ty = influence = hold = 0
   }
-  const events = { pointerdown:down, pointermove:move, pointerup:up, pointercancel:up, lostpointercapture:up, pointerleave:() => { if (!active) reset() } }
+  // 뒤 장면은 글과 링크가 캔버스 위에 있다. 원래 동작을 가로채지 않고 포인터 위치만 읽는다.
+  const scope=canvas.closest('.mx')
+  function follow(e){
+    if(!e.isPrimary || e.target===canvas || active || state.pause)return
+    if(e.target.closest?.('a, button, input, select, textarea')){ influence=0; return }
+    if(e.pointerType==='touch' && e.type!=='pointerdown')return
+    aim(e)
+    if(e.pointerType==='touch'){hold=.45; influence=tx=ty=0}
+  }
+  function leave(){ if(!active)influence=tx=ty=0 }
+  scope?.addEventListener('pointermove',follow,{passive:true})
+  scope?.addEventListener('pointerdown',follow,{passive:true})
+  scope?.addEventListener('pointerleave',leave,{passive:true})
+  const events = { pointerdown:down, pointermove:move, pointerup:up, pointercancel:up, lostpointercapture:up, pointerleave:e => { if (!active && e.pointerType!=='touch') reset() } }
   for (const [type,handler] of Object.entries(events)) canvas.addEventListener(type, handler, { passive:true })
   return {
     update, reset,
     destroy() {
       reset()
       for (const [type,handler] of Object.entries(events)) canvas.removeEventListener(type, handler)
+      scope?.removeEventListener('pointermove',follow)
+      scope?.removeEventListener('pointerdown',follow)
+      scope?.removeEventListener('pointerleave',leave)
       Object.assign(canvas.style,save)
     }
   }

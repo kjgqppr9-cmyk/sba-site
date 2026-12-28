@@ -29,8 +29,9 @@ export function pose(state,time,drag,field,dpr,dt) {
     state.picked=time
   }
   const age=time-state.picked
-  const target=state.row??axis??(s>=1.86 && s<=2.18?state.line??0:0)
-  if (state.row!=null || state.line==null || s<1.58 || s>2.22) state.line=target
+  const fallback=s>2 || (s===2 && state.line>2.5)?5:0
+  const target=state.row??axis??fallback
+  if (state.row!=null || axis==null || state.line==null || s<1.58 || s>2.22) state.line=target
   else if(state.line!==target) {
     const diff=target-state.line
     state.line+=Math.sign(diff)*Math.min(Math.abs(diff),dt*2.65*Math.max(1,Math.abs(diff)))
@@ -39,19 +40,22 @@ export function pose(state,time,drag,field,dpr,dt) {
   const approach=smooth((age-.09)/.7)
   const grow=axis==null?0:.037*approach-.012*smooth((age-.84)/.43)
   state.boost=axis==null?(state.boost||0)*Math.exp(-dt*5):grow
-  state.call=(state.call||0)+((state.cta?1:0)-(state.call||0))*(1-Math.exp(-dt*5.3))
+  state.call=clamp((state.call||0)+(state.cta?dt:-dt)/.55)
   const gain=between(s,2.86,3,3.11,3.72)
   const zoom=1+hero*state.boost+.115*gain+.12*finale
   rig.scale.setScalar(zoom)
   const radius=scale*h*.5
+  const autoDay=between(s,3.423,3.615,5.185,5.495)
+  const transitioning=(s>3.22 && s<3.90) || (s>5.05 && s<5.65)
   const values={
     clock:time,intro:state.intro,breath,hero,spread,road,quiet,finale,passage,settle,travel,
     gap:between(s,.38,1,1,1.78),missing:between(s,2,2.18,2.335,2.44),
     inflow:smooth((s-2.18)/.26),gold:smooth((s-2.44)/.13),lap:clamp((s-2.57)/.29),
     gain,restore:between(s,2.15,2.23,2.93,3.09),
     selected:form>0?state.line:axis??-1,age,row:state.line,form,
-    day:between(s,3.545,3.8,5.185,5.495),mobile:mobile?1:0,
-    attract:drag.attract*hero,call:state.call*finale,
+    sunrise:between(s,3.22,3.475,3.505,3.69),day:transitioning?autoDay:state.light??autoDay,mobile:mobile?1:0,
+    attract:drag.attract*(1-passage)*(1-.7*form)*(1-.61*quiet)*(1-state.call),
+    call:smooth(state.call)*smooth((s-5.57)/.31),css:1/h,
     ratio:w/h,height:scale,title:state.title||state.titleBox?1:0,
     pointScale:dpr*(mobile?1.25:1)*Math.min(1.3,Math.max(.52,(radius/290)**.55)),
     cloudScale:dpr*Math.max(.25,radius/290),
@@ -65,6 +69,9 @@ export function pose(state,time,drag,field,dpr,dt) {
   u.origin.value.set(x,1-y)
   u.cursor.value.set(drag.x*hero,drag.y*hero)
   u.pointer.value.set(drag.mx,drag.my)
-  if(state.cta)u.button.value.set(state.cta.x,1-state.cta.y)
-  state.breath=breath*zoom
+  if(state.cta) {
+    u.button.value.set(state.cta.x,1-state.cta.y)
+    u.buttonSize.value.set(.5*state.cta.w/h,.5*state.cta.h/h)
+  }
+  state.breath=breath
 }

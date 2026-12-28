@@ -11,7 +11,7 @@ function mount(canvas, options = {}) {
   instances.get(canvas)?.destroy()
   const { mobile = false, reduced = false, onReady, onPick, onFail } = options
   const state = {
-    s:0, mobile, axis:null, light:0, x:.5, y:.5, scale:mobile ? .42 : .76,
+    s:0, mobile, axis:null, light:null, x:.5, y:.5, scale:mobile ? .42 : .76,
     w:0, h:0, pause:false, drawn:false, intro:0, title:!!canvas.closest('.mx')
   }
   const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -43,6 +43,11 @@ function mount(canvas, options = {}) {
     },
     setCTA(pos) {
       state.cta = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? {...pos} : null
+      if (state.cta) {
+        const box = canvas.closest('.mx')?.querySelector('.s7 .btn')?.getBoundingClientRect()
+        state.cta.w = box?.width || (state.mobile ? 206 : 230)
+        state.cta.h = box?.height || (state.mobile ? 54 : 58)
+      }
       wake()
     },
     setTitleBox(box) {

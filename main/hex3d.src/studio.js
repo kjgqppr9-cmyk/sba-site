@@ -24,8 +24,8 @@ void main(){
 const resolve = `
 varying vec2 at;
 uniform sampler2D sky, mist;
-uniform vec2 pixel, origin;
-uniform float ratio;
+uniform vec2 pixel, origin, button, buttonSize;
+uniform float ratio, call, css;
 uniform vec4 titleBox,hint,tabs;
 float safe(vec2 p,vec4 box){
   vec2 d=max(box.xy-p,p-box.zw);
@@ -61,7 +61,15 @@ void main(){
   color*=1.-.59*cover;
   alpha*=1.-.23*cover;
   alpha*=mix(1.,safe(coord,hint)*safe(coord,tabs),hero);
-  alpha*=1.-.68*finale*(1.-smoothstep(.49,.68,length(p)));
+  alpha*=1.-.74*finale*(1.-smoothstep(.50,.69,length(p)));
+  if(call>0.){
+    vec2 d=(at-button)*vec2(ratio,1.);
+    d.x=max(0.,abs(d.x)-max(0.,buttonSize.x-buttonSize.y));
+    float edge=(length(d)-buttonSize.y)/css;
+    float halo=call*smoothstep(.0,3.,edge)*(1.-smoothstep(14.,25.,edge));
+    alpha+=.32*(1.-alpha)*halo*(1.-exp(-energy));
+    alpha*=mix(1.,smoothstep(-2.,.0,edge),call);
+  }
   gl_FragColor=vec4(color*alpha,alpha);
 }
 `
@@ -74,8 +82,8 @@ export function galaxy(renderer,mobile) {
   const u={}
   for(const name of ['titleBox','hint','tabs'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
-    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel'])u[name]={value:0}
-  for(const name of ['cursor','origin','pixel','button','pointer'])u[name]={value:new Vector2()}
+    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise'])u[name]={value:0}
+  for(const name of ['cursor','origin','pixel','button','pointer','buttonSize'])u[name]={value:new Vector2()}
   const atlas=figures()
   u.figures={value:atlas}
   const stars=new ShaderMaterial({vertexShader,fragmentShader,uniforms:u,transparent:true,
