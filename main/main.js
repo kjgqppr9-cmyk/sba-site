@@ -125,7 +125,7 @@ window.__sbaMainRun = function(bm){
       var tr = tun.getBoundingClientRect(), t0 = tr.top - b.top, pre = smooth((H - t0)/(H*.5)), k = clamp((H*.5 - t0)/(tr.height - H*.28));   /* 앞 카드가 아직 위에 있을 때 모이기 시작해, 다음 제목이 아래에서 올라올 때 새벽이 끝난다 */
       var hub0 = r[4].y - t0 + H*.78 - tr.height, g4 = k < 1 ? 0 : smooth((hub0 - r[4].y)/(hub0 - y[4])), g5 = g4 < 1 ? 0 : go(5, H*.2);
       /* 마지막: 채널 줄이 지나간 뒤 흩어진 빛이 돌아온다 */
-      var lr = last.getBoundingClientRect(), g6 = smooth((H*.62 - (lr.top-b.top))/(H*.62 + (lr.height-H)*.8));
+      var lr = last.getBoundingClientRect(), g6 = smooth((H*.52 - (lr.top-b.top))/(H*.52 + (lr.height-H)*.6));
       var s = g1 + g2 + .18*g3 + along(q) + .08*pre + .84*k + .08*g4 + g5 + g6;
 
       /* AI 직원 과정: 네 단계를 읽는 줄에 맞춰 은하의 별이 차례로 켜진다(-1 시작 전, 4 끝난 뒤) */
@@ -137,8 +137,9 @@ window.__sbaMainRun = function(bm){
       to(W*.5, H*.5, Math.min(H*.66, W*.8), pre);
       to(r[4].x, Math.max(-H*.26, Math.min(r[4].y, y[4])), r[4].h, step(s,3.7,3.91));   /* 터널을 나오며 다시 모이는 자리. 제목이 올라오기 전에 끝난다 */
       var ct = m && cu !== null ? smooth(cu < 0 ? 1+cu : cu > 3 ? 4-cu : 1) : 0; to(W*.85, H*.6, Math.min(W*.285, H*.2), ct);   /* 휴대폰: 네 단계를 읽는 동안 은하는 줄 오른쪽 빈 곳에서 단계 그림이 된다 */
-      to(r[5].x, y[5], r[5].h, g5); to(r[6].x, y[6], r[6].h, g6);
-      var op = mix(1, SHOW[5], clamp(g5*2.4)); op = mix(op, 1, clamp(g6*4));
+      to(r[5].x, y[5], r[5].h, g5);
+      to(W*.5, H*(m?.45:.5), m ? Math.min(H*.42, W*.76) : H*.7, step(s,5.02,5.3)); to(r[6].x, y[6], r[6].h, step(s,5.36,5.86));   /* 흩어진 빛은 먼저 화면 가운데로 와 여섯 변을 세우고, 그다음 마지막 자리로 커진다 */
+      var op = mix(1, SHOW[5], clamp(g5*7)); op = mix(op, 1, clamp(g6*6));
       op *= 1 - .5*Math.sin(Math.PI*g1) - .7*Math.sin(Math.PI*g2) - .5*Math.sin(Math.PI*g3);                       /* 글 뒤를 지나는 동안은 옅게 */
       if(m) op *= 1 - .6*step(g1,0,.16)*(1-g2);
       var hq = card.getBoundingClientRect(); op *= 1 - .8*step(1 - Math.abs(hq.top + hq.height/2 - b.top - H/2)/(H*.55), 0, .5);   /* 「스브설의 방식」 사진이 지나는 동안 뒤의 별은 물러난다 */
@@ -146,13 +147,13 @@ window.__sbaMainRun = function(bm){
       op = mix(op, .9, ct);
       if(!m && s < .02) op = 1;
 
-      var S = sky(s); style(night,'opacity',s > 4.5 ? (S.n > 0 ? 1 : 0) : S.n.toFixed(3)); style(night,'background',s > 4.5 && S.n > 0 && S.n < 1 ? 'radial-gradient(circle at '+Math.round(P.x)+'px '+Math.round(P.y)+'px,'+dusk(S.n*.8)+','+dusk(S.n*1.22)+' '+Math.round(Math.max(W,H)*.72)+'px)' : ''); style(chan,'opacity',s > 4.5 ? (1-step(s,5.13,5.32)).toFixed(3) : ''); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+(S.z*Math.max(innerWidth,innerHeight)/512).toFixed(3)+')');
+      var S = sky(s); style(night,'opacity',s > 4.5 ? (S.n > 0 ? 1 : 0) : S.n.toFixed(3)); style(night,'background',s > 4.5 && S.n > 0 && S.n < 1 ? 'radial-gradient(circle at '+Math.round(P.x)+'px '+Math.round(P.y)+'px,'+dusk(S.n*.8)+','+dusk(S.n*1.22)+' '+Math.round(Math.max(W,H)*.72)+'px)' : ''); style(chan,'opacity',s > 4.5 ? (1-step(s,5.16,5.27)).toFixed(3) : ''); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+(S.z*Math.max(innerWidth,innerHeight)/512).toFixed(3)+')');
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
-      last.style.setProperty('--e', root.classList.contains('flat') || reduced ? 1 : step(s,5.62,5.9).toFixed(3));
+      last.style.setProperty('--e', root.classList.contains('flat') || reduced ? 1 : step(s,5.5,5.8).toFixed(3));
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
       root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && chan.getBoundingClientRect().top > innerHeight - 20); clear();
       var flat = root.classList.contains('flat');
-      if(ways){ wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat); style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
+      if(ways){ wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat, s); style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
       /* 장면 3: 한 화면에 붙은 채 여섯 역량이 차례로 가운데 선다. u 는 0~5(줄 사이는 소수), 읽는 동안은 정수에 머문다 */
       var u = null, a = null, hr = hx.getBoundingClientRect(), hl = hr.height - hp.offsetHeight, hd = b.top - hr.top, v = clamp((hd/Math.max(1,hl)*(m?5.5:5.9) - (m?.2:.4))/5)*5;
       if(!flat){ var i0 = Math.min(4, v|0); v = i0 + step(v-i0, .28, .72); a = Math.round(v); if(hd > -H*(m?.1:.2) && s < 2.03) u = v;
@@ -179,7 +180,7 @@ window.__sbaMainRun = function(bm){
         put('setTitleBox', [t.x0,t.y0,t.x1,t.y1].map(function(v){ return v.toFixed(3); }).join(), t); }
     }
     /* 장면 5 의 빛줄기: 육각형 아래 별에서 세 카드로. 자리는 실제 화면에서 재서 그린다 */
-    function wires(m, P, b, flat){ if(!flat && sent.s !== undefined && (sent.s < 3.6 || sent.s > 4.9)) return; var o = ways.getBoundingClientRect(); if(!o.width) return; var R = P.h/2, cx = P.x+b.left-o.left, cy = P.y+b.top-o.top;
+    function wires(m, P, b, flat, s){ if(!flat && (s < 3.6 || s > 4.9)) return; var o = ways.getBoundingClientRect(); if(!o.width) return; var R = P.h/2, cx = P.x+b.left-o.left, cy = P.y+b.top-o.top;
       var q = pics.map(function(p){ var e = p.getBoundingClientRect(); return {x:e.left+e.width/2-o.left, y:e.top-o.top, h:e.height}; }), key = [m,cx,cy,R,q[0].x,q[0].y,q[2].y].map(Math.round).join(); if(key === drawn) return; drawn = key;
       var d = m ? q.map(function(p){ var y0 = cy+R, y1 = Math.max(q[0].y-18, y0+30), x = -10, e = p.y+p.h/2; return 'M'+cx+' '+y0+'V'+(y1-14)+'Q'+cx+' '+y1+' '+(cx-14)+' '+y1+'H'+(x+14)+'Q'+x+' '+y1+' '+x+' '+(y1+14)+'V'+(e-10)+'Q'+x+' '+e+' '+(x+10)+' '+e; })
         : q.map(function(p,i){ var sx = cx+(i-1)*R*.866, sy = cy+(i === 1 ? R : R*.5), e = p.y; return i === 1 ? 'M'+sx+' '+sy+'V'+e : 'M'+sx+' '+sy+'C'+sx+' '+(sy+(e-sy)*.62)+' '+p.x+' '+(sy+(e-sy)*.22)+' '+p.x+' '+e; });
