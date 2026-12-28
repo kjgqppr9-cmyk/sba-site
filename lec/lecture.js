@@ -3327,4 +3327,36 @@ if(!heroSync()){
   let ht = 0;
   const htimer = setInterval(()=>{ if(heroSync() || ++ht > 200) clearInterval(htimer); }, 100);
 }
+
+/* ── 주소의 ?pick=<항목값> — 2026-12-29 대표님: 메인의 「다음 기수 알림 받기」에서 오면 신청 폼에서 그 항목을 고르고 신청서로 내려간다 ──
+   폼은 다른 블록이라 늦게 뜬다 → 고를 수 있을 때까지 기다렸다가 한 번만 한다. 없는 값 · 마감된 값이면 아무 일도 하지 않는다.
+   위쪽 달력 · 목록 · 그림이 늦게 그려져 자리가 밀리면 1.5초 동안 조용해질 때까지(길어도 10초) 제목 자리를 다시 맞춘다.
+   방문자가 스크롤하거나(도착 뒤에는 누르거나 글쇠를 쳐도) 거기서 멈춘다 */
+const pickQ = new URLSearchParams(location.search).get("pick");
+if(pickQ && !window.__sbaPickQ){
+  window.__sbaPickQ = true;
+  const EV = ["wheel","touchmove","pointerdown","keydown"], root = document.documentElement;
+  let user = false, picked = 0, calm = 0, top = 0, y = 0, n = 0;
+  const onUser = e => { if(picked || e.type === "wheel" || e.type === "touchmove") user = true; };
+  const stop = () => { root.style.overflowAnchor = ""; EV.forEach(t => window.removeEventListener(t, onUser, {capture:true})); };
+  EV.forEach(t => window.addEventListener(t, onUser, {passive:true, capture:true}));
+  const hold = () => {
+    const form = document.getElementById(APPLY_ANCHOR), head = document.querySelector(".global-top"), now = Date.now();
+    if(top && Math.abs(window.scrollY - y) > 2) user = true;      /* 내가 옮기지 않았는데 움직임 = 방문자(스크롤 막대 포함) */
+    if(!form || user) return stop();
+    const at = form.getBoundingClientRect().top + window.scrollY + parseFloat(getComputedStyle(form).paddingTop) - (head ? head.offsetHeight : 0) - 24;   /* 제목이 머리 메뉴 24px 아래에 오는 자리 */
+    if(Math.abs(at - top) >= 1){ top = at; calm = now; window.scrollTo({top:at, behavior:"instant"}); }
+    y = window.scrollY;
+    if((document.readyState === "complete" && now - calm > 1500) || now - picked > 10000) return stop();
+    requestAnimationFrame(hold);
+  };
+  const ptimer = setInterval(() => {
+    if(!pickProgram(pickQ)){ if(++n > 200){ clearInterval(ptimer); stop(); } return; }
+    clearInterval(ptimer);
+    if(window.scrollY > 2) user = true;                           /* 폼이 뜨기 전에 이미 내려가 있으면 항목만 고른다 */
+    picked = Date.now();
+    root.style.overflowAnchor = "none";                           /* 브라우저의 자리 보정과 겹치지 않게 맞추는 동안만 끈다 */
+    hold();
+  }, 100);
+}
 };
