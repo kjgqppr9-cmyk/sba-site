@@ -14,6 +14,7 @@ function sample(s,row=null) {
 for(let k=0;k<13;k++)sample(k/6.5)
 for(let k=0;k<=10;k++)sample(2,k/2)
 for(const s of [2.04,2.12,2.18,2.27,2.35,2.44,2.51,2.57,2.68,2.77,2.86,3])sample(s)
+for(let i=-1;i<=8;i++)path.push({s:3,row:null,axis:null,course:i*.5,scale:.62,time:3000})
 const first=path.length
 for(let k=0;k<40;k++)sample(3.08+k*.84/39)
 for(const s of [4,4.2,4.5,4.8,5,5.25,5.4,5.55,5.7,5.85,6])sample(s)
@@ -44,7 +45,10 @@ await withBrowser(async browser=>{
   }
   const rows=new Set(frames.filter((_,i)=>path[i].s===2 && Number.isInteger(path[i].row)).map(x=>x.toString('base64')))
   assert.equal(rows.size,6,'여섯 줄 가운데 중복된 그림이 있습니다.')
+  const lessons=new Set(frames.filter((_,i)=>path[i].course!=null&&path[i].course<4&&
+    Number.isInteger(path[i].course)).map(x=>x.toString('base64')))
+  assert.equal(lessons.size,4,'과정 네 줄 가운데 중복된 그림이 있습니다.')
   await grid(tiles,8,152,dir+'passage.png')
   await writeFile(dir+'flow.json',JSON.stringify(detail,null,2))
-  console.log('왕복 일치 '+frames.length+'곳, 빛 조각 '+rows.size+'개, 터널 '+tiles.length+'장, 빈 화면 없음')
+  console.log('왕복 일치 '+frames.length+'곳, 빛 조각 '+rows.size+'개, 과정 '+lessons.size+'개, 터널 '+tiles.length+'장, 빈 화면 없음')
 })

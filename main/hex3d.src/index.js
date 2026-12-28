@@ -2,6 +2,7 @@ import { PerspectiveCamera, WebGLRenderer } from 'three'
 import { galaxy } from './studio.js'
 import { controls } from './controls.js'
 import { pose } from './motion.js'
+import { readability } from './readability.js'
 
 const here = document.currentScript?.src || document.baseURI
 const clamp = (n, min, max) => Math.min(max, Math.max(min,n))
@@ -16,7 +17,7 @@ function mount(canvas, options = {}) {
   }
   const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   let raf = 0, previous, due = 0, dirty = true, seconds = 0, pausedByPage = false, dead = false, stopped = false
-  let renderer, field, camera, controller, resizeObserver, intersection
+  let renderer, field, camera, controller, resizeObserver, intersection, textMask
   let failure, level = 0, ratioLimit = mobile ? 2 : 1.65
   let frames = 0, sum = 0, slow = 0, lastStatic, view = true
   const narrow = window.matchMedia?.('(max-width: 760px)')
@@ -39,6 +40,10 @@ function mount(canvas, options = {}) {
     },
     setRow(value) {
       state.row = Number.isFinite(value) ? clamp(value,0,5) : null
+      wake()
+    },
+    setCourse(value) {
+      state.course = Number.isFinite(value) ? clamp(value,-1,4) : null
       wake()
     },
     setCTA(pos) {
@@ -138,6 +143,7 @@ function mount(canvas, options = {}) {
     mql?.removeEventListener?.('change',preference)
     narrow?.removeEventListener?.('change',layout)
     canvas.removeEventListener('webglcontextlost',lost)
+    textMask?.dispose()
     controller?.destroy()
     controller = null
     field?.dispose()
@@ -192,6 +198,7 @@ function mount(canvas, options = {}) {
     // 고주사율 모니터에서도 대기 중인 물체는 초당 60회면 충분하다. 입력은 바로 반영한다.
     if (!dirty && previous != null && now + .55 < due) { wake(false); return }
     due = dirty || previous == null || now - due > 17 ? now + 1000/60 : due + 1000/60
+    textMask.update(dirty)
     dirty = false
     const elapsed = previous == null ? 0 : now - previous
     const dt = clamp(elapsed / 1000, 0, .066)
@@ -244,6 +251,7 @@ function mount(canvas, options = {}) {
     }
     camera = new PerspectiveCamera(32,1,.05,30)
     field = galaxy(renderer,state.mobile)
+    textMask = readability(canvas,state,field.u)
     field.start(camera)
     controller = controls(canvas,camera,field.rig,state,wake,onPick)
     if (window.ResizeObserver) {

@@ -26,7 +26,8 @@ varying vec2 at;
 uniform sampler2D sky, mist;
 uniform vec2 pixel, origin, button, buttonSize;
 uniform float ratio, call, css;
-uniform vec4 titleBox,middle,last,hint,tabs;
+uniform vec4 titleBox,middle,last,hint,tabs,photo,masks[10];
+uniform float maskCount,maskFade,veil;
 float inside(vec2 p,vec4 box){
   vec2 d=min(p-box.xy,box.zw-p);
   return min(d.x*ratio,d.y);
@@ -35,7 +36,7 @@ float safe(vec2 p,vec4 box){
   vec2 d=max(box.xy-p,p-box.zw);
   return smoothstep(.0,.024,max(d.x*ratio,d.y));
 }
-uniform float hero, quiet, finale, day, mobile, height, title;
+uniform float hero, quiet, finale, day, mobile, height, title, dusk, recall;
 vec2 halo(vec2 p) { return texture2D(mist,p).rg; }
 void main(){
   vec3 sum=texture2D(sky,at).rgb*4.;
@@ -45,9 +46,17 @@ void main(){
     light+=.036*(halo(at)*2.+halo(at-h)+halo(at+h)+halo(at-v)+halo(at+v)+
       halo(at-h-v)+halo(at+h-v)+halo(at-h+v)+halo(at+h+v));
   }
+  vec2 p=(at-origin)*vec2(ratio,1.)/max(.001,height*.5);
+  // 저녁빛의 여섯 모서리는 은하에 남은 빛의 결을 따른다.
+  float duskLight=0.;
+  if(dusk>0.){
+    float span=mix(1.43,.13,smoothstep(.02,.78,recall));
+    float hexD=max(abs(p.x),.5*abs(p.x)+.8660254*abs(p.y))/span;
+    duskLight=dusk*(.58*exp(-hexD*hexD*2.2)+.28*(1.-smoothstep(.72,1.05,hexD)));
+  }
   float energy=light.r+light.g;
-  if(energy<.001)discard;
-  float ai=light.g/energy;
+  if(energy+duskLight<.001)discard;
+  float ai=light.g/max(.0001,energy);
   float hue=clamp(sum.b/max(.001,sum.r+sum.g),0.,1.);
   float hot=energy/(1.+.55*energy);
   vec3 color=mix(vec3(.835,.573,.14),vec3(.966,.817,.431),clamp(hot*.66+hue*.48,0.,1.));
@@ -57,7 +66,11 @@ void main(){
   vec3 bronze=mix(vec3(.557,.396,.086),vec3(.76,.545,.13),smoothstep(.24,1.42,hot));
   color=mix(color,bronze,day);
   float alpha=1.-exp(-energy*(1.14+.45*day));
-  vec2 p=(at-origin)*vec2(ratio,1.)/max(.001,height*.5);
+  if(duskLight>0.){
+    float glow=duskLight*.89*(1.-alpha);
+    color=(color*alpha+vec3(1.,.969,.829)*glow)/max(.0001,glow+alpha);
+    alpha+=glow;
+  }
   float x=at.x,y=1.-at.y;
   vec2 coord=vec2(x,y);
   float inner=max(inside(coord,titleBox),max(inside(coord,middle),inside(coord,last)));
@@ -66,7 +79,14 @@ void main(){
   color*=1.-.59*cover;
   alpha*=1.-.23*cover;
   alpha*=mix(1.,safe(coord,hint)*safe(coord,tabs),hero);
-  alpha*=1.-.74*finale*(1.-smoothstep(.50,.69,length(p)));
+  float over=0.;
+  for(int i=0;i<10;i++){
+    if(float(i)>=maskCount)break;
+    over=max(over,1.-safe(coord,masks[i]));
+  }
+  alpha*=1.-.83*over*maskFade;
+  alpha*=(1.-.70*veil)*mix(.12,1.,safe(coord,photo));
+  alpha*=1.-.74*finale*(1.-dusk)*(1.-smoothstep(.50,.69,length(p)));
   if(call>0.){
     vec2 d=(at-button)*vec2(ratio,1.);
     d.x=max(0.,abs(d.x)-max(0.,buttonSize.x-buttonSize.y));
@@ -85,10 +105,11 @@ export function galaxy(renderer,mobile) {
   const sky=new WebGLRenderTarget(1,1,{type,depthBuffer:false,stencilBuffer:false})
   const mist=new WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false})
   const u={}
-  for(const name of ['titleBox','middle','last','hint','tabs'])u[name]={value:new Vector4(-2,-2,-1,-1)}
+  for(const name of ['titleBox','middle','last','hint','tabs','photo'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
-    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise'])u[name]={value:0}
+    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course'])u[name]={value:0}
   for(const name of ['cursor','origin','pixel','button','pointer','buttonSize'])u[name]={value:new Vector2()}
+  u.masks={value:Array.from({length:10},()=>new Vector4(-2,-2,-1,-1))}
   const atlas=figures()
   u.figures={value:atlas}
   const stars=new ShaderMaterial({vertexShader,fragmentShader,uniforms:u,transparent:true,

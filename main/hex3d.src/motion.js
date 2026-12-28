@@ -13,6 +13,7 @@ export function pose(state,time,drag,field,dpr,dt) {
   const hero=1-smooth(s/.62), spread=between(s,1.36,2,2,2.18)
   const road=between(s,3.72,4,4,4.65), quiet=between(s,4.16,4.96,5.03,5.82)
   const finale=smooth((s-5.07)/.93)
+  const recall=clamp((s-5.03)/.79), dusk=between(s,5.07,5.28,5.42,5.74)
   // 카메라는 중심이 정렬되면 곧게 전진한다. 되감아도 같은 깊이를 지나간다.
   const passage=between(s,3.08,3.305,3.70,3.925)
   const align=1-between(s,3.01,3.22,3.74,3.97)
@@ -45,10 +46,11 @@ export function pose(state,time,drag,field,dpr,dt) {
   const zoom=1+hero*state.boost+.115*gain+.12*finale
   rig.scale.setScalar(zoom)
   const radius=scale*h*.5
-  const autoDay=between(s,3.423,3.615,5.185,5.495)
-  const transitioning=(s>3.22 && s<3.90) || (s>5.05 && s<5.65)
+  const autoDay=between(s,3.68,3.917,5.17,5.39)
+  const transitioning=(s>3.22 && s<3.93) || (s>5.05 && s<5.65)
   const values={
-    clock:time,intro:state.intro,breath,hero,spread,road,quiet,finale,passage,settle,travel,
+    course:s>=2.9&&s<=3.2?state.course??-1:-1,
+    clock:time,intro:state.intro,breath,hero,spread,road,quiet,finale,passage,settle,travel,recall,dusk,dpr,
     gap:between(s,.38,1,1,1.78),missing:between(s,2,2.18,2.335,2.44),
     inflow:smooth((s-2.18)/.26),gold:smooth((s-2.44)/.13),lap:clamp((s-2.57)/.29),
     gain,restore:between(s,2.15,2.23,2.93,3.09),
