@@ -786,7 +786,21 @@ window.__sbaMainRun = function(bm, base){
   var bound = null, leave = null, dead = false, box0 = bm.container, tries = 0, timer = 0, late = [];
   if(box0 && box0.__sbaStop) box0.__sbaStop();
   if(box0) box0.__sbaStop = function(){ dead = true; clearInterval(timer); late.forEach(clearTimeout); if(leave) leave(); leave = null; bound = null; };
-  function fitHdr(root){ var h = document.querySelector('header.global-header'); if(!h) return; var hh = Math.round(h.getBoundingClientRect().height); if(hh>0 && hh<200) root.style.setProperty('--mx-hdr', hh+'px'); }
+  /* 부품이 빠져도 남는 상단 칸을 잰다. 식스샵이 칸째 바꾸면 관찰 대상도 바꾼다. */
+  function fitHdr(root){
+    var top, parent = root.closest('#body'), ro = window.ResizeObserver && new ResizeObserver(fit);
+    function fit(){
+      var next = document.querySelector('section.global-top') || document.querySelector('header.global-header');
+      if(next !== top){ if(ro){ ro.disconnect(); if(next) ro.observe(next); } top = next; }
+      var value = (top ? top.getBoundingClientRect().height : 0) + 'px';
+      if(root.style.getPropertyValue('--mx-hdr') !== value) root.style.setProperty('--mx-hdr', value);
+    }
+    var mo = new MutationObserver(fit);
+    if(parent && parent.parentNode) mo.observe(parent.parentNode, {childList:true});
+    fit(); addEventListener('resize', fit);
+    var retry = !ro && setTimeout(fit, 900);
+    return function(){ removeEventListener('resize', fit); mo.disconnect(); if(ro) ro.disconnect(); clearTimeout(retry); };
+  }
   function boot(){ if(dead) return true;
     var root = bm.container && bm.container.querySelector('.mx');
     if(root && !root.isConnected) root = null;   /* 컨테이너째 빠진 경우 */
@@ -794,11 +808,11 @@ window.__sbaMainRun = function(bm, base){
     if(bound === root) return true;
     if(leave) leave();
     bound = root;
-    var fit = function(){ fitHdr(root); }; fit(); addEventListener('resize', fit); late.push(setTimeout(fit, 900));
+    var unfit = fitHdr(root);
     /* 이름은 위 BRAND_NAME 한 줄만 고친다(data-brand 자리 · data-brand-alt 그림 설명이 모두 따라 바뀜) */
     root.querySelectorAll('[data-brand]').forEach(function(el){ if(el.textContent !== BRAND_NAME) el.textContent = BRAND_NAME; });
     root.querySelectorAll('[data-brand-alt]').forEach(function(el){ el.alt = el.getAttribute('data-brand-alt').replace('{BRAND}', BRAND_NAME); });
-    reveal(root); var off = stage(root, function(){ if(bound === root && leave){ var f = leave; leave = null; bound = null; f(); } }); leave = function(){ removeEventListener('resize', fit); off(); }; lecInit(root);
+    reveal(root); var off = stage(root, function(){ if(bound === root && leave){ var f = leave; leave = null; bound = null; f(); } }); leave = function(){ unfit(); off(); }; lecInit(root);
     return true;
   }
   if(!boot()) timer = setInterval(function(){ if(boot() || ++tries>200) clearInterval(timer); }, 50);
