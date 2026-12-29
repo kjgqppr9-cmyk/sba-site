@@ -895,3 +895,9 @@
   .mx.flat .s1 .bk,.mx.flat .s1 .fr{text-shadow:0 0 2px var(--deep),0 0 .18em var(--deep)}
   .mx.flat .s1 .sub{text-shadow:0 0 1px var(--deep),0 0 2px var(--deep),0 0 3px var(--deep),0 0 6px var(--deep)}
 }
+
+/* ═══ 2차 A ═══ */
+/* 지평선 밑으로 새벽빛이 새지 않게 하고, 마지막 별은 밤이 깔린 다음에만 보인다. */
+.mx .sun5{overflow:hidden;overflow:clip;background:linear-gradient(to top,#f2f0eb 2px,#0a2018 2px)}
+.mx.flat:not(.dusk) .s7 .slot{opacity:0}
+.mx.flat.dusk .s7 .slot,.mx.flat.dusk .s7 .drift{transition:opacity .18s .25s}

@@ -65,8 +65,6 @@ window.__sbaMainRun = function(bm, base){
   function along(q){ for(var i=1;i<BEAT.length;i++) if(q <= BEAT[i][0]){ var a = BEAT[i-1], b = BEAT[i]; return a[1] + (b[1]-a[1])*(q-a[0])/(b[0]-a[0]); } return .82; }
   function mix(a,b,t){ return a + (b-a)*t; }
   function step(x,a,b){ return smooth((x-a)/(b-a)); }
-  /* 장면마다 캔버스 진하기 */
-  var SHOW = [1,1,1,1,1,.3,1];
   /* 하늘: 진행값 하나로 정한다. n = 밤, d = 새벽빛 원의 진하기, z = 원의 크기
      새벽(3.28~3.97): 빛 원이 가운데에서 커져 화면을 덮고, 그 밑에서 밤이 걷힌다
      저녁(5.06~5.60): 그것을 거꾸로 — 샴페인빛 원이 덮은 밑에 밤이 깔리고, 원이 은하 가운데로 조여들며 밤이 가장자리부터 돌아온다. 줄어드는 비율이 고르게 곱으로 줄여, 화면이 한 색으로 덮여 있는 때가 짧다 */
@@ -126,7 +124,7 @@ window.__sbaMainRun = function(bm, base){
     var sky = band.firstElementChild.getContext('2d'), dust = band.lastElementChild.getContext('2d');
     if(!sky || !dust) return;
     var calm = matchMedia('(prefers-reduced-motion: reduce)'), active = false, frame = 0, start = 0, next = 0, time = 0;
-    var W, H, base, origin, spread, small, density, grains = [], seed;
+    var W, H, base, origin, spread, small, density, grains = [], seed, dark = false;
     function random(){ seed = seed * 16807 % 2147483647; return seed / 2147483647; }
     function fit(ctx, h){
       var d = Math.min(devicePixelRatio || 1, 2);
@@ -202,7 +200,7 @@ window.__sbaMainRun = function(bm, base){
     }
     function sync(){
       cancelAnimationFrame(frame); frame = start = next = 0;
-      if(active && !document.hidden && compose()){ next = performance.now(); draw(next); }
+      if(active && dark && !document.hidden && compose()){ next = performance.now(); draw(next); }
     }
     var io = window.IntersectionObserver && new IntersectionObserver(function(es){ active = es[es.length-1].isIntersecting; sync(); }, {rootMargin:'-62px 0px 0px'});
     if(io) io.observe(band); else { active = true; sync(); }
@@ -211,6 +209,11 @@ window.__sbaMainRun = function(bm, base){
     on(window,'resize',sync); on(document,'visibilitychange',sync);
     if(calm.addEventListener) on(calm,'change',sync);
     offs.push(function(){ active = false; if(io) io.disconnect(); if(measure) measure.disconnect(); cancelAnimationFrame(frame); });
+    return function(light){
+      var opacity = light < 1 ? light.toFixed(3) : '';
+      if(band._light !== opacity){ band._light = opacity; band.style.opacity = opacity; }
+      if(dark !== (light > 0)){ dark = light > 0; sync(); }
+    };
   }
 
   function stage(root, quit){
@@ -221,7 +224,7 @@ window.__sbaMainRun = function(bm, base){
     var tabs = [].slice.call(root.querySelectorAll('.tb')), rows = [].slice.call(root.querySelectorAll('.row'));
     var title = [].slice.call(root.querySelectorAll('.s1 .bk,.s1 .fr'));
     var asm = root.querySelector('.asm'), pin = root.querySelector('.pin'), tun = root.querySelector('.tun'), last = root.querySelector('.s7'), cta = last.querySelector('.btn');
-    starfall(last, on, offs);
+    var falling = starfall(last, on, offs);
     var chan = root.querySelector('.chs'), card = root.querySelector('.hl');
     // 정지 화면과 모듈 실패 때도 같은 원본을 일반 사진으로 한 번 더 읽는다.
     var picture = card.querySelector('.hl-art img'), attempts = 0, loading = false, near = false, closePhoto;
@@ -246,10 +249,10 @@ window.__sbaMainRun = function(bm, base){
     var axis = null, sent = {}, demo = -2.2, nextAxis = 0, wait = 0, gone = false, free = null;
 
     var lightText = accents(root, on, offs);
-    /* 정지 그림: 3D 를 못 쓸 때만(먼저 깔아 두면 빛이 모이는 입장 장면과 겹친다) */
+    /* 정지 그림은 3D를 못 쓸 때만 넣는다. 소개 구간의 투명한 자리는 스크롤 좌표만 맡는다. */
     function still(n){ var s = slots[n]; if(!s || s.querySelector('img') || !BASE) return; var im = new Image(); im.alt = ''; im.decoding = 'async';
       im.onerror = function(){ im.remove(); }; im.src = BASE + 'hex-' + (n+1) + '.webp'; s.appendChild(im); }
-    function fallback(err){ if(gone) return; if(closePhoto) closePhoto(); live = false; clearInterval(wait); hex = null; root.classList.remove('live'); root.classList.add('flat'); for(var i=0;i<7;i++) still(i); update();
+    function fallback(err){ if(gone) return; if(closePhoto) closePhoto(); live = false; clearInterval(wait); hex = null; root.classList.remove('live'); root.classList.add('flat'); for(var i=0;i<7;i++) if(i!==5) still(i); update();
       if(err) try{ console.warn('[sba-mx] 3D 대신 정지 그림을 씁니다:', err && err.message || err); }catch(e){} }
     root.querySelectorAll('img[data-f]').forEach(function(im){ if(BASE) im.src = BASE + im.dataset.f; });   /* 새 그림도 같은 태그에서 */
 
@@ -292,6 +295,16 @@ window.__sbaMainRun = function(bm, base){
       } else if(now - q.t >= 140){ k = Math.round(x); if(!q.s){ if(Math.abs(q.v-k) > .001) q.s = {v:q.v, to:k, t:now}; else q.v = k; }
         if(q.s){ if(now-q.s.t < 450){ q.v = mix(q.s.v, q.s.to, smooth((now-q.s.t)/450)); ask(); } else q.v = q.s.to; } }
       return q.v; }
+    /* 사진 윗변이 지평선이다. 마지막 빛을 그 선 위에서 거두고, 밤바탕이 깔린 뒤에만 다시 모은다. */
+    function daylight(s, horizon, size, flat){
+      var dawnLight = s < 3.97 ? 1 : step(horizon || 0, 0, Math.min(H*.32,size*.85));
+      var evening = flat ? +(s > 5.17) : step(s,5.28,5.52);
+      var edge = s >= 3.97 && horizon > 0 && horizon < H;
+      style(cv,'clipPath',edge ? 'inset(0 0 '+(H-horizon).toFixed(2)+'px)' : '');
+      if(flat) style(slots[4],'opacity',dawnLight.toFixed(3));
+      if(falling) falling(evening);
+      return Math.max(dawnLight,evening);
+    }
     function update(){ raf = 0; if(gone) return; if(!root.isConnected){ quit(); return; } var vw = innerWidth, vh = innerHeight;
       var b = box.getBoundingClientRect(); if(!b.width || !b.height) return;
       var m = mobile(); if(!stick || W !== b.width || H !== b.height){ W = b.width; H = b.height; stick = rests(m, b.top); }
@@ -328,9 +341,9 @@ window.__sbaMainRun = function(bm, base){
         mix(Math.min(W*.67,H*.48),r[4].h,seat5), step(s,3.7,3.92));
       var cq = m && cr > -3 ? cst.getBoundingClientRect() : null, ct = cq && cq.height ? step(cr,-2.6,-.5)*(1-step(cr,3.5,4.7)) : 0;
       if(ct) to(W*.5, cq.top + cq.height/2 - b.top, cq.height*.7, ct);   /* 휴대폰: 네 단계를 읽는 동안 은하는 목록 바로 위 제 무대에서 단계 그림이 된다 */
-      to(r[5].x, y[5], r[5].h, g5);
+      if(g6 > 0) to(r[5].x, y[5], r[5].h, g5);
       to(W*.5, H*(m?.45:.5), m ? Math.min(H*.42, W*.76) : H*.7, step(s,5.02,5.3)); to(r[6].x, y[6], r[6].h, step(s,5.36,5.86));   /* 흩어진 빛은 먼저 화면 가운데로 와 여섯 변을 세우고, 그다음 마지막 자리로 커진다 */
-      var op = mix(1, SHOW[5], clamp(g5*7)); op = mix(op, 1, clamp(g6*6));
+      var op = 1;
       op *= 1 - .5*Math.sin(Math.PI*g1) - .7*Math.sin(Math.PI*g2) - .5*Math.sin(Math.PI*g3);                       /* 글 뒤를 지나는 동안은 옅게 */
       if(m) op *= 1 - .6*step(H*.4 - r[0].y, 0, H*.22)*(1-g2)*(1-why);
       var hq = card.getBoundingClientRect(); op *= 1 - .8*step(1 - Math.abs(hq.top + hq.height/2 - b.top - H/2)/(H*.55), 0, .5);   /* 「스브설의 방식」 사진이 지나는 동안 뒤의 별은 물러난다 */
@@ -344,11 +357,12 @@ window.__sbaMainRun = function(bm, base){
       var passage = hq.top < vh + H*.14 && s < 3.94;
       var hit = swap || passage ? true : bar ? false : blocked(s);
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
-      if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat || reduced, s);
+      var horizon = ways && wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat || reduced, s);
+      op *= daylight(s,horizon,r[4].h,flat);
 
       lightText(s, g3, flat);
       var S = sky(s); if((flat || reduced) && s > 4.5){ S.d = 0; S.n = s > 5.17 ? 1 : 0; }   /* 움직임 줄이기·정지 그림: 줄어드는 원 대신 밤과 글이 짧게 한꺼번에 바뀐다 */
-      dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); root.classList.toggle('dusk', s > 5.17); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
+      dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); root.classList.toggle('dusk', s > 5.17); style(dawn,'opacity',s >= 3.97 && s <= 5.28 && !S.d ? '0' : Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
       show(s > (flat || reduced ? 5.17 : eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
@@ -371,7 +385,7 @@ window.__sbaMainRun = function(bm, base){
         near = close;
       }
       cv.style.opacity = op < .995 ? op.toFixed(3) : '';
-      var off = b.bottom < 0 || b.top > vh || document.hidden;
+      var off = op < .0005 || b.bottom < 0 || b.top > vh || document.hidden;
       if(off !== paused){ paused = off; hex[off ? 'pause' : 'resume'](); }
       if(off) return;
       var look = S.n > .5 && (s < 4.5 || s > 5.28) ? 'dark' : 'light'; put('setTheme', look, look);
@@ -644,7 +658,8 @@ window.__sbaMainRun = function(bm, base){
         sun5.depth=room5; sun5.rise=rim5;
         sun5.style.setProperty('--deck5',room5+'px'); sun5.style.setProperty('--rise5',rim5+'px');
       }
-      style(sun5,'transform','translate3d(0,'+horizon.toFixed(2)+'px,0)');
+      // 경계가 반 화소에 놓이면 잘린 하늘의 짙은 바탕이 가는 선으로 비친다.
+      style(sun5,'transform','translate3d(0,'+Math.round(horizon)+'px,0)');
       var anchor='translate3d('+P.x.toFixed(2)+'px,'+(P.y-horizon).toFixed(2)+'px,0) scale(';
       style(sun5.firstChild,'transform',anchor+(P.h/218).toFixed(3)+')');
       style(sun5.lastChild,'display',radius>0 ? '' : 'none');
@@ -704,6 +719,7 @@ window.__sbaMainRun = function(bm, base){
         if(k.active) run=true;
       });
       if(run && !frame5) frame5=requestAnimationFrame(flow5);
+      return horizon;
     }
     /* 따라오는 버튼은 글줄 · 다른 버튼과 겹치는 동안 비켜 있고, 빈 곳이 되면 0.3초 뒤 돌아온다 */
     var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl-stage,.lec-list')), back = 0, range = document.createRange();
