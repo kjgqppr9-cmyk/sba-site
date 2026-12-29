@@ -1,3 +1,4 @@
+import { lossShader } from './loss.js'
 import { courseShader } from './course.js'
 
 // 빛알은 같은 원근 카메라에 투영한다. 한 변의 거리 1, 여섯 변을 다 지나면 6이다.
@@ -8,7 +9,7 @@ uniform sampler2D figures;
 uniform float row, form, passage, settle, travel, sunrise;
 uniform float clock, intro, breath, selected, age, hero, pointScale, cloudScale, energy;
 uniform float gap, spread, quiet, finale, road, inflow, gold, lap, gain, missing;
-uniform vec2 cursor, pointer, button, buttonSize;
+uniform vec2 cursor, pointer, button, buttonSize, focusArc;
 uniform float css, mobile, dpr, day, recall, automatic, course;
 uniform float attract, call, ratio, height, restore;
 varying vec4 light;
@@ -19,6 +20,7 @@ float distance6(float a,float b) { return abs(mod(a-b+3.,6.)-3.); }
 float bell(float x) { return exp(-x*x); }
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 ${courseShader}
+${lossShader}
 vec4 shape(float index) {
   // 조각 하나를 세 줄에 나눠 작은 그래픽 장치에서도 2,048픽셀 폭을 넘기지 않는다.
   vec4 samplePoint=texture2D(figures,vec2(fract(path*3.),(index*3.+floor(path*3.)+.5)/18.));
@@ -115,17 +117,18 @@ void main() {
   float hole=place*smoothstep(.18,.82,r);
   float outer=smoothstep(.68,.96,r);
   float target=distance6(a,selected);
-  float pick=selected<0.?0.:1.-smoothstep(.03,.39,target);
-  float click=1.-exp(-age*10.);
-  float held=mix(pick*click*hero,1.-smoothstep(.16,.84,target),form)*smoothstep(.67,.94,r);
-  float wave=selected<0.?0.:bell((target-age/.55)/.235)*smoothstep(.39,.92,r);
-  float all=selected<0.?0.:smoothstep(.42,.92,age);
-  float neighbour=selected<0.?0.:(1.-smoothstep(.99,1.24,target))*smoothstep(.04,.25,age-.37*target)*outer;
-  lum*=1.+hero*(held*.73+2.2*wave+.72*all+.83*neighbour);
-  px*=1.+hero*(held*(anchor?.65:.37)+.30*wave+.135*all+.105*neighbour);
+  float held=(1.-smoothstep(.16,.84,target))*form*smoothstep(.67,.94,r);
+  if(hero>0.) {
+    // 시연은 한 줄기만 옆 별로 건넨다. 직접 눌렀을 때만 양쪽으로 파문을 더한다.
+    float distanceToLight=distance6(a,focusArc.x);
+    float glint=hero*focusArc.y*smoothstep(.68,.96,r);
+    float spot=glint*bell(distanceToLight/.285);
+    float wave=selected<0.?0.:(1.-automatic)*hero*bell((target-age/.55)/.235)*
+      smoothstep(.39,.92,r)*smoothstep(.0,.21,age);
+    lum*=1.+.32*hero*focusArc.y+.46*glint*bell(distanceToLight/.89)+1.32*spot+1.8*wave;
+    px*=1.+.07*hero*focusArc.y+spot*(anchor?.28:.23)+.25*wave;
+  }
   if(anchor) {
-    px*=1.-.22*automatic*held*hero;
-    lum*=1.-.57*automatic*held*hero;
     px*=1.+.8*held*spread;
     z+=.45*held*spread;
     lum*=1.+.64*held*spread;
@@ -140,7 +143,7 @@ void main() {
     lum*=1.+torn*(.63+1.18*p);
     r*=1.-torn*(.085+.06*seed);
   }
-  r*=1.-gap*hole*.23;
+  if(kind!=0. && !anchor)r*=1.-gap*hole*.23;
   float currentStar=selected<0.?0.:1.-smoothstep(.16,.84,target);
   float cluster=1.-smoothstep(.032,.19,abs(fract(a+.5)-.5));
   float line=smoothstep(.9,.995,r)*cluster;
@@ -183,15 +186,7 @@ void main() {
   if(anchor)px*=1.+.25*finale;
   vec2 xy=hex(a)*r;
   if(kind==1.||dust||kind==9.||kind==12.)xy=star(a)*r;
-  if(kind==3.||kind==9.||(kind==7.&&seed<.19)){
-    float leak=gap*(1.-smoothstep(.32,1.04,d));
-    float phase=fract(clock*.236+v-.022*life.w);
-    float leakRadius=.91+.94*phase;
-    vec2 outflow=star(4.+.31*sin(phase*3.14)+.235*(q-.5))*leakRadius;
-    outflow.y-=phase*phase*.50;
-    xy=mix(xy,outflow,leak);
-    lum=mix(lum,(1.-smoothstep(.54,1.,phase))*smoothstep(.0,.21,phase)*(.54+q)*look.y,leak);
-  }
+  float mark=kind;
   // 흘러나가는 꼬리가 방향을 바꾸더라도 비어 있는 부채꼴 안을 다시 메우지 않는다.
   if(gap>0.){
     float along=max(.01,dot(xy,star(4.)));
@@ -199,6 +194,7 @@ void main() {
     float empty=(1.-smoothstep(.455*along,.628*along,across))*
       smoothstep(.07,.19,along)*(1.-smoothstep(.69,.94,along));
     lum*=1.-.86*gap*empty;
+    loss(xy,z,px,lum,mark);
   }
   // 이웃 궤도의 원래 빛알을 바깥에서 끌어들여 네 번째 별과 양쪽 변에 끼운다.
   float incoming=restore*(1.-smoothstep(.05,.90,d))*outer;
@@ -281,6 +277,8 @@ void main() {
     if(kind==1.)birth.z*=.56;
     dest=mix(dest,birth,fall);
     lum*=mix(1.,.44+.56*q,sqrt(fall));
+    // 빠르게 날아드는 가루는 차츰 밝아지고, 도착한 뒤에는 본래 밝기를 유지한다.
+    lum*=1.-hero*.39*(1.-smoothstep(.48,1.,t));
     if(anchor||bloom)lum*=1.-smoothstep(.01,.44,fall);
   }
   if(form>0. && path>0.){
@@ -403,7 +401,7 @@ void main() {
   if(!anchor&&!bloom)pointSize=mix(pointSize,min(pointSize,dpr*mix(12.,3.5,day)),max(passage,day));
   else if(day>0.)pointSize=mix(pointSize,min(pointSize,3.5*dpr),smoothstep(.05,.50,quiet)*smoothstep(.12,.52,day));
   gl_PointSize=pointSize;
-  light=vec4(lum*blink*energy,mint,kind,hue);
+  light=vec4(lum*blink*energy,mint,mark,hue);
 }
 `
 
@@ -416,7 +414,12 @@ void main() {
   if(rr>1.)discard;
   float d=sqrt(rr), k=floor(light.z+.5);
   float e;
-  if(k==4.||k==8.) {
+  if(k==13.) {
+    // 사라진 꼭짓점은 속이 빈 빛무리와 꺼져 가는 작은 불씨만 남긴다.
+    float opening=smoothstep(.014,.092,.36-q.y+.14*q.x);
+    float ring=exp(-abs(d-.365)*68.)*opening;
+    e=2.12*ring+1.85*exp(-rr*388.)+.25*exp(-rr*15.)+.11*exp(-rr*3.);
+  } else if(k==4.||k==8.) {
     float spin=(light.w-.5)*.91;
     q=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
     // 세 축을 따라 떨어지는 여섯 갈래 회절광과 두 겹의 부드러운 빛무리.
@@ -441,6 +444,6 @@ void main() {
     e=1.72*exp(-rr*5.85)+.22*exp(-rr*2.7);
   }
   e*=light.x*(1.-smoothstep(.76,1.,d));
-  gl_FragColor=vec4(e*(1.-light.y),e*light.y,e*light.w,0.)*.25;
+  gl_FragColor=vec4(e*(1.-light.y),e*light.y,e*light.w,k==13.?e:0.)*.25;
 }
 `

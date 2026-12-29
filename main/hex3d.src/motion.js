@@ -4,6 +4,20 @@ const smooth=t=>(t=clamp(t),t*t*(3-2*t))
 const between=(s,a,b,c,d)=>smooth((s-a)/(b-a))*(1-smooth((s-c)/(d-c)))
 const poses=[[-12,-14,0],[8,18,-12],[-8,10,0],[-14,-16,6],[-18,0,0],[0,0,0],[-4,0,0]]
 
+// 여섯째에서 첫째로 갈 때도 한 변만 건넌다. 밝기는 역량이 바뀌어도 이어진다.
+function highlight(state,axis,age,dt,u) {
+  if (axis!=null && axis!==state.aim) {
+    const here=state.arc??axis
+    state.from=here
+    state.step=((axis-here+9)%6)-3
+    state.aim=axis
+  }
+  if (axis!=null) state.arc=(state.from+state.step*smooth(age/.86)+6)%6
+  else state.aim=null
+  state.lit=clamp((state.lit||0)+(axis==null?-dt:dt)/.8)
+  u.focusArc.value.set(state.arc??0,smooth(state.lit))
+}
+
 // 장면 4에서 여섯 변을 도는 빛의 위치도 스크롤 값 하나로 정한다.
 export function pose(state,time,drag,field,dpr,dt) {
   const {mobile,scale,h,w,x,y,axis}=state
@@ -26,9 +40,11 @@ export function pose(state,time,drag,field,dpr,dt) {
   state.cameraZ=5-travel*(1-settle)
   state.fov=32+16*between(s,3.16,3.47,3.7,3.915)
   const smallEnd=mobile?finale:0
-  const breath=1+.025*Math.sin(time*.6)*(1-road)*(1-passage)*(1-.52*smallEnd)
-  const spin=hero*.11*Math.sin(.034*time/.11)
-  rig.rotation.set(align*rot(0)*(1-smallEnd)+hero*(drag.pitch+drag.y*.105),align*rot(1)+hero*(drag.yaw+drag.x*.16),align*rot(2)+spin,'YXZ')
+  const breath=1+(.025-.012*smooth((1.8-s)/.7))*Math.sin(time*.6)*(1-road)*(1-passage)*(1-.52*smallEnd)
+  // 육각형 전체가 같은 축을 따라 선회한다. 기울기와 회전에 1/4주기 차를 둔다.
+  const orbit=time*Math.PI*2/20.8
+  const spin=hero*.11*Math.sin(orbit)
+  rig.rotation.set(align*rot(0)*(1-smallEnd)+hero*(drag.pitch+drag.y*.105+.063*Math.cos(orbit)),align*rot(1)+hero*(drag.yaw+drag.x*.16+.081*Math.sin(orbit+.73)),align*rot(2)+spin,'YXZ')
   rig.position.y=road*.01285
   if(axis!==state.shown){
     state.shown=axis
@@ -43,14 +59,12 @@ export function pose(state,time,drag,field,dpr,dt) {
     state.line+=Math.sign(diff)*Math.min(Math.abs(diff),dt*2.65*Math.max(1,Math.abs(diff)))
   }
   const form=between(s,1.66,1.86,2.08,2.18)
-  const approach=smooth((age-.09)/.7)
-  const grow=axis==null?0:.037*approach-.012*smooth((age-.84)/.43)
-  state.boost=axis==null?(state.boost||0)*Math.exp(-dt*5):grow
+  highlight(state,hero>0?axis:null,age,dt,u)
   state.call=clamp((state.call||0)+(state.cta?dt:-dt)/.55)
   const gain=between(s,2.86,3,3.11,3.72)
   // 짧은 휴대폰에서는 아래 별을 제목 위에 두고, 넓이는 그 바깥 궤도로 더한다.
   const growth=mobile?.014+.055*smooth((h-597)/190):.12
-  const zoom=1+hero*state.boost+.115*gain+growth*finale
+  const zoom=1+.115*gain+growth*finale
   rig.scale.setScalar(zoom)
   const radius=scale*h*.5
   const autoDay=between(s,3.75,3.917,5.238,5.4)

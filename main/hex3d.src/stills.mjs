@@ -55,11 +55,13 @@ await withBrowser(async browser=>{
         const v=raw[n]
         const alpha=v<3+j?0:Math.round(255*(Math.round(Math.sqrt(v/255)*levels)/levels)**2)
         const wash=Math.min(1,alpha/188)
+        const coral=i===1 && raw[n-3]-raw[n-2]>77 && raw[n-1]>65
         const cool=raw[n-2]-raw[n-3]>10&&i===3
         const day=i===4||i===5
         raw[n-3]=day?148+42*wash:cool?77+67*wash:229+24*wash
         raw[n-2]=day?103+32*wash:cool?191+53*wash:179+59*wash
         raw[n-1]=day?24+12*wash:cool?155+54*wash:77+114*wash
+        if(coral){raw[n-3]=217;raw[n-2]=119;raw[n-1]=87}
         raw[n]=alpha
       }
       webp=await sharp(raw,{raw:{width:size,height:size,channels:4}})

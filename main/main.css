@@ -501,3 +501,17 @@
   .mx [data-rv]{opacity:1;translate:none;transition:none}
   .mx .btn,.mx .btn svg,.mx .ln,.mx .ln svg,.mx .tb::before,.mx .im img,.mx .row,.mx .go{transition:none}
 }
+
+/* ═══ 2차 A ═══ */
+.mx.flat .s1 .cap,.mx.flat .s2 .t2{text-shadow:0 0 2px #0A2018,0 0 6px #0A2018}
+@media (min-width:761px){
+  .mx .s2 .trk{right:min(calc(var(--px)*.6),48px)}
+}
+@media (max-width:760px){
+  .mx .s2 .trk{position:relative;inset:auto;width:min(70vw,33svh);margin:26px auto 0}
+  .mx.flat .s2 .slot img{opacity:1}
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){
+  .mx .s1 .tb-l{transition:opacity .16s ease-out}
+  .mx .s1 .tb[aria-pressed=true] .tb-l{transition:opacity .26s ease-in .16s}
+}

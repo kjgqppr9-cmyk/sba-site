@@ -39,7 +39,8 @@ float safe(vec2 p,vec4 box){
 uniform float hero, quiet, day, height, title, dusk, recall, dawn;
 vec2 halo(vec2 p) { return texture2D(mist,p).rg; }
 void main(){
-  vec3 sum=texture2D(sky,at).rgb*4.;
+  vec4 sampleLight=texture2D(sky,at)*4.;
+  vec3 sum=sampleLight.rgb;
   vec2 light=sum.rg;
   if(mobile<.5){
     vec2 h=vec2(5.2*pixel.x,0.),v=vec2(0.,5.2*pixel.y);
@@ -72,6 +73,8 @@ void main(){
   float edgeGold=dawn*smoothstep(.18,.49,length(p));
   color=mix(color,vec3(.986,.797,.404),edgeGold);
   color=mix(color,bronze,day);
+  // 빈 꼭짓점만 별도 채널에 담아 금빛 사이에 코랄색 잔불을 남긴다.
+  if(sampleLight.a>0.)color=mix(color,vec3(.851,.467,.341),clamp(1.35*sampleLight.a/max(.001,energy),0.,1.));
   float alpha=1.-exp(-energy*(1.14+.45*day));
   if(duskLight>0.){
     float glow=duskLight*(1.-alpha);
@@ -115,9 +118,10 @@ export function galaxy(renderer,mobile) {
   const u={}
   for(const name of ['titleBox','middle','last','hint','tabs','photo'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
-    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dawn','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course'])u[name]={value:0}
-  for(const name of ['cursor','origin','pixel','button','pointer','buttonSize'])u[name]={value:new Vector2()}
+    'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dawn','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course','leakFlow'])u[name]={value:0}
+  for(const name of ['cursor','origin','pixel','button','pointer','buttonSize','focusArc'])u[name]={value:new Vector2()}
   u.masks={value:Array.from({length:10},()=>new Vector4(-2,-2,-1,-1))}
+  u.leakFlow.value=1
   let pending=figures()
   u.figures={value:null}
   function prepare(all=false){
@@ -146,10 +150,42 @@ export function galaxy(renderer,mobile) {
   }
   const blur=pass(down,collect,{sky:{value:sky.texture}})
   const compose=pass(final,resolve,{sky:{value:sky.texture},mist:{value:mist.texture}})
-  let level=0
+  // 첫 두 장면의 성능 조절에서는 궤도를 다시 뽑지 않는다. 중심과 여섯 별은 남기고
+  // 같은 점군에서 순서를 섞은 표본만 0.8초에 걸쳐 조금씩 덜 그린다.
+  let level=0, thinning
+  function thin(small,quality) {
+    const geo=rig.geometry
+    if(!geo.index) {
+      const kinds=geo.attributes.look, fixed=[], rest=[]
+      let shuffle=137
+      for(let i=0;i<kinds.count;i++){
+        const kind=kinds.getZ(i)
+        if(kind>=4 && kind<=6) fixed.push(i)
+        else {
+          shuffle=(Math.imul(shuffle,1664525)+1013904223)>>>0
+          const j=Math.floor(shuffle/4294967296*(rest.length+1))
+          rest.push(i)
+          rest[rest.length-1]=rest[j]
+          rest[j]=i
+        }
+      }
+      geo.setIndex(fixed.concat(rest))
+    }
+    const from=Math.min(geo.index.count,geo.drawRange.count)
+    const fraction=small?[1,.81,.615]:[1,.75,.5,.306]
+    thinning={from,to:Math.round(from*fraction[quality]/fraction[quality-1]),t:0}
+    level=quality
+  }
+  function fade(dt) {
+    if(!thinning)return
+    const f=thinning, t=f.t=Math.min(1,f.t+dt/.8)
+    rig.geometry.setDrawRange(0,Math.round(f.from+(f.to-f.from)*t*t*(3-2*t)))
+    if(t===1)thinning=null
+  }
   function density(small,quality=level) {
     if(small===mobile&&quality===level)return
     mobile=small
+    thinning=null
     level=quality
     rig.geometry.dispose()
     rig.geometry=orbits(mobile,level)
@@ -193,5 +229,5 @@ export function galaxy(renderer,mobile) {
     plane.dispose()
     rig.geometry.dispose()
   }
-  return {rig,u,density,resize,start,render,dispose,prepare,get level(){return level}}
+  return {rig,u,density,thin,fade,resize,start,render,dispose,prepare,get level(){return thinning?level-1+thinning.t:level}}
 }
