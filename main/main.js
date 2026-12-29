@@ -210,29 +210,149 @@ window.__sbaMainRun = function(bm, base){
       if(tb){ var e = tb, t = {x0:(e[0].left-b.left)/W, y0:(e[0].top-b.top)/H, x1:(Math.max(e[0].right,e[1].right)-b.left)/W, y1:(e[1].bottom-b.top)/H};
         put('setTitleBox', [t.x0,t.y0,t.x1,t.y1].map(function(v){ return v.toFixed(3); }).join(), t); }
     }
-    /* 장면 5. 하늘과 줄기와 사진은 한 번 잰 좌표를 공유한다. 시계로 돌리는 빛은 CSS에 맡긴다. */
+    /* 장면 5. 밝은 중심과 사진 사이에만 얇은 그리기 면을 둔다. 별과 실은 같은 곡선의 호 길이를 쓴다. */
+    var frame5 = 0, time5 = 0, last5 = 0;
     function rig5(){
       sun5 = dawn.parentNode.querySelector('.sun5') || document.createElement('i');
-      sun5.className = 'sun5'; if(!sun5.parentNode) dawn.after(sun5);
-      var strands = 'mist5 haze5 amber5 gold5 axis5 hair5 spark5 pulse5 dots5'.split(' ');
-      ways.innerHTML = pics.map(function(){
-        return '<g>'+strands.map(function(k){ return '<path class="'+k+'" pathLength="1"/>'; }).join('')+'</g>';
-      }).join('');
+      sun5.className = 'sun5'; sun5.innerHTML = '<i class="aurora5"></i><i class="flash5"></i>'; if(!sun5.parentNode) dawn.after(sun5);
+      ways.innerHTML = pics.map(function(){ return '<g><path class="axis5" pathLength="1"/></g>'; }).join('');
       var sparks = ways.parentNode.querySelector('.sparks5') || document.createElement('div');
       sparks.className = 'sparks5'; sparks.setAttribute('aria-hidden','true');
       sparks.innerHTML = '<i class="core5"></i>';
       if(!sparks.parentNode) ways.after(sparks);
       core5 = sparks.firstChild;
-      var section = ways.closest('.s5');
+      var section = ways.closest('.s5'), wash = wash5();
       on(document,'visibilitychange',function(){ section.classList.toggle('pause5',document.hidden); });
+      offs.push(function(){ cancelAnimationFrame(frame5); });
       bands5 = pics.map(function(el,i){
-        if(!el.querySelector('.rim5')) el.insertAdjacentHTML('beforeend','<svg class="rim5" aria-hidden="true"><rect pathLength="1"/><rect pathLength="1"/></svg>');
-        var beam = ways.children[i], tail = document.createElement('div');
-        tail.innerHTML = '<i class="tip5"></i>'+'<i class="grain5"></i>'.repeat(12);
-        for(var j=1;j<tail.children.length;j++) tail.children[j].style.setProperty('--delay5',(-j*.54-i*.67)+'s');
+        if(!el.querySelector('.rim5')) el.insertAdjacentHTML('beforeend','<canvas class="wash5" aria-hidden="true" width="288" height="48"></canvas><svg class="rim5" aria-hidden="true"><rect pathLength="1"/><rect pathLength="1"/></svg>');
+        var light = el.querySelector('.wash5').getContext('2d');
+        if(light && wash) light.putImageData(wash,0,0);
+        var tail = document.createElement('div');
+        tail.innerHTML = '<canvas></canvas><i class="tip5"></i>';
         sparks.appendChild(tail);
-        return {el:el, beam:beam, tail:tail, paths:[].slice.call(beam.children)};
+        var cv5 = tail.firstChild, beam = ways.children[i];
+        return {el:el, beam:beam, tail:tail, path:beam.firstChild, cv:cv5, ctx:cv5.getContext('2d'), seed:i*1.73, points:[]};
       });
+    }
+    // 윗변을 적시는 반사광 한 장을 만들어 세 번 쓴다. 표면 가까이 두 가닥의 잔물결이 번진다.
+    function wash5(){
+      var cv5=document.createElement('canvas'), g=cv5.getContext('2d');
+      if(!g) return;
+      var img=g.createImageData(288,48), a=img.data;
+      for(var y=0;y<48;y++) for(var x=0;x<288;x++){
+        var u=Math.abs(x-143.5)/144, v=y/48, n=(y*288+x)*4;
+        var edge=(1-smooth((u-.72)/.28))*Math.exp(-y*.87);
+        var ring=Math.exp(-Math.pow((v-.12+.085*u*u)*31,2))*(1-u);
+        var body=Math.exp(-u*u*5-v*v*4)*(1-smooth(v));
+        a[n]=255; a[n+1]=212+43*clamp(edge*2+.54*body+ring); a[n+2]=99+154*clamp(edge*2+.59*body+.71*ring);
+        a[n+3]=255*clamp(1.21*edge+.47*ring+.72*body);
+      }
+      return img;
+    }
+    // 두 곡선을 이어 호 길이, 법선, 양 끝에서 사라지는 너비를 한 번만 구한다.
+    function course5(k, a, narrow, link, space, bottom){
+      var pts=k.points, len=0, prev, pad=link?10:narrow?27:48, ax=a[0], ay=a[1], bx=a[a.length-2], by=a[a.length-1];
+      var x0=Math.min(ax,bx)-pad, y0=ay-pad, dpr=narrow?2:1.35;
+      k.origin=ax-x0; k.space=link ? Infinity : space; k.floor=bottom-y0;
+      var w=Math.ceil((Math.abs(bx-ax)+pad*2)/32)*32, h=Math.ceil((by-ay+pad*2)/64)*64;
+      if(k.cv.width!==Math.ceil(w*dpr) || k.cv.height!==Math.ceil(h*dpr)){
+        k.cv.width=Math.ceil(w*dpr); k.cv.height=Math.ceil(h*dpr);
+        k.cv.style.width=w+'px'; k.cv.style.height=h+'px';
+      }
+      style(k.cv,'transform','translate3d('+x0+'px,'+y0+'px,0)');
+      k.ctx.setTransform(k.cv.width/w,0,0,k.cv.height/h,0,0);
+      var count=link?12:a.length===8?52:112;
+      for(var j=0;j<=count;j++){
+        var u=j/count*(a.length-2)/6, l=u>1?6:0, t=u-l/6, v=1-t;
+        var x=v*v*v*a[l]+3*v*v*t*a[l+2]+3*v*t*t*a[l+4]+t*t*t*a[l+6]-x0;
+        var y=v*v*v*a[l+1]+3*v*v*t*a[l+3]+3*v*t*t*a[l+5]+t*t*t*a[l+7]-y0;
+        var p=pts[j] || (pts[j]={});
+        if(prev) len+=Math.hypot(x-prev.x,y-prev.y);
+        p.x=x; p.y=y; p.len=len; prev=p;
+      }
+      pts.length=count+1;
+      var wide=link?2.4:narrow?11:ax===bx?13.5:21.5;
+      for(var n=0;n<=count;n++){
+        var b=pts[n], c=pts[Math.min(count,n+1)], z=pts[Math.max(0,n-1)];
+        b.u=b.len/len;
+        var scale=wide*Math.pow(Math.sin(Math.PI*b.u),.78)/Math.max(.001,Math.hypot(c.y-z.y,c.x-z.x));
+        b.nx=(z.y-c.y)*scale; b.ny=(c.x-z.x)*scale;
+      }
+      // 같은 길이 간격의 위치를 미리 저장해 입자가 굽이에서 머리를 추월하지 않게 한다.
+      var map=k.map || (k.map=new Float32Array(513)), at=0;
+      for(var i=0;i<=512;i++){
+        while(at<count-1 && pts[at+1].u<i/512) at++;
+        map[i]=at+clamp((i/512-pts[at].u)/Math.max(.00001,pts[at+1].u-pts[at].u));
+      }
+      k.num=Math.min(narrow?545:920,Math.round(len*1.79)); k.small=narrow;
+    }
+    // 실마다 다른 속도와 위상으로 엇갈리고, 바깥으로 흩어진 가루는 식었다가 다시 반짝인다.
+    function stream5(k, clock){
+      var g=k.ctx, pts=k.points, t=clock+k.seed, r=k.reach, end=0, sin=Math.sin;
+      g.clearRect(0,0,k.cv.width,k.cv.height);
+      while(end<pts.length-1 && pts[end+1].u<=r) end++;
+      if(!end) return;
+      var i,j,p,d,fade;
+      for(i=0;i<=end;i++){
+        p=pts[i]; fade=1-smooth((p.u-r+.11)/.115)*(1-step(r,.89,1));
+        p.wave=.15*sin(8*p.u-t*1.14)+.09*sin(14*p.u-t*.63);
+        p.span=(.83+.17*sin(9*p.u-t*1.7))*fade;
+      }
+      // 여러 농도의 반투명 면을 포갠다. 바깥 윤곽은 긋지 않는다.
+      for(j=0;j<12;j++){
+        var width=1.78*Math.pow((13-j)/13,1.95);
+        g.beginPath();
+        for(i=0;i<=end;i++){
+          p=pts[i]; d=p.wave+p.span*width;
+          g.lineTo(p.x+p.nx*d,p.y+p.ny*d);
+        }
+        for(i=end;i>=0;i--){
+          p=pts[i]; d=p.wave-p.span*width;
+          g.lineTo(p.x+p.nx*d,p.y+p.ny*d);
+        }
+        g.fillStyle=j<8?'#ffaf21':'#fff4ac'; g.globalAlpha=.025+j*.012; g.fill();
+      }
+      for(j=0;j<14;j++){
+        var speed=t*(.53+.029*j), phase=j*2.4, spread=.22+.058*j;
+        g.beginPath();
+        for(i=0;i<=end;i++){
+          p=pts[i];
+          d=p.wave+p.span*spread*(.73*sin(7*p.u-speed+phase)+.31*sin(12*p.u-speed*.57+j));
+          g.lineTo(p.x+p.nx*d,p.y+p.ny*d);
+        }
+        g.lineWidth=j<4 ? .94 : .62; g.strokeStyle=j%4===3?'#edab32':'#fffad7';
+        g.globalAlpha=(.63-.029*j)*(.8+.2*sin(phase+t*1.6)); g.stroke();
+      }
+      // 고정된 씨앗을 따라 이동하므로 스크롤로 길이가 달라져도 입자가 다시 뿌려지지 않는다.
+      var small=k.small ? .81 : 1;
+      for(j=0;j<k.num;j++){
+        var f=(j*.61803399+t*(.185+.14*((j*.34323)%1)))%1;
+        if(f>r) continue;
+        var idx=f*512, bin=Math.floor(idx), dist=mix(k.map[bin],k.map[bin+1],idx-bin);
+        var n=Math.min(pts.length-2,Math.floor(dist)), z=pts[n], q=pts[n+1], a=dist-n;
+        var w=(j*.75487767)%1, bright=sin(j*7.13+t*2.9-f*10);
+        d=(2*w-1)*(.32+1.82*((j*.58331)%1))+.22*sin(15*f-t*1.3+j*3.72);
+        var x=mix(z.x,q.x,a)+d*mix(z.nx,q.nx,a), y=mix(z.y,q.y,a)+d*mix(z.ny,q.ny,a);
+        // 제목과 설명을 감싼 여백에 가까워지면 가장 멀리 튀는 반짝임부터 내려놓는다.
+        var air=Math.max(k.space-Math.abs(x-k.origin),y-k.floor);
+        if(air<=9) continue;
+        var size=small*(.55+1.47*Math.pow((j*.32871)%1,2.75))*(.93+.25*bright);
+        g.globalAlpha=step(air,9,19)*(.68+.31*bright)*step(f,0,.04)*(1-step(f,r-.045,r));
+        g.fillStyle=j%5<2?'#fffce4':j%5===2?'#ffc141':'#ffdb78';
+        g.fillRect(x-size*.5,y-size*.5,size,size);
+        if(size>1.7 && bright>.65){
+          g.globalAlpha*=.65; g.fillStyle='#fffef4'; g.fillRect(x-2*size,y-.33,4*size,.66); g.fillRect(x-.34,y-1.45*size,.68,2.9*size);
+        }
+      }
+    }
+    function flow5(now){
+      frame5=0;
+      if(gone || document.hidden || !root.isConnected) return;
+      time5+=Math.min(50,now-last5)*.001; last5=now;
+      var run=false;
+      bands5.forEach(function(k){ if(k.active){ stream5(k,time5); run=true; } });
+      if(run) frame5=requestAnimationFrame(flow5);
     }
     function wires(m, P, b, still, s){
       if(s < 3.62 || s > 4.9){
@@ -240,7 +360,7 @@ window.__sbaMainRun = function(bm, base){
           ways.hidden5 = true; style(sun5,'display','none');
           style(ways,'visibility','hidden'); style(core5.parentNode,'visibility','hidden');
           ways.parentNode.classList.remove('near5');
-          bands5.forEach(function(k){ k.beam.classList.remove('flow5'); k.tail.classList.remove('flow5'); k.el.classList.remove('run5'); });
+          bands5.forEach(function(k){ k.active=false; k.beam.classList.remove('flow5'); k.el.classList.remove('run5'); });
         }
         return;
       }
@@ -250,41 +370,53 @@ window.__sbaMainRun = function(bm, base){
       var heading = root.querySelector('.top5 .t2'), lead = root.querySelector('.top5 .lead');
       range.selectNodeContents(heading); var left = range.getBoundingClientRect();
       range.selectNodeContents(lead); var right = range.getBoundingClientRect();
-      // PC 양 갈래는 긴 쪽 글줄을 기준으로 똑같이 휘고, 휴대폰은 설명 아래에서만 왼쪽으로 돈다.
       var room = Math.min(cx+o.left-left.right,right.left-o.left-cx);
-      var bend = Math.max(0,room-32), bottom = Math.max(left.bottom,right.bottom)-o.top;
+      var space = m ? cx+o.left-Math.max(left.right,right.right) : room;
+      var bend = Math.max(0,room-50), bottom = Math.max(left.bottom,right.bottom)-o.top;
       if(!sun5) rig5();
       ways.parentNode.classList.toggle('near5',!still && q[q.length-1].bottom>b.top);
       if(ways.hidden5){
         ways.hidden5 = false; style(ways,'visibility',''); style(core5.parentNode,'visibility','');
       }
-      style(sun5,'display',P.y+1.6*P.h<0 || P.y-1.6*P.h>H ? 'none' : '');
-      style(sun5,'opacity',(still ? 1 : step(s,3.67,3.875)*(1-step(s,4,4.06))).toFixed(3));
-      style(sun5,'transform','translate3d('+P.x.toFixed(2)+'px,'+P.y.toFixed(2)+'px,0) scale('+(P.h/200).toFixed(4)+')');
+      // 빛이 수축할 때 어두운 하늘이 가장자리부터 드러난다. 지평선은 사진과 같은 거리를 이동한다.
+      var horizon=q[0].top-b.top, radius=still ? 0 : 1-step(s,3.665,3.86);
+      style(sun5,'display',horizon<=0 ? 'none' : '');
+      style(sun5,'opacity',still ? '1' : step(s,3.65,3.69).toFixed(3));
+      var room5 = (q[0].top-o.top).toFixed(1), rim5 = (q[0].top-o.top-bottom).toFixed(1);
+      if(sun5.depth!==room5 || sun5.rise!==rim5){
+        sun5.depth=room5; sun5.rise=rim5;
+        sun5.style.setProperty('--deck5',room5+'px'); sun5.style.setProperty('--rise5',rim5+'px');
+      }
+      style(sun5,'transform','translate3d(0,'+horizon.toFixed(2)+'px,0)');
+      var anchor='translate3d('+P.x.toFixed(2)+'px,'+(P.y-horizon).toFixed(2)+'px,0) scale(';
+      style(sun5.firstChild,'transform',anchor+(P.h/218).toFixed(3)+')');
+      style(sun5.lastChild,'display',radius>0 ? '' : 'none');
+      if(radius>0){
+        var size=mix(Math.min(W,H)*.57,Math.hypot(W,H)*1.11,1-step(s,3.67,3.747))*radius;
+        style(sun5.lastChild,'transform',anchor+(size/320).toFixed(4)+')');
+        style(sun5.lastChild,'opacity',(1-step(s,3.747,3.86)).toFixed(3));
+      }
       style(core5,'transform','translate3d('+cx+'px,'+cy+'px,0)');
       style(core5,'opacity',still ? '1' : step(s,3.84,3.93).toFixed(3));
-      var landed = 0;
+      var landed = 0, run=false;
       bands5.forEach(function(k,i){
         var e = q[i], tx = e.left+e.width*.5-o.left, ty = e.top-o.top, prior = m && i ? q[i-1] : null;
         var sx = prior ? tx : cx, sy = prior ? prior.bottom-o.top : cy, dy = ty-sy, dx = tx-sx;
-        var turn = Math.min((ty-bottom)*.82,m ? 43 : 58), dir = dx < 0 ? -1 : 1;
-        var arm = m ? Math.min(74,Math.abs(dx)*.33) : Math.min(bend,Math.abs(dx)*.53);
-        function curve(lift){
-          var x = sx+dir*arm, y = ty-turn+lift, tail = (tx-x)*.43;
-          if(prior || (!m && i===1)) return ['M',sx,sy,'C',sx+lift,sy+dy*.35,tx-lift*1.4,sy+dy*.72,tx,ty];
-          return ['M',sx,sy,'C',sx+dir*arm*(m ? .04 : .13)+lift,sy+dy*.60,x-tail*.97,y-turn*.75,x,y,
-            'C',x+tail,y+turn*.78,tx,ty-turn*.96,tx,ty];
-        }
-        var d = curve(0).join(' ');
-        if(k.d !== d){
-          k.d = d; var fine = curve(m ? 7 : 14).join(' ');
-          k.paths.forEach(function(path,j){ path.setAttribute('d',j===5 || j===6 ? fine : d); });
-          k.tail.style.setProperty('--route5','path("'+d+'")');
-        }
+        // 글줄 아래를 지난 뒤에도 굽힐 공간을 남겨 두고 끝의 접선은 수직으로 맞춘다.
+        var arm = m ? Math.min(74,Math.abs(dx)*.33) : Math.min(bend,Math.abs(dx)*.6);
+        var x=sx+Math.sign(dx)*arm, y=bottom+(ty-bottom)*.215, wing=tx-x;
+        var handle=Math.min(arm*.84,Math.abs(wing)*.58)*Math.sign(dx);
+        var a = prior || (!m && i===1) ? [sx,sy,sx,sy+dy*.33,tx,ty-dy*.33,tx,ty] :
+          [sx,sy,sx+(x-sx)*(m ? .025 : .18),sy+(y-sy)*.69,x-handle,y-(ty-bottom)*.225,x,y,
+            x+handle,y+(ty-bottom)*.225,tx,ty-(ty-bottom)*.60,tx,ty];
+        var d='M'+sx+' '+sy+' C'+a.slice(2).join(' ');
         var line = (e.top-b.top)/H, at = m ? .67 : .79-.043*i;
         var span = prior ? .12 : Math.max(.16,(m ? .54 : .65)+(ty/H)-at);
         var t = clamp(1+(at-line)/span), reach = still ? 1 : t*t*(2-t);
-        var on = !still && !document.hidden && e.bottom > b.top && sy+o.top < b.bottom;
+        var visible=e.top>b.top && sy+o.top<b.bottom, on = !still && !document.hidden && e.bottom>b.top && sy+o.top<b.bottom;
+        if(k.d !== d){
+          k.d=d; k.path.setAttribute('d',d); k.tail.style.setProperty('--route5','path("'+d+'")');
+        }
         if(k.reach !== reach){
           k.reach = reach;
           [k.beam,k.tail].forEach(function(el){
@@ -293,11 +425,19 @@ window.__sbaMainRun = function(bm, base){
           });
           if(reach===1) k.el.style.setProperty('--wait5',(!still && on ? landed++*85 : 0)+'ms');
           k.el.classList.toggle('lit5',reach===1);
+          k.tail.classList.toggle('land5',reach===1);
         }
-        k.beam.classList.toggle('flow5',on && reach===1 && e.top > b.top);
-        k.tail.classList.toggle('flow5',on && reach>0 && e.top > b.top && !prior);
+        k.beam.classList.toggle('flow5',on && reach===1 && visible);
         k.el.classList.toggle('run5',on && e.top < b.bottom);
+        k.active=!!(k.ctx && on && visible && reach>0);
+        if(k.ctx && visible && reach>0 && (k.course!==d || k.guard!==space || (still && !k.static5))){
+          k.course=d; k.guard=space; course5(k,a,m,!!prior,space,bottom);
+          if(still) stream5(k,1.5);
+        }
+        k.static5=still && visible;
+        if(k.active) run=true;
       });
+      if(run && !frame5) frame5=requestAnimationFrame(flow5);
     }
     /* 따라오는 버튼은 글줄 · 다른 버튼과 겹치는 동안 비켜 있고, 빈 곳이 되면 0.3초 뒤 돌아온다 */
     var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl,.lec-list')), back = 0, range = document.createRange();
