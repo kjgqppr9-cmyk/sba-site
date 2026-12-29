@@ -786,3 +786,14 @@
 /* 정적인 광원은 한 장으로 그려 두고, 위치와 밝기만 움직인다. */
 .mx .btn.gold::after,.mx .go::after{background-image:url("light-ray.webp")}
 .mx .hl-view::before,.mx .hl .txt::before,.mx .hl .tag::before{will-change:opacity}
+
+/* 작은 화면에서 은하의 꼬리가 글 사이로 지나갈 때 획을 따라 빛만 낮춘다. */
+@media (max-width:760px){
+  .mx .s4 .t2,.mx .s4 .lead,.mx .why-b .body,.mx .why-b .punch{text-shadow:0 0 1px #0A2018,0 0 4px #0A2018}
+  .mx .s4 .t2 .c-ai{text-shadow:none}
+  /* 위로 돌아올 때도 아래 받침과 단추가 같이 물러난다. */
+  .mx.bar:not(.mid)::after,.mx.bar:not(.mid) .go{translate:0 70px;pointer-events:none;transition:translate .26s cubic-bezier(.22,.61,.36,1),opacity .26s,visibility 0s .26s}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){
+  .mx::after,.mx.bar.mid::after,.mx.bar:not(.mid)::after,.mx.bar:not(.mid) .go{transition:none}
+}

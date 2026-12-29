@@ -308,7 +308,10 @@ window.__sbaMainRun = function(bm, base){
       if(!m && s < .02) op = 1;
 
       /* 자리 읽기는 여기까지 모두 끝낸다. 아래부터는 쓰기만 한다(번갈아 하면 브라우저가 배치를 여러 번 다시 계산한다) */
-      var flat = root.classList.contains('flat'), chT = chan.getBoundingClientRect().top; dock(m && s >= 3.93 && s < 5.12); var hit = swap ? true : bar ? false : blocked(s);
+      var flat = root.classList.contains('flat'), chT = chan.getBoundingClientRect().top; dock(m && s >= 3.94 && s < 5.12);
+      // 사진이 녹기 시작한 뒤부터 새벽 제목이 들어올 때까지 버튼을 한 번만 비킨다.
+      var passage = hq.top < vh + H*.14 && s < 3.94;
+      var hit = swap || passage ? true : bar ? false : blocked(s);
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
       if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat || reduced, s);
 
@@ -318,7 +321,7 @@ window.__sbaMainRun = function(bm, base){
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');
       show(s > (flat || reduced ? 5.17 : eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
-      root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && (bar || chT > vh - 20)); dodge(hit);
+      root.classList.toggle('hero', s < .3); root.classList.toggle('mid', !passage && s > .65 && s < 5.12 && (bar || chT > vh - 20)); dodge(hit);
       /* 장면 3: 한 화면에 붙은 채 여섯 역량이 차례로 가운데 선다. u 는 0~5(줄 사이는 소수), 읽는 동안은 정수에 머문다 */
       var u = null, a = null, v = clamp((hd/Math.max(1,hl)*(m?5.5:5.9) - (m?.2:.4))/5)*5;
       if(!flat){ v = rest(qRow, v, 5); a = Math.round(v); if(hd > -H*(m?.1:.2) && s < 2.03) u = v;
@@ -662,7 +665,7 @@ window.__sbaMainRun = function(bm, base){
     /* 휴대폰의 낮 장면(5 · 6)은 글과 사진이 폭을 꽉 채워 비킬 자리가 없다. 그동안은 화면 맨 아래 띠에 넓은 버튼으로 앉는다. 모양은 버튼이 사라져 있는 사이에 바뀐다 */
     var bar = false, swap = 0;
     function dock(want){ if(want === bar){ clearTimeout(swap); swap = 0; } else if(!swap) swap = setTimeout(function(){ swap = 0; bar = want; root.classList.toggle('bar', bar); ask(); }, 420); }
-    function dodge(hit){ if(hit === null) return; if(hit){ clearTimeout(back); back = 0; goB.classList.add('wait'); } else if(goB.classList.contains('wait') && !back) back = setTimeout(function(){ back = 0; goB.classList.remove('wait'); }, 300); }
+    function dodge(hit){ if(hit === null) return; if(hit || bar){ clearTimeout(back); back = 0; goB.classList.toggle('wait', !!hit); } else if(goB.classList.contains('wait') && !back) back = setTimeout(function(){ back = 0; goB.classList.remove('wait'); }, 300); }
     /* 마지막 버튼에 손을 올리면 빛이 버튼으로 모인다 */
     function call(on){ if(!hex || !hex.setCTA) return; if(!on){ hex.setCTA(null); return; } var q = cta.getBoundingClientRect(), b = box.getBoundingClientRect(); hex.setCTA({x:(q.left+q.width/2-b.left)/b.width, y:(q.top+q.height/2-b.top)/b.height}); }
     ['pointerenter','focus'].forEach(function(n){ on(cta, n, function(){ call(true); }); }); ['pointerleave','blur'].forEach(function(n){ on(cta, n, function(){ call(false); }); });
