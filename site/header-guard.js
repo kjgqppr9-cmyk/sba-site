@@ -67,13 +67,35 @@
     return b && b.querySelector('header [data-logo-wrapper]');
   }
 
-  /* 식스샵은 다음 프레임에 모바일 정렬과 로고 폭을 붙인다. 해당 두 속성만 다시 읽는다. */
-  var layout = new MutationObserver(function () { saved = null; check(); });
+  /* 첫 정상본은 즉시 보관한다. 이후 연속되는 정렬 변경만 묶고, 대기 중에도 정상본을 유지한다. */
+  var layoutTimer, users;
+  var layout = new MutationObserver(function () {
+    clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(function () {
+      if (saved && saved.isConnected) { saved = null; check(); }
+    }, 120);
+  });
+
+  /* 원본이 떨어져도 목록 참조에는 마지막 상태가 남는다. 같은 작업 안에서 수량을 바꾸고
+     비운 경우까지 잡기 위해 최초 소실 때만 계정·장바구니 목록을 정상본에 옮긴다. */
+  function freezeUsers() {
+    if (!copy || !users) return;
+    var c = saved && saved.closest('.container');
+    var latest = c && c.querySelectorAll('.user-menu-list');
+    if (latest && latest.length === users.length) users = latest;
+    copy.querySelectorAll('.user-menu-list').forEach(function (list, i) {
+      if (users[i] && users[i].firstElementChild) list.replaceWith(users[i].cloneNode(true));
+    });
+    users = null;
+  }
 
   /* 복제 대상은 그림과 서식뿐이다. 실행기와 분리 감지기는 복사하지 않는다. */
   function snapshot(b, node) {
     var c = node.closest('.container'), style = b.querySelector('style');
-    if (!c || !style || !style.textContent || (saved === node && copy)) return;
+    if (!c || !style || !style.textContent) return;
+    users = c.querySelectorAll('.user-menu-list');
+    if (saved === node && copy) return;
+    clearTimeout(layoutTimer);
     var card = document.createElement('div');
     card.dataset.sbaFallback = 'copy';
     card.dataset.blockId = b.dataset.blockId;
@@ -151,6 +173,8 @@
       return;
     }
     layout.disconnect();
+    clearTimeout(layoutTimer);
+    freezeUsers();
     /* 첫 실행이 비었다가 재시도에서 성공하더라도 최초의 실패 기록은 남긴다. */
     if (b && b.querySelector('.container') && window.__bmErrorLog) note(b, lastError);
     if ((!seen && !ready) || timer || (help && help.isConnected)) return;
@@ -268,6 +292,18 @@
       {name:'사업가 유형 테스트', link:{value:'/cmq1zi2unbif901wmfd0hfumx'}}
     ];
     help = copy ? copy.cloneNode(true) : basic(menus);
+    if (copy) {
+      /* 로그아웃은 식스샵 bm.do 전용이다. 연결되지 않는 조작은 복제본에 남기지 않는다. */
+      help.querySelectorAll('script,[data-logout],[data-search-toggle],[data-search-panel],[data-sidebar-remove-button]').forEach(function (el) {
+        var item = el.closest('.user-menu-item');
+        el.remove();
+        if (item && !item.firstElementChild) item.remove();
+      });
+      help.querySelectorAll('.cart-count').forEach(function (badge) {
+        var a = badge.closest('a');
+        if (a) a.dataset.sbaCnt = badge.textContent.trim() || '0';
+      });
+    }
     if (top && top.isConnected) top.appendChild(help);
     else if (document.body) document.body.insertBefore(help, document.body.firstChild);
     controls(help, menus, data && data.logo && data.logo.width);
@@ -290,25 +326,29 @@
     }
     /* 데스크톱 원본에는 모바일 전용 줄이 없다. 화면이 좁아질 때만 같은 링크들로 조립한다. */
     function fit() {
-      close();
-      if (root.dataset.sbaFallback !== 'copy') return;
-      var header = find('header'), mobile = narrow.matches;
-      if (mobile && !find('.mobile-logo-left-wrapper')) {
-        var row = document.createElement('div');
-        row.className = 'mobile-logo-left-wrapper';
-        row.innerHTML = '<div class="mobile-menu-wrapper"></div>';
-        var logoLink = find('[data-logo-wrapper]').cloneNode(true);
-        var gnb = find('[data-gnb-wrapper]').cloneNode(false);
-        var user = find('[data-user-menu-wrapper]').cloneNode(true);
-        logoLink.className = 'logo-wrapper mobile-logo-position-left';
-        gnb.className = 'gnb-wrapper mobile-logo-position-left';
-        user.className = 'user-menu-wrapper mobile-logo-position-left';
-        gnb.appendChild(find('.mobile-menu').cloneNode(true));
-        row.firstChild.append(gnb, user); row.prepend(logoLink);
-        header.prepend(row);
-      }
-      header.classList.toggle('mobile-logo-position-left', mobile);
-      if (widths) find('.container').style.setProperty('--logo-width', (mobile ? widths.mobile : widths.desktop) + 'px');
+      try {
+        close();
+        if (root.dataset.sbaFallback !== 'copy') return;
+        var header = find('header'), c = find('.container'), mobile = narrow.matches;
+        if (!header || !c) return;
+        if (mobile && !find('.mobile-logo-left-wrapper')) {
+          var logoNode = find('[data-logo-wrapper]'), menu = find('.mobile-menu');
+          var gnbNode = find('[data-gnb-wrapper]'), userNode = find('[data-user-menu-wrapper]');
+          if (!logoNode || !gnbNode || !userNode || !menu) return;
+          var row = document.createElement('div');
+          row.className = 'mobile-logo-left-wrapper';
+          row.innerHTML = '<div class="mobile-menu-wrapper"></div>';
+          var logoLink = logoNode.cloneNode(true), gnb = gnbNode.cloneNode(false), user = userNode.cloneNode(true);
+          logoLink.className = 'logo-wrapper mobile-logo-position-left';
+          gnb.className = 'gnb-wrapper mobile-logo-position-left';
+          user.className = 'user-menu-wrapper mobile-logo-position-left';
+          gnb.appendChild(menu.cloneNode(true));
+          row.firstChild.append(gnb, user); row.prepend(logoLink);
+          header.prepend(row);
+        }
+        header.classList.toggle('mobile-logo-position-left', mobile);
+        if (widths) c.style.setProperty('--logo-width', (mobile ? widths.mobile : widths.desktop) + 'px');
+      } catch (_) {}
     }
     root.fit = fit;
     fit();
@@ -416,9 +456,11 @@
     return root;
   }
 
-  narrow.addEventListener('change', function () {
-    if (help && help.isConnected && help.fit) help.fit();
-  });
+  function onNarrow() {
+    try { if (help && help.isConnected && help.fit) help.fit(); } catch (_) {}
+  }
+  if (typeof narrow.addEventListener === 'function') narrow.addEventListener('change', onNarrow);
+  else if (typeof narrow.addListener === 'function') narrow.addListener(onNarrow);
 
   function loaded() {
     /* load 뒤 늦게 붙는 메뉴 스크립트까지 기다린다. 정상 메뉴를 보면 즉시 평소 기준으로 전환한다. */
