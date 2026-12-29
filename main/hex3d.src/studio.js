@@ -37,6 +37,7 @@ float safe(vec2 p,vec4 box){
   return smoothstep(.0,mix(.024,8.*css,finale*mobile),max(d.x*ratio,d.y));
 }
 uniform float hero, quiet, day, height, title, dusk, recall, dawn;
+uniform float road;
 vec2 halo(vec2 p) { return texture2D(mist,p).rg; }
 void main(){
   vec3 sum=texture2D(sky,at).rgb*4.;
@@ -73,6 +74,14 @@ void main(){
   color=mix(color,vec3(.986,.797,.404),edgeGold);
   color=mix(color,bronze,day);
   float alpha=1.-exp(-energy*(1.14+.45*day));
+  // 호박빛 하늘 앞의 금빛은 희미한 가장자리에서 샴페인색을 거쳐 흰 심지로 번진다.
+  if(road>0.){
+    vec3 tint=mix(vec3(.79,.455,.083),vec3(1.,.843,.394),smoothstep(.025,.42,hot));
+    tint=mix(tint,vec3(1.,.995,.93),smoothstep(.38,1.19,hot));
+    color=mix(color,tint,road);
+    alpha=mix(alpha,1.-exp(-energy*2.28),road);
+    alpha*=1.-road*mobile*smoothstep(1.08,1.34,length(p));
+  }
   if(duskLight>0.){
     float glow=duskLight*(1.-alpha);
     vec3 gold=mix(vec3(1.,.675,.145),vec3(1.,.942,.721),ember);
@@ -113,6 +122,7 @@ export function galaxy(renderer,mobile) {
   const sky=new WebGLRenderTarget(1,1,{type,depthBuffer:false,stencilBuffer:false})
   const mist=new WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false})
   const u={}
+  u.sweep5={value:0}
   for(const name of ['titleBox','middle','last','hint','tabs','photo'])u[name]={value:new Vector4(-2,-2,-1,-1)}
   for(const name of ['clock','intro','breath','selected','age','hero','pointScale','cloudScale','energy',
     'gap','spread','quiet','finale','road','inflow','gold','lap','gain','missing','day','mobile','ratio','height','title','restore','attract','call','row','form','passage','settle','travel','css','sunrise','dawn','dusk','recall','dpr','maskCount','maskFade','veil','automatic','course'])u[name]={value:0}

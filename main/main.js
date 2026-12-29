@@ -83,7 +83,7 @@ window.__sbaMainRun = function(bm, base){
     var asm = root.querySelector('.asm'), pin = root.querySelector('.pin'), tun = root.querySelector('.tun'), last = root.querySelector('.s7'), cta = last.querySelector('.btn');
     var chan = root.querySelector('.chs'), card = root.querySelector('.hl');
     var night = root.querySelector('.nt'), dawn = root.querySelector('.dw'), glow = root.querySelector('.gl'), stick = null;
-    var ways = root.querySelector('.ways'), pics = [].slice.call(root.querySelectorAll('.three .im')), drawn = '';
+    var ways = root.querySelector('.ways'), pics = [].slice.call(root.querySelectorAll('.three .im')), sun5, bands5, core5;
     var reduced = mq('(prefers-reduced-motion: reduce)'), mobile = function(){ return innerWidth <= 760; };
     var hex = null, live = false, asked = false, paused = null, raf = 0, W = 0, H = 0, wasMobile = null;
     var axis = null, sent = {}, demo = 0, demoT = 0, wait = 0, gone = false, free = null;
@@ -158,7 +158,10 @@ window.__sbaMainRun = function(bm, base){
       var P = {x:r[0].x, y:m ? Math.max(H*.27, Math.min(y[0], r[0].y)) : y[0], h:r[0].h};   /* 휴대폰은 첫 자리를 따라 올라가다 넘어간다(빈 자리가 남지 않게) */ function to(x,yy,h,t){ if(t > 0) P = {x:mix(P.x,x,t), y:mix(P.y,yy,t), h:mix(P.h,h,t)}; }
       to(r[1].x, y[1], r[1].h, g1); to(r[2].x, y[2], r[2].h, g2); to(r[3].x, y[3], r[3].h, g3);
       to(W*.5, H*.5, Math.min(H*.66, W*.8), pre);
-      to(r[4].x, Math.max(-H*.26, Math.min(r[4].y, y[4])), r[4].h, step(s,3.7,3.91));   /* 터널을 나오며 다시 모이는 자리. 제목이 올라오기 전에 끝난다 */
+      // 터널을 빠져나온 은하가 먼저 가운데서 빛난 뒤, 글과 사진이 다가오며 제자리에 앉는다.
+      var seat5 = step(s,3.90,3.966);
+      to(mix(W*.5,r[4].x,seat5), mix(H*.414,Math.max(-H*.26,Math.min(r[4].y,y[4])),seat5),
+        mix(Math.min(W*.67,H*.48),r[4].h,seat5), step(s,3.7,3.92));
       var cq = m && cr > -3 ? cst.getBoundingClientRect() : null, ct = cq && cq.height ? step(cr,-2.6,-.5)*(1-step(cr,3.5,4.7)) : 0;
       if(ct) to(W*.5, cq.top + cq.height/2 - b.top, cq.height*.7, ct);   /* 휴대폰: 네 단계를 읽는 동안 은하는 목록 바로 위 제 무대에서 단계 그림이 된다 */
       to(r[5].x, y[5], r[5].h, g5);
@@ -174,7 +177,7 @@ window.__sbaMainRun = function(bm, base){
       /* 자리 읽기는 여기까지 모두 끝낸다. 아래부터는 쓰기만 한다(번갈아 하면 브라우저가 배치를 여러 번 다시 계산한다) */
       var flat = root.classList.contains('flat'), chT = chan.getBoundingClientRect().top; dock(m && s >= 3.93 && s < 5.12); var hit = swap ? true : bar ? false : blocked(s);
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
-      if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat, s);
+      if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat || reduced, s);
 
       var S = sky(s); if((flat || reduced) && s > 4.5){ S.d = 0; S.n = s > 5.17 ? 1 : 0; }   /* 움직임 줄이기·정지 그림: 줄어드는 원 대신 밤과 글이 짧게 한꺼번에 바뀐다 */
       dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); root.classList.toggle('dusk', s > 5.17); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
@@ -182,7 +185,6 @@ window.__sbaMainRun = function(bm, base){
       show(s > (flat || reduced ? 5.17 : eTo ? 5.56 : 5.6) ? 1 : 0, flat || reduced);
       style2('--rd', (1-step(s,2,2.03)).toFixed(2)); style2('--tb', (1-step(s,0,.05)).toFixed(2));
       root.classList.toggle('hero', s < .3); root.classList.toggle('mid', s > .65 && s < 5.12 && (bar || chT > vh - 20)); dodge(hit);
-      if(ways){ style2('--w', flat || reduced ? 1 : step(y[4]-r[4].y, -H*.12, H*.04).toFixed(3)); ways.classList.toggle('on', !flat && !reduced && s > 3.93 && s < 4.6); }
       /* 장면 3: 한 화면에 붙은 채 여섯 역량이 차례로 가운데 선다. u 는 0~5(줄 사이는 소수), 읽는 동안은 정수에 머문다 */
       var u = null, a = null, v = clamp((hd/Math.max(1,hl)*(m?5.5:5.9) - (m?.2:.4))/5)*5;
       if(!flat){ v = rest(qRow, v, 5); a = Math.round(v); if(hd > -H*(m?.1:.2) && s < 2.03) u = v;
@@ -208,13 +210,95 @@ window.__sbaMainRun = function(bm, base){
       if(tb){ var e = tb, t = {x0:(e[0].left-b.left)/W, y0:(e[0].top-b.top)/H, x1:(Math.max(e[0].right,e[1].right)-b.left)/W, y1:(e[1].bottom-b.top)/H};
         put('setTitleBox', [t.x0,t.y0,t.x1,t.y1].map(function(v){ return v.toFixed(3); }).join(), t); }
     }
-    /* 장면 5 의 빛줄기: 육각형 아래 별에서 세 카드로. 자리는 실제 화면에서 재서 그린다 */
-    function wires(m, P, b, flat, s){ if(!flat && (s < 3.6 || s > 4.9)) return; var o = ways.getBoundingClientRect(); if(!o.width) return; var R = P.h/2, cx = P.x+b.left-o.left, cy = P.y+b.top-o.top;
-      var q = pics.map(function(p){ var e = p.getBoundingClientRect(); return {x:e.left+e.width/2-o.left, y:e.top-o.top, h:e.height}; }), key = [m,cx,cy,R,q[0].x,q[0].y,q[2].y].map(Math.round).join(); if(key === drawn) return; drawn = key;
-      var d = m ? q.map(function(p,i){ var o = q[i-1], y = cy+R, e = p.y; return i ? 'M'+p.x+' '+(o.y+o.h)+'V'+e : 'M'+cx+' '+y+'C'+cx+' '+(e-12)+' '+p.x+' '+(e-52)+' '+p.x+' '+e; })   /* 휴대폰: 육각형 아래 별에서 첫 사진으로 휘어 내려가고, 사진과 사진 사이를 잇는다 */
-        : q.map(function(p,i){ var sx = cx+(i-1)*R*.866, sy = cy+(i === 1 ? R : R*.5), e = p.y; return i === 1 ? 'M'+sx+' '+sy+'V'+e : 'M'+sx+' '+sy+'C'+sx+' '+(sy+(e-sy)*.62)+' '+p.x+' '+(sy+(e-sy)*.22)+' '+p.x+' '+e; });
-      if(!ways.firstChild) ways.innerHTML = d.map(function(){ return '<path class="a" pathLength="1"/><path class="f" pathLength="1"/><path class="f f2" pathLength="1"/>'; }).join('');
-      for(var i=0;i<9;i++) ways.children[i].setAttribute('d', d[i/3|0]); }
+    /* 장면 5. 하늘과 줄기와 사진은 한 번 잰 좌표를 공유한다. 시계로 돌리는 빛은 CSS에 맡긴다. */
+    function rig5(){
+      sun5 = dawn.parentNode.querySelector('.sun5') || document.createElement('i');
+      sun5.className = 'sun5'; if(!sun5.parentNode) dawn.after(sun5);
+      var strands = 'mist5 haze5 amber5 gold5 axis5 hair5 spark5 pulse5 dots5'.split(' ');
+      ways.innerHTML = pics.map(function(){
+        return '<g>'+strands.map(function(k){ return '<path class="'+k+'" pathLength="1"/>'; }).join('')+'</g>';
+      }).join('');
+      var sparks = ways.parentNode.querySelector('.sparks5') || document.createElement('div');
+      sparks.className = 'sparks5'; sparks.setAttribute('aria-hidden','true');
+      sparks.innerHTML = '<i class="core5"></i>';
+      if(!sparks.parentNode) ways.after(sparks);
+      core5 = sparks.firstChild;
+      var section = ways.closest('.s5');
+      on(document,'visibilitychange',function(){ section.classList.toggle('pause5',document.hidden); });
+      bands5 = pics.map(function(el,i){
+        if(!el.querySelector('.rim5')) el.insertAdjacentHTML('beforeend','<svg class="rim5" aria-hidden="true"><rect pathLength="1"/><rect pathLength="1"/></svg>');
+        var beam = ways.children[i], tail = document.createElement('div');
+        tail.innerHTML = '<i class="tip5"></i>'+'<i class="grain5"></i>'.repeat(12);
+        for(var j=1;j<tail.children.length;j++) tail.children[j].style.setProperty('--delay5',(-j*.54-i*.67)+'s');
+        sparks.appendChild(tail);
+        return {el:el, beam:beam, tail:tail, paths:[].slice.call(beam.children)};
+      });
+    }
+    function wires(m, P, b, still, s){
+      if(s < 3.62 || s > 4.9){
+        if(sun5 && !ways.hidden5){
+          ways.hidden5 = true; style(sun5,'display','none');
+          style(ways,'visibility','hidden'); style(core5.parentNode,'visibility','hidden');
+          ways.parentNode.classList.remove('near5');
+          bands5.forEach(function(k){ k.beam.classList.remove('flow5'); k.tail.classList.remove('flow5'); k.el.classList.remove('run5'); });
+        }
+        return;
+      }
+      var o = ways.getBoundingClientRect(); if(!o.width) return;
+      var cx = P.x+b.left-o.left, cy = P.y+b.top-o.top;
+      var q = pics.map(function(p){ return p.getBoundingClientRect(); });
+      var heading = root.querySelector('.top5 .t2'), lead = root.querySelector('.top5 .lead');
+      range.selectNodeContents(heading); var left = range.getBoundingClientRect();
+      range.selectNodeContents(lead); var right = range.getBoundingClientRect();
+      // PC 양 갈래는 긴 쪽 글줄을 기준으로 똑같이 휘고, 휴대폰은 설명 아래에서만 왼쪽으로 돈다.
+      var room = Math.min(cx+o.left-left.right,right.left-o.left-cx);
+      var bend = Math.max(0,room-32), bottom = Math.max(left.bottom,right.bottom)-o.top;
+      if(!sun5) rig5();
+      ways.parentNode.classList.toggle('near5',!still && q[q.length-1].bottom>b.top);
+      if(ways.hidden5){
+        ways.hidden5 = false; style(ways,'visibility',''); style(core5.parentNode,'visibility','');
+      }
+      style(sun5,'display',P.y+1.6*P.h<0 || P.y-1.6*P.h>H ? 'none' : '');
+      style(sun5,'opacity',(still ? 1 : step(s,3.67,3.875)*(1-step(s,4,4.06))).toFixed(3));
+      style(sun5,'transform','translate3d('+P.x.toFixed(2)+'px,'+P.y.toFixed(2)+'px,0) scale('+(P.h/200).toFixed(4)+')');
+      style(core5,'transform','translate3d('+cx+'px,'+cy+'px,0)');
+      style(core5,'opacity',still ? '1' : step(s,3.84,3.93).toFixed(3));
+      var landed = 0;
+      bands5.forEach(function(k,i){
+        var e = q[i], tx = e.left+e.width*.5-o.left, ty = e.top-o.top, prior = m && i ? q[i-1] : null;
+        var sx = prior ? tx : cx, sy = prior ? prior.bottom-o.top : cy, dy = ty-sy, dx = tx-sx;
+        var turn = Math.min((ty-bottom)*.82,m ? 43 : 58), dir = dx < 0 ? -1 : 1;
+        var arm = m ? Math.min(74,Math.abs(dx)*.33) : Math.min(bend,Math.abs(dx)*.53);
+        function curve(lift){
+          var x = sx+dir*arm, y = ty-turn+lift, tail = (tx-x)*.43;
+          if(prior || (!m && i===1)) return ['M',sx,sy,'C',sx+lift,sy+dy*.35,tx-lift*1.4,sy+dy*.72,tx,ty];
+          return ['M',sx,sy,'C',sx+dir*arm*(m ? .04 : .13)+lift,sy+dy*.60,x-tail*.97,y-turn*.75,x,y,
+            'C',x+tail,y+turn*.78,tx,ty-turn*.96,tx,ty];
+        }
+        var d = curve(0).join(' ');
+        if(k.d !== d){
+          k.d = d; var fine = curve(m ? 7 : 14).join(' ');
+          k.paths.forEach(function(path,j){ path.setAttribute('d',j===5 || j===6 ? fine : d); });
+          k.tail.style.setProperty('--route5','path("'+d+'")');
+        }
+        var line = (e.top-b.top)/H, at = m ? .67 : .79-.043*i;
+        var span = prior ? .12 : Math.max(.16,(m ? .54 : .65)+(ty/H)-at);
+        var t = clamp(1+(at-line)/span), reach = still ? 1 : t*t*(2-t);
+        var on = !still && !document.hidden && e.bottom > b.top && sy+o.top < b.bottom;
+        if(k.reach !== reach){
+          k.reach = reach;
+          [k.beam,k.tail].forEach(function(el){
+            el.style.setProperty('--reach5',reach.toFixed(4));
+            style(el,'opacity',step(reach,0,.06).toFixed(3));
+          });
+          if(reach===1) k.el.style.setProperty('--wait5',(!still && on ? landed++*85 : 0)+'ms');
+          k.el.classList.toggle('lit5',reach===1);
+        }
+        k.beam.classList.toggle('flow5',on && reach===1 && e.top > b.top);
+        k.tail.classList.toggle('flow5',on && reach>0 && e.top > b.top && !prior);
+        k.el.classList.toggle('run5',on && e.top < b.bottom);
+      });
+    }
     /* 따라오는 버튼은 글줄 · 다른 버튼과 겹치는 동안 비켜 있고, 빈 곳이 되면 0.3초 뒤 돌아온다 */
     var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl,.lec-list')), back = 0, range = document.createRange();
     function blocked(s){ if(s <= .65 || s >= 5.12) return null; var w = goB.offsetWidth + 16, h = goB.offsetHeight + 12, x = innerWidth - w - (innerWidth <= 760 ? 60 : 8), y = innerHeight - h - (innerWidth <= 760 ? 10 : 24), hit = false;
@@ -229,7 +313,10 @@ window.__sbaMainRun = function(bm, base){
     function call(on){ if(!hex || !hex.setCTA) return; if(!on){ hex.setCTA(null); return; } var q = cta.getBoundingClientRect(), b = box.getBoundingClientRect(); hex.setCTA({x:(q.left+q.width/2-b.left)/b.width, y:(q.top+q.height/2-b.top)/b.height}); }
     ['pointerenter','focus'].forEach(function(n){ on(cta, n, function(){ call(true); }); }); ['pointerleave','blur'].forEach(function(n){ on(cta, n, function(){ call(false); }); });
     function ask(){ if(!raf) raf = requestAnimationFrame(update); }
-    on(window, 'scroll', ask, {passive:true});
+    // 장면 5에서는 이미 예약된 WebGL 그리기보다 먼저 심지와 줄기를 함께 옮긴다.
+    on(window, 'scroll', function(){
+      if(sent.s>3.6 && sent.s<4.32){ cancelAnimationFrame(raf); update(); } else ask();
+    }, {passive:true});
     on(window, 'resize', function(){ stick = null; if(hex && hex.resize) hex.resize(); ask(); });
     on(document, 'visibilitychange', ask);
     var ro = window.ResizeObserver ? new ResizeObserver(ask) : null; if(ro) ro.observe(root);        /* 그림 · 강의 목록이 늦게 들어와 자리가 밀릴 때 */
