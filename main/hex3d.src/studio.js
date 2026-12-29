@@ -75,7 +75,10 @@ void main(){
   color=mix(color,vec3(.986,.797,.404),edgeGold);
   color=mix(color,bronze,day);
   // 빈 꼭짓점만 별도 채널에 담아 금빛 사이에 코랄색 잔불을 남긴다.
-  if(sampleLight.a>0.)color=mix(color,vec3(.851,.467,.341),clamp(1.35*sampleLight.a/max(.001,energy),0.,1.));
+  if(sampleLight.a>0.){
+    vec3 coal=mix(vec3(.851,.467,.341),vec3(1.,.85,.69),smoothstep(.73,1.55,hot));
+    color=mix(color,coal,clamp(1.35*sampleLight.a/max(.001,energy),0.,1.));
+  }
   float alpha=1.-exp(-energy*(1.14+.45*day));
   // 호박빛 하늘 앞의 금빛은 희미한 가장자리에서 샴페인색을 거쳐 흰 심지로 번진다.
   if(road>0.){

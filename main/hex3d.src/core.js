@@ -204,8 +204,11 @@ void main() {
     float tail=1.-t;
     vec2 river=star(4.-.44*tail*tail+.09*(q-.5))* (1.+.97*tail);
     float join=(1.-smoothstep(.32,.95,t))*incoming;
-    xy=mix(xy,river,join);
-    z+=.19*join;
+    // 가루만 흘러들게 하고 잔불이 있던 별은 원래 꼭짓점에서 다시 켜진다.
+    if(!anchor){
+      xy=mix(xy,river,join);
+      z+=.19*join;
+    }
     lum+=look.y*incoming*(1.-gold)*smoothstep(.05,.42,inflow)*(.64+1.32*bell((t-.74)/.28));
     mint=(1.-gold)*smoothstep(.0,.19,inflow)*smoothstep(.02,.36,incoming);
   }
@@ -421,7 +424,7 @@ void main() {
 `
 
 export const fragmentShader = `
-uniform float sunrise, road;
+uniform float sunrise, road, clock;
 varying vec4 light;
 void main() {
   vec2 q=gl_PointCoord*2.-1.;
@@ -429,12 +432,7 @@ void main() {
   if(rr>1.)discard;
   float d=sqrt(rr), k=floor(light.z+.5);
   float e;
-  if(k==13.) {
-    // 사라진 꼭짓점은 속이 빈 빛무리와 꺼져 가는 작은 불씨만 남긴다.
-    float opening=smoothstep(.014,.092,.36-q.y+.14*q.x);
-    float ring=exp(-abs(d-.365)*68.)*opening;
-    e=2.12*ring+1.85*exp(-rr*388.)+.25*exp(-rr*15.)+.11*exp(-rr*3.);
-  } else if(k==4.||k==8.) {
+  if(k==4.||k==8.||k==13.) {
     float spin=(light.w-.5)*.91;
     q=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
     // 세 축을 따라 떨어지는 여섯 갈래 회절광과 두 겹의 부드러운 빛무리.
@@ -442,7 +440,14 @@ void main() {
     float x=min(crossLine.x,min(crossLine.y,crossLine.z));
     float reach=.74+.21*sin(light.w*8.+(x==crossLine.x?0.:x==crossLine.y?2.:4.));
     float ray=(exp(-x*133.)+.24*exp(-x*34.))*pow(max(0.,1.-d/reach),2.34);
-    e=4.*exp(-rr*779.)+1.74*exp(-rr*178.)+1.24*ray+.53*exp(-rr*24.)+.17*exp(-rr*4.8);
+    if(k==13.){
+      // 나머지 다섯 별과 같은 회절축 위에서 한쪽으로 기우는 코랄 잔광.
+      vec2 drift=vec2(sin(4.1*clock+.3),cos(3.1*clock))*.037;
+      vec2 a=q+drift+vec2(.078,-.021),b=q-drift-vec2(.04,-.064);
+      float haze=.48*exp(-dot(a,a)*32.)+.32*exp(-dot(b,b)*16.);
+      float wick=3.72*exp(-rr*1000.)+.82*exp(-rr*192.);
+      e=wick+haze+.139*exp(-rr*5.1)+.51*ray*(.66+.34*sin(clock*8.));
+    } else e=4.*exp(-rr*779.)+1.74*exp(-rr*178.)+1.24*ray+.53*exp(-rr*24.)+.17*exp(-rr*4.8);
   } else if(k==5.) {
     float hexD=max(abs(q.x),.5*abs(q.x)+.8660254*abs(q.y));
     float radial=hexD*hexD;

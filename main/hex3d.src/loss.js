@@ -12,12 +12,14 @@ void loss(inout vec2 xy,inout float z,inout float px,inout float lum,inout float
     lum*=1.+gap*rim*1.45*pulse;
     if(k==0. && dist<.61) {
       float ghost=gap*(1.-smoothstep(.43,.60,dist));
-      xy=mix(xy,hex(a),ghost);
+      // 실선의 흔적은 변 위에 드문드문 남은 작은 빛알로만 보인다.
+      vec2 fleck=vec2(p-.5,q-.5)*(.005+.024*seed);
+      xy=mix(xy,hex(a)+fleck,ghost);
       z*=1.-ghost;
-      float dash=1.-smoothstep(.12,.25,abs(fract(dist*15.)-.5));
-      float trace=dash*smoothstep(.078,.10,dist)*(.34+.54*pulse);
+      float trace=step(.75-.135*mobile,seed)*smoothstep(.012,.091,dist);
+      trace*=(.28+.54*q*q)*(.74+.26*pulse);
       lum=mix(lum,trace,ghost);
-      px=mix(px,2.15+.42*mobile,ghost);
+      px=mix(px,1.52+1.09*p+.33*mobile,ghost);
     }
   }
   if((k==3. || k==9. || k==12.) && dist<.72)lum*=1.-gap*(1.-smoothstep(.24,.72,dist));
@@ -33,8 +35,13 @@ void loss(inout vec2 xy,inout float z,inout float px,inout float lum,inout float
   if(vacant) {
     mark=13.;
     xy=socket;
-    px=92.+15.*mobile;
-    lum=reveal*(1.32+.24*sin(3.2*clock)+.14*sin(7.3*clock+.8));
+    // 5초에 한 번, 먼저 약하게 들고 다시 밝아진 뒤 긴 여운만 남는다.
+    float t=fract(.2*clock+.18);
+    float spark=bell((t-.111)/.063)*.52+bell((t-.265)/.109);
+    float after=smoothstep(.14,.26,t)*(1.-smoothstep(.31,.91,t));
+    float flutter=.88+.08*sin(24.*clock)+.04*sin(37.*clock+.9);
+    px=138.+24.*mobile;
+    lum=reveal*(.102+(.91*spark+.62*after)*flutter);
   } else {
     // 양쪽 안쪽 궤도에서도 틈을 향해 가느다란 빛이 휘어 들지만 한 뼘 앞에서 멎는다.
     if(q<.29) {
@@ -51,12 +58,12 @@ void loss(inout vec2 xy,inout float z,inout float px,inout float lum,inout float
       return;
     }
     float t=fract(life.z+clock*(.29+.16*p));
-    float spread=(p+q+seed-1.645)*(.018+.27*t*t);
+    float spread=(p+q+seed-1.645)*(.012+.27*t*t);
     float drift=-.17*t+.115*t*t+.034*t*sin(7.*t+3.14*p);
-    xy=socket+turn(.21)*vec2(drift+spread,-.036-.25*t-.87*t*t);
+    xy=socket+turn(.21)*vec2(drift+spread,-.003-.27*t-.88*t*t);
     z=(q-.5)*(.022+.41*t);
     px=(1.8+3.7*seed*seed)*(.88+.24*t);
-    float fade=smoothstep(.035,.19,t)*(1.-smoothstep(.61,1.,t));
+    float fade=smoothstep(.01,.16,t)*(1.-smoothstep(.61,1.,t));
     float amount=.53+.47*leakFlow;
     lum=reveal*fade*(.42+1.14*q*q)*smoothstep(.32+.45*seed,1.,gap);
     lum*=1.-smoothstep(amount-.18,amount+.025,p);
