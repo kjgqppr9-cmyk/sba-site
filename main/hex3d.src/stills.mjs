@@ -22,7 +22,8 @@ async function trim(img,slot) {
     return n>.06?[sx/n,sy/n]:null
   }
   let top=peak(-1),bottom=peak(1)
-  if(slot===5) { top=[w/2,h/2-half]; bottom=[w/2,h/2+half] }
+  // 기울어진 새벽 은하는 양 끝 별이 달라도 심지가 빛줄기의 시작점에 놓이게 한다.
+  if(slot===4||slot===5) { top=[w/2,h/2-half]; bottom=[w/2,h/2+half] }
   if(!top||!bottom)throw Error('별 중심을 찾지 못한 장면 '+(slot+1))
   const width=Math.round((bottom[1]-top[1])/.8)
   const left=Math.round((top[0]+bottom[0]-width)*.5), y0=Math.round((top[1]+bottom[1]-width)*.5)
@@ -62,6 +63,12 @@ await withBrowser(async browser=>{
         raw[n-2]=day?103+32*wash:cool?191+53*wash:179+59*wash
         raw[n-1]=day?24+12*wash:cool?155+54*wash:77+114*wash
         if(coral){raw[n-3]=217;raw[n-2]=119;raw[n-1]=87}
+        if(i===4){
+          const core=Math.max(0,(alpha-130)/125)
+          raw[n-3]=215+40*wash
+          raw[n-2]=134+77*wash+42*core
+          raw[n-1]=36+60*wash+140*core
+        }
         raw[n]=alpha
       }
       webp=await sharp(raw,{raw:{width:size,height:size,channels:4}})

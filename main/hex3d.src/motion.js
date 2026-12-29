@@ -29,7 +29,7 @@ export function pose(state,time,drag,field,dpr,dt) {
   const index=Math.min(5,Math.floor(s)), t=smooth(s-index)
   const rot=k=>rad*(poses[index][k]*(1-t)+poses[index+1][k]*t)
   const hero=1-smooth(s/.62), spread=between(s,1.36,2,2,2.18)
-  const road=between(s,3.72,4,4,4.65), quiet=between(s,4.16,4.96,5.03,5.82)
+  const road=between(s,3.68,3.895,4.025,4.55), quiet=between(s,4.16,4.96,5.03,5.82)
   const finale=smooth((s-5.07)/.93)
   const recall=clamp((s-5.03)/.79), dusk=between(s,5.12,5.34,5.52,5.68)
   // 카메라는 중심이 정렬되면 곧게 전진한다. 되감아도 같은 깊이를 지나간다.
@@ -45,7 +45,9 @@ export function pose(state,time,drag,field,dpr,dt) {
   const orbit=time*Math.PI*2/20.8
   const spin=hero*.11*Math.sin(orbit)
   rig.rotation.set(align*rot(0)*(1-smallEnd)+hero*(drag.pitch+drag.y*.105+.063*Math.cos(orbit)),align*rot(1)+hero*(drag.yaw+drag.x*.16+.081*Math.sin(orbit+.73)),align*rot(2)+spin,'YXZ')
-  rig.position.y=road*.01285
+  rig.position.y=0
+  // 새벽에는 여섯 꼭짓점이 자유롭게 돌아도 빛줄기의 원점은 투영 중심에 남는다.
+  u.sweep5.value=smooth((s-3.875)/.158)
   if(axis!==state.shown){
     state.shown=axis
     state.picked=time

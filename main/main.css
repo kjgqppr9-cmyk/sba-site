@@ -680,4 +680,90 @@
   .mx .s7{height:auto;min-height:calc(var(--sh)*1.08)}
   .mx .s7 .drift{--below:120px;height:calc(var(--sh)*.75 + var(--below))}
   #body:has(.mx .drift) [data-block-id="6a22653cd9b0ab5129c884eb"] .sba-ft{padding-top:120px}
+/* ═══ 2차 B ═══ */
+/* 별자리가 놓인 반지름은 100px. 하늘 위에서 은하와 같은 비율로 커졌다 작아진다. */
+.mx .sun5{position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;opacity:0;pointer-events:none;
+  background:radial-gradient(closest-side,#fffef3 0,#fff1b8 2%,#ffbf41 5%,#cb7c18 11%,#905414 18%,#81501d 24%,#a56d29 29%,#d1984a 34%,#efc273 40%,rgba(252,211,130,.59) 49%,rgba(255,229,171,.43) 59%,rgba(251,234,195,.2) 74%,rgba(251,239,195,0) 100%)}
+.mx .s5 .three figure[data-rv],.mx .s5 .top5 .lead{translate:none;opacity:1;transition:none}
+.mx .s5 .ways g{opacity:0}
+.mx .s5 .ways path{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--reach5));stroke-linejoin:round}
+.mx .s5 .ways .mist5{stroke:#ffc747;stroke-width:28;stroke-opacity:.065}
+.mx .s5 .ways .haze5{stroke:#ffbe31;stroke-width:16;stroke-opacity:.12}
+.mx .s5 .ways .amber5{stroke:#efa625;stroke-width:9;stroke-opacity:.23}
+.mx .s5 .ways .gold5{stroke:#e49c1c;stroke-width:4.4;stroke-opacity:.66}
+.mx .s5 .ways .axis5{stroke:#fffef0;stroke-width:2.3}
+.mx .s5 .ways .hair5{stroke:#e9aa2a;stroke-width:1;stroke-opacity:.65}
+.mx .s5 .ways .spark5{stroke:#fbca53;stroke-width:1.7;stroke-opacity:.46}
+.mx .s5 .ways .pulse5,.mx .s5 .ways .dots5{opacity:0}
+.mx .s5 .ways .flow5 .pulse5,.mx .s5 .ways .flow5 .dots5{opacity:1;animation:mxFiveFlow 2.8s linear infinite}
+.mx .s5 .ways .flow5 .pulse5{animation-name:mxFivePulse}
+.mx .s5 .ways .pulse5{stroke:#fffff5;stroke-width:4;stroke-dasharray:.047 .953}
+.mx .s5 .ways .dots5{stroke:#fff7c7;stroke-width:3.8;stroke-dasharray:.001 .072 .002 .114 .001 .167 .001 .142}
+.mx .s5 .ways .flow5 .dots5{animation-duration:4.2s}
+.mx .s5 .ways g:nth-child(2) path{animation-delay:-1s}
+.mx .s5 .ways g:nth-child(3) path{animation-delay:-2s}
+@keyframes mxFiveFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
+@keyframes mxFivePulse{0%{stroke-dashoffset:0;stroke-width:2;opacity:.3}55%{stroke-width:6;opacity:1}100%{stroke-dashoffset:-1;stroke-width:2;opacity:.3}}
+/* 심지와 머리를 한 점에 포개고 빛알도 줄기와 같은 곡선을 따라 흘린다. */
+.mx .s5 .sparks5{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mx .sparks5 i{position:absolute;left:0;top:0;width:0;height:0}
+.mx .sparks5 .core5{z-index:1}
+.mx .sparks5 .core5::before,.mx .sparks5 .tip5::before{content:"";position:absolute;inset:-48px;border-radius:50%;
+  background:radial-gradient(closest-side,#fff 0,#ffffed 7%,#fff2a4 14%,rgba(255,201,61,.76) 26%,rgba(255,197,31,.29) 51%,rgba(255,186,40,0))}
+.mx .sparks5 .core5::after,.mx .sparks5 .tip5::after{content:"";position:absolute;inset:-33px -52px;background:#fffef4;
+  clip-path:polygon(0 50%,44% 46%,48% 39%,50% 0,52% 39%,56% 46%,100% 50%,56% 54%,52% 61%,50% 100%,48% 61%,44% 54%)}
+.mx .sparks5 .core5::after{background:radial-gradient(closest-side,#fff 10%,rgba(255,255,235,.85) 34%,rgba(255,248,210,0));
+  clip-path:polygon(0 50%,44% 47%,32% 0,50% 40%,68% 0,56% 47%,100% 50%,56% 53%,68% 100%,50% 60%,32% 100%,44% 53%)}
+.mx .sparks5 .tip5,.mx .sparks5 .grain5{offset-path:var(--route5);offset-distance:calc(100% * var(--reach5));offset-rotate:0deg}
+.mx .sparks5 .tip5::before{inset:-30px}
+.mx .sparks5 .tip5::after{inset:-16px -27px}
+.mx .sparks5 .grain5{opacity:0;offset-rotate:auto;--drift5:8px;--delay5:0s;--speed5:2.33s}
+.mx .sparks5 .grain5::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(closest-side,#fffdeb 16%,#ffb826 24%,rgba(255,189,46,.46) 42%,transparent)}
+.mx .sparks5 .grain5:nth-child(2n){--drift5:-6px;--speed5:2.85s}
+.mx .sparks5 .grain5:nth-child(3n){--drift5:13px;--speed5:3.48s}
+.mx .sparks5 .grain5:nth-child(4n){--drift5:-12px;--speed5:3.1s}
+.mx .sparks5 .grain5:nth-child(3n)::before{inset:-4px;background:radial-gradient(closest-side,#df971b 22%,rgba(245,184,42,.55) 34%,transparent)}
+.mx .sparks5 .flow5 .grain5{animation:mxFiveGrain var(--speed5) var(--delay5) linear infinite}
+@keyframes mxFiveGrain{
+  0%{offset-distance:0%;opacity:0;transform:none}14%,82%{opacity:1}
+  48%{transform:translateY(var(--drift5))}77%{transform:translateY(calc(var(--drift5) * -.33))}
+  100%{offset-distance:calc(100% * var(--reach5));opacity:0;transform:none}
+}
+/* 윗변에서 터진 빛이 내려가며 어둠을 걷고 사진 한 바퀴를 돈다. */
+.mx .s5 .im{position:relative;isolation:isolate;--corner5:16px;--start5:-.166}
+.mx .s5 .near5 .im,.mx .s5 .near5 .im::before{will-change:transform}
+.mx .s5 .near5 .im::after{will-change:opacity}
+.mx .s5 .im::before,.mx .s5 .im::after,.mx .s5 .rim5{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+.mx.live .s5 .im::before{height:210%;transform:translateY(-58%);
+  background:radial-gradient(ellipse 108% 58% at 50% 0,transparent 42%,rgba(255,218,123,.34) 59%,rgba(255,244,193,.71) 72%,rgba(255,203,81,.51) 76%,rgba(10,32,24,.54) 96%,rgba(10,32,24,.6))}
+.mx .s5 .im::after{opacity:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(233,187,92,.77), inset 0 8px 24px rgba(255,208,101,.2);
+  background:radial-gradient(ellipse 58% 31% at 50% 0,#fffcdf 0,rgba(255,226,140,.65) 14%,rgba(255,213,114,0) 100%)}
+.mx .s5 .im.lit5::after{opacity:.7}
+.mx.live .s5 .im.lit5::before{transform:translateY(50%);animation:mxFiveLight 1.1s var(--wait5) cubic-bezier(.25,.46,.32,1) both}
+.mx.live .s5 .im.lit5::after{animation:mxFiveLand 1.5s var(--wait5) ease-out both}
+.mx .s5 .rim5{width:100%;height:100%;z-index:2}
+.mx .s5 .rim5 rect{x:1.5px;y:1.5px;width:calc(100% - 3px);height:calc(100% - 3px);rx:calc(var(--corner5) - 1.5px);fill:none;stroke-linecap:round;stroke:#ffce55;stroke-width:2.8;stroke-dasharray:.18 .82;opacity:0}
+.mx .s5 .rim5 rect+rect{stroke:#fffde9;stroke-width:1.7;stroke-dasharray:.047 .953}
+.mx.live .s5 .lit5 .rim5 rect{animation:mxFiveRim 1.4s calc(.4s + var(--wait5)) cubic-bezier(.37,.12,.27,1) both}
+.mx.live .s5 .lit5:not(.run5)::before,.mx.live .s5 .lit5:not(.run5)::after,.mx.live .s5 .lit5:not(.run5) rect{animation-play-state:paused}
+.mx .s5.pause5 .ways path,.mx .s5.pause5 .grain5,.mx .s5.pause5 .im::before,.mx .s5.pause5 .im::after,.mx .s5.pause5 .rim5 rect{animation-play-state:paused!important}
+@keyframes mxFiveLight{from{transform:translateY(-58%)}to{transform:translateY(50%)}}
+@keyframes mxFiveLand{0%{opacity:0}7%,32%{opacity:1}100%{opacity:.7}}
+@keyframes mxFiveRim{0%,100%{opacity:0}8%,84%{opacity:1}from{stroke-dashoffset:var(--start5)}to{stroke-dashoffset:calc(var(--start5) - 1)}}
+@media(max-width:760px){
+  .mx .s5 .top5{margin-right:0}
+  .mx .s5 .t2{font-size:min(12.3vw,66px)}
+  .mx .s5 .hub .slot{width:min(30vw,28svh)}
+  .mx .sparks5 .core5::before{inset:-27px}
+  .mx .sparks5 .core5::after{inset:-17px -23px}
+  .mx .sparks5 .tip5::before{inset:-21px}
+  .mx .sparks5 .tip5::after{inset:-10px -16px}
+  .mx .s5 .im{--corner5:14px;--start5:-.085}
+  .mx .s5 .ways g+g .hair5,.mx .s5 .ways g+g .spark5,.mx .s5 .ways g+g .dots5{display:none}
+  .mx .s5 .ways .gold5{stroke-width:4}
+  .mx .s5 .ways .axis5{stroke-width:1.9}
+  .mx .s5 .ways .mist5{stroke-width:21}
+}
+@media(prefers-reduced-motion:reduce){
+  .mx .s5 .ways .flow5 path,.mx .sparks5 .flow5 .grain5,.mx.live .s5 .im.lit5::before,.mx.live .s5 .im.lit5::after,.mx.live .s5 .lit5 .rim5 rect{animation:none}
 }
