@@ -34,7 +34,12 @@ html[data-sba-blog="dark"] #bottom [data-block-type][data-block-id="6a1f1fcc0ec2
 }
 
 /* 식스샵의 등장 효과가 두 블록을 서로 다른 높이로 밀지 않게 한다. */
-#body [data-block-type]:has(.sba-ft),#bottom [data-block-type][data-block-id="6a1f1fcc0ec22de225a9020a"]{
+#body [data-block-type]:has(.sba-ft){
+  opacity:1 !important;transform:none !important;animation:none !important;transition:none !important;
+}
+/* 구형 브라우저가 앞의 선택자를 버려도 회사 정보 블록은 제자리에 둔다. */
+#body.mx-drift [data-block-id="6a22653cd9b0ab5129c884eb"],
+#bottom [data-block-type][data-block-id="6a1f1fcc0ec22de225a9020a"]{
   opacity:1 !important;transform:none !important;animation:none !important;transition:none !important;
 }
 

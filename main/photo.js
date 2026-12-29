@@ -134,38 +134,55 @@ void main(){
 async function renderer(canvas, img, closed){
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false});
   if(!gl) return null;
-  const prog = gl.createProgram();
-  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh,src);
-    gl.compileShader(sh);
-    gl.attachShader(prog,sh);
-    gl.deleteShader(sh);
-  }
-  const asyncLink=gl.getExtension('KHR_parallel_shader_compile');
-  gl.linkProgram(prog);
-  // 동기식 링크 결과 조회로 첫 스크롤을 막지 않는다.
-  if(asyncLink){
-    while(!closed() && !gl.isContextLost() && !gl.getProgramParameter(prog,asyncLink.COMPLETION_STATUS_KHR)){
-      await new Promise(resolve=>setTimeout(resolve,24));
-    }
-  }
-  if(closed() || gl.isContextLost()){ gl.deleteProgram(prog); return null; }
-  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
+  let prog,tex,released=false;
   const loc = {};
-  for(const key of ['mode','box','grid','crop','screen','phone','target','eye','phase','gleam'])
-    loc[key]=gl.getUniformLocation(prog,key);
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
-  gl.enable(gl.BLEND);
+  function dispose(){
+    if(released) return;
+    released=true;
+    if(tex) gl.deleteTexture(tex);
+    if(prog) gl.deleteProgram(prog);
+    if(!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  try{
+    prog = gl.createProgram();
+    for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh,src);
+      gl.compileShader(sh);
+      gl.attachShader(prog,sh);
+      gl.deleteShader(sh);
+    }
+    const asyncLink=gl.getExtension('KHR_parallel_shader_compile');
+    gl.linkProgram(prog);
+    // 동기식 링크 결과 조회로 첫 스크롤을 막지 않는다.
+    if(asyncLink){
+      const until=performance.now()+4800;
+      let count=0;
+      while(!closed() && !gl.isContextLost() && !gl.getProgramParameter(prog,asyncLink.COMPLETION_STATUS_KHR)){
+        if(++count>=200 || performance.now()>=until) throw Error('사진 셰이더 준비 시간 초과');
+        await new Promise(resolve=>setTimeout(resolve,24));
+      }
+    }
+    if(closed() || gl.isContextLost()){ dispose(); return null; }
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    for(const key of ['mode','box','grid','crop','screen','phone','target','eye','phase','gleam'])
+      loc[key]=gl.getUniformLocation(prog,key);
+    tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+    gl.enable(gl.BLEND);
+  }catch(error){
+    dispose();
+    throw error;
+  }
   let W,H,X,Y,A,B,N,mobile,blank=false;
   function size(view,art){
     const v=view.getBoundingClientRect(), a=art.getBoundingClientRect();
+    if(!(v.width>0 && v.height>0 && a.width>0 && a.height>0)) return false;
     W=v.width; H=v.height; A=a.width; B=a.height; X=a.left-v.left; Y=a.top-v.top;
     mobile=getComputedStyle(art).gridRowStart==='auto';
     const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1900000/(W*H)));
@@ -179,6 +196,7 @@ async function renderer(canvas, img, closed){
     const nx=Math.ceil(A/gap), ny=Math.ceil(B/gap);
     gl.uniform2f(loc.grid,nx,ny);
     N=nx*ny;
+    return true;
   }
   function draw(t,x,y){
     const out=t>0, mix=ease(-.315,-.066,t)*(1-ease(.315,.575,t));
@@ -210,7 +228,7 @@ async function renderer(canvas, img, closed){
     gl.uniform1i(loc.mode,3);
     gl.drawArrays(gl.POINTS,0,6);
   }
-  return {size,draw,dispose(){gl.deleteTexture(tex); gl.deleteProgram(prog);}};
+  return {size,draw,dispose};
 }
 
 function ease(a,b,x){
@@ -241,7 +259,7 @@ export function mount(card,ask,offs){
     clear();
     ro.disconnect();
     img.removeEventListener('load',start);
-    img.removeEventListener('error',retry);
+    img.removeEventListener('error',stop);
     canvas.removeEventListener('webglcontextlost',stop);
     view.removeEventListener('pointermove',move);
     view.removeEventListener('pointerleave',reset);
@@ -263,7 +281,10 @@ export function mount(card,ask,offs){
     if(!active){x=y=tx=ty=0;prev=null;return;}
     // 화면 중앙을 0으로 잡아 아래위로 같은 자리에서 같은 그림을 보여 준다.
     const t=Math.max(-.94,Math.min(.88,(b.top+b.height*.5-r.top-r.height*.5)/b.height));
-    if(dirty){gpu.size(view,art);dirty=false;prev=null;}
+    if(dirty){
+      if(!gpu.size(view,art)){ clear(); return; }
+      dirty=false;prev=null;
+    }
     if(prev===t && x===tx && y===ty) return;
     x+=.16*(tx-x); y+=.16*(ty-y);
     if(Math.abs(tx-x)+Math.abs(ty-y)<.05){x=tx;y=ty;} else ask();
@@ -278,12 +299,6 @@ export function mount(card,ask,offs){
       if(prev===null) card.classList.add('lit');
       prev=t;
     }
-  }
-  function retry(){
-    stop();
-    img.removeAttribute('crossorigin');
-    // 손님 브라우저가 픽셀 접근을 막아도 같은 주소를 일반 사진으로 한 번 더 요청한다.
-    img.src=img.src;
   }
   async function start(){
     if(dead||!img.naturalWidth) return;
@@ -304,10 +319,11 @@ export function mount(card,ask,offs){
     ask();
   }
   offs.push(stop);
-  if(img.complete){if(img.naturalWidth) start();else retry();}
+  if(img.complete){if(img.naturalWidth) start();else stop();}
   else{
-    img.addEventListener('error',retry,{once:true});
+    img.addEventListener('error',stop,{once:true});
     img.addEventListener('load',start,{once:true});
     img.loading='eager';
   }
+  return stop;
 }

@@ -117,10 +117,16 @@ window.__sbaMainRun = function(bm, base){
   function starfall(last, on, offs){
     var band = last.querySelector('.drift'), slot = last.querySelector('.slot');
     if(!band) return;
+    // :has()가 없어도 아래 블록이 별가루 자리를 비워 두게 한다.
+    var body = band.closest('#body');
+    if(body){
+      body.classList.add('mx-drift');
+      offs.push(function(){ body.classList.remove('mx-drift'); });
+    }
     var sky = band.firstElementChild.getContext('2d'), dust = band.lastElementChild.getContext('2d');
     if(!sky || !dust) return;
     var calm = matchMedia('(prefers-reduced-motion: reduce)'), active = false, frame = 0, start = 0, next = 0, time = 0;
-    var W, H, base, origin, spread, small, grains = [], seed;
+    var W, H, base, origin, spread, small, density, grains = [], seed;
     function random(){ seed = seed * 16807 % 2147483647; return seed / 2147483647; }
     function fit(ctx, h){
       var d = Math.min(devicePixelRatio || 1, 2);
@@ -144,12 +150,18 @@ window.__sbaMainRun = function(bm, base){
     }
     function ridge(x){ return base/2 + (small ? 26 : 48)*x*x; }
     function compose(){
-      W = band.clientWidth; H = band.clientHeight; base = sky.canvas.clientHeight;
-      if(!W || !H) return;
-      small = innerWidth <= 760; spread = W*.47; seed = 1729;
-      fit(sky,base); fit(dust,H);
+      var w = band.clientWidth, h = band.clientHeight, strip = sky.canvas.clientHeight;
+      if(!w || !h || !strip) return false;
+      var narrow = innerWidth <= 760, d = Math.min(devicePixelRatio || 1,2);
       var stageH = last.querySelector('.wrap').offsetHeight, size = slot.offsetHeight;
-      origin = H-base - (small ? stageH-slot.offsetTop-size*1.03 : stageH/2-size*.56);
+      var from = h-strip - (narrow ? stageH-slot.offsetTop-size*1.03 : stageH/2-size*.56);
+      if(W===w && H===h && base===strip && density===d && small===narrow){
+        if(origin!==from) dust.clearRect(-W/2,0,W,H);
+        origin = from; return true;
+      }
+      W = w; H = h; base = strip; density = d; small = narrow; origin = from;
+      spread = W*.47; seed = 1729;
+      fit(sky,base); fit(dust,H);
       sky.fillStyle = '#F3D889';
       for(var i=0;i<W*1.85;i++){
         var x = random()*2-1, d = random(), v = (random()-.5)*(1.3+48*d*d*d);
@@ -162,6 +174,7 @@ window.__sbaMainRun = function(bm, base){
         var end = (random()-.5)*1.65;
         grains.push({x:end*Math.abs(end), t:random(), speed:.095+random()*.11, r:.42+random()*.98});
       }
+      return true;
     }
     function draw(now){
       frame = 0;
@@ -188,14 +201,16 @@ window.__sbaMainRun = function(bm, base){
       if(!calm.matches && window.IntersectionObserver && !last.parentElement.classList.contains('flat')) frame = requestAnimationFrame(draw);
     }
     function sync(){
-      cancelAnimationFrame(frame); start = next = 0;
-      if(active && !document.hidden){ compose(); next = performance.now(); draw(next); }
+      cancelAnimationFrame(frame); frame = start = next = 0;
+      if(active && !document.hidden && compose()){ next = performance.now(); draw(next); }
     }
     var io = window.IntersectionObserver && new IntersectionObserver(function(es){ active = es[es.length-1].isIntersecting; sync(); }, {rootMargin:'-62px 0px 0px'});
     if(io) io.observe(band); else { active = true; sync(); }
+    var measure = window.ResizeObserver && new ResizeObserver(sync);
+    if(measure) measure.observe(band);
     on(window,'resize',sync); on(document,'visibilitychange',sync);
     if(calm.addEventListener) on(calm,'change',sync);
-    offs.push(function(){ active = false; if(io) io.disconnect(); cancelAnimationFrame(frame); });
+    offs.push(function(){ active = false; if(io) io.disconnect(); if(measure) measure.disconnect(); cancelAnimationFrame(frame); });
   }
 
   function stage(root, quit){
@@ -208,6 +223,22 @@ window.__sbaMainRun = function(bm, base){
     var asm = root.querySelector('.asm'), pin = root.querySelector('.pin'), tun = root.querySelector('.tun'), last = root.querySelector('.s7'), cta = last.querySelector('.btn');
     starfall(last, on, offs);
     var chan = root.querySelector('.chs'), card = root.querySelector('.hl');
+    // 정지 화면과 모듈 실패 때도 같은 원본을 일반 사진으로 한 번 더 읽는다.
+    var picture = card.querySelector('.hl-art img'), attempts = 0, loading = false, near = false, closePhoto;
+    function plainPhoto(){
+      if(picture.hasAttribute('crossorigin')) picture.removeAttribute('crossorigin');
+      else picture.parentElement.classList.add('no-photo');
+    }
+    on(picture,'error',plainPhoto);
+    on(picture,'load',function(){ picture.parentElement.classList.remove('no-photo'); });
+    if(picture.complete && !picture.naturalWidth) plainPhoto();
+    // 뒤의 사진도 원본을 못 받았을 때만 대체 그림을 쓴다. 원래 크기와 대체 글은 남겨 둔다.
+    root.querySelectorAll('.three .im img,.fig img').forEach(function(img){
+      function check(){ img.parentElement.classList.toggle('no-photo', !img.naturalWidth); }
+      on(img,'error',check); on(img,'load',check);
+      if(img.complete) check();
+    });
+    offs.push(function(){ delete card.__photo; });
     var night = root.querySelector('.nt'), dawn = root.querySelector('.dw'), glow = root.querySelector('.gl'), stick = null;
     var ways = root.querySelector('.ways'), pics = [].slice.call(root.querySelectorAll('.three .im')), sun5, bands5, core5;
     var reduced = mq('(prefers-reduced-motion: reduce)'), mobile = function(){ return innerWidth <= 760; };
@@ -218,7 +249,7 @@ window.__sbaMainRun = function(bm, base){
     /* 정지 그림: 3D 를 못 쓸 때만(먼저 깔아 두면 빛이 모이는 입장 장면과 겹친다) */
     function still(n){ var s = slots[n]; if(!s || s.querySelector('img') || !BASE) return; var im = new Image(); im.alt = ''; im.decoding = 'async';
       im.onerror = function(){ im.remove(); }; im.src = BASE + 'hex-' + (n+1) + '.webp'; s.appendChild(im); }
-    function fallback(err){ if(gone) return; live = false; clearInterval(wait); hex = null; root.classList.remove('live'); root.classList.add('flat'); for(var i=0;i<7;i++) still(i); update();
+    function fallback(err){ if(gone) return; if(closePhoto) closePhoto(); live = false; clearInterval(wait); hex = null; root.classList.remove('live'); root.classList.add('flat'); for(var i=0;i<7;i++) still(i); update();
       if(err) try{ console.warn('[sba-mx] 3D 대신 정지 그림을 씁니다:', err && err.message || err); }catch(e){} }
     root.querySelectorAll('img[data-f]').forEach(function(im){ if(BASE) im.src = BASE + im.dataset.f; });   /* 새 그림도 같은 태그에서 */
 
@@ -333,7 +364,12 @@ window.__sbaMainRun = function(bm, base){
       if(s < .5) a = axis;
       sent.s = s;
       if(!hex || !live) return;
-      if(card.__photo) card.__photo(hq,b); else if(!document.hidden && hq.top < vh + 1050 && hq.bottom > -600) photo();
+      if(card.__photo) card.__photo(hq,b);
+      else {
+        var close = !document.hidden && hq.top < vh + Math.max(1050,2*H) && hq.bottom > -600;
+        if(close && !near) photo();
+        near = close;
+      }
       cv.style.opacity = op < .995 ? op.toFixed(3) : '';
       var off = b.bottom < 0 || b.top > vh || document.hidden;
       if(off !== paused){ paused = off; hex[off ? 'pause' : 'resume'](); }
@@ -349,10 +385,13 @@ window.__sbaMainRun = function(bm, base){
         put('setTitleBox', [t.x0,t.y0,t.x1,t.y1].map(function(v){ return v.toFixed(3); }).join(), t); }
     }
     function photo(){
-      if(card.__photo || gone || !live) return;
-      card.__photo = function(){};
-      offs.push(function(){ delete card.__photo; });
-      import(BASE + 'photo.js').then(function(m){ if(!gone && live) m.mount(card,ask,offs); }).catch(function(){});
+      if(loading || attempts >= 2 || gone || !live || !picture.hasAttribute('crossorigin')) return;
+      loading = true;
+      // 브라우저가 실패한 모듈 주소를 기억하므로 다음 근접 진입 때만 새 주소로 한 번 더 시도한다.
+      var url = BASE + 'photo.js' + (attempts++ ? '?retry=1' : '');
+      import(url).then(function(m){
+        if(!gone && live && picture.hasAttribute('crossorigin')) closePhoto = m.mount(card,ask,offs);
+      }).catch(function(){ loading = false; });
     }
     /* 첫 화면을 그린 뒤, 브라우저가 처음 만나는 재질을 작은 면적으로 한 번씩 그린다.
        원래 요소의 색과 모서리를 그대로 읽어 두고 스크롤 위치나 본문은 바꾸지 않는다. */
@@ -378,7 +417,7 @@ window.__sbaMainRun = function(bm, base){
         if(name.indexOf('.hl-')===0) style.willChange = 'transform';
         if(name === '.c-ai'){
           sample.textContent = el.textContent.charAt(0);
-          style.backgroundClip = 'text'; style.color = 'transparent';
+          style.webkitBackgroundClip = 'text'; style.backgroundClip = 'text'; style.color = 'transparent';
         }
       });
       var paint = root.querySelector('.chx radialGradient'), mark = paint && paint.closest('svg');
@@ -403,7 +442,8 @@ window.__sbaMainRun = function(bm, base){
     }
     /* 화면이 뜬 뒤 사진을 차례로 풀어 둔다. 탭이 숨거나 무대를 떠나면 남은 일을 미룬다. */
     function prepare(){
-      if(ways && !sun5 && sent.s < 3.62){ rig5(); wires(mobile(),null,null,false,-1); }
+      if(mobile() || mq('(pointer:coarse)')) return;
+      if(ways && !sun5 && sent.s < 3.62){ rig5(); wires(false,null,null,false,-1); }
       var queue = [], id = 0, idle = window.requestIdleCallback && window.cancelIdleCallback;
       [].forEach.call(root.querySelectorAll('.three .im img,.fig img'),function(img){
         queue.push(function(){
@@ -618,6 +658,15 @@ window.__sbaMainRun = function(bm, base){
       var landed = 0, run=false;
       bands5.forEach(function(k,i){
         var e = q[i], tx = e.left+e.width*.5-o.left, ty = e.top-o.top, prior = m && i ? q[i-1] : null;
+        // 사진의 실측값을 SVG 자체에 넣는다. 스크롤만 할 때는 테두리를 다시 쓰지 않는다.
+        if(k.w!==e.width || k.h!==e.height || k.mobile!==m){
+          k.w=e.width; k.h=e.height; k.mobile=m;
+          k.el.querySelectorAll('.rim5 rect').forEach(function(rect){
+            rect.setAttribute('x',1.5); rect.setAttribute('y',1.5);
+            rect.setAttribute('width',Math.max(0,e.width-3)); rect.setAttribute('height',Math.max(0,e.height-3));
+            rect.setAttribute('rx',m ? 12.5 : 14.5);
+          });
+        }
         var sx = prior ? tx : cx, sy = prior ? prior.bottom-o.top : cy, dy = ty-sy, dx = tx-sx;
         // 글줄 아래를 지난 뒤에도 굽힐 공간을 남겨 두고 끝의 접선은 수직으로 맞춘다.
         var arm = m ? Math.min(74,Math.abs(dx)*.33) : Math.min(bend,Math.abs(dx)*.6);
@@ -680,12 +729,12 @@ window.__sbaMainRun = function(bm, base){
     update(); root.__hexState = function(){ return {s:sent.s, live:live, axis:sent.setAxis, anchor:sent.setAnchor, theme:sent.setTheme, row:sent.setRow, course:sent.setCourse, paused:paused}; };
 
     /* 3D 는 첫 글자 뒤에 */
-    function weak(){ var n = navigator, c = n.connection || {}; if(c.saveData || (n.deviceMemory && n.deviceMemory <= 2)) return true;
+    function weak(){ var n = navigator, c = n.connection || {}; if(c.saveData || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || (n.deviceMemory && n.deviceMemory <= 2)) return true;
       try{ var g = document.createElement('canvas').getContext('webgl2'); if(!g) return true; var x = g.getExtension('WEBGL_lose_context'); if(x) x.loseContext(); return false; }catch(e){ return true; } }
     function mount(){ if(gone || live || hex || root.classList.contains('flat')) return; if(!window.SBAHex || typeof window.SBAHex.mount !== 'function'){ fallback('hex3d.js 에 실행기가 없음'); return; } try{
         update();
         hex = window.SBAHex.mount(cv, { reduced:reduced, mobile:mobile(), onHeroFrame:startDemo, onPick:function(i){ byHand(i); },
-          onReady:function(){ setTimeout(function(){ if(!hex || gone) return; live = true; clearInterval(wait); sent = {s:sent.s}; paused = null; root.classList.add('live'); update(); if(!document.hidden && !paused) photo(); }, 0); },
+          onReady:function(){ setTimeout(function(){ if(!hex || gone) return; live = true; clearInterval(wait); sent = {s:sent.s}; paused = null; root.classList.add('live'); update(); }, 0); },
           onFail:fallback });
         if(hex){ sent = {s:sent.s}; ask(); }
       }catch(e){ fallback(e); } }
