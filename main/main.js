@@ -73,6 +73,45 @@ window.__sbaMainRun = function(bm, base){
   function sky(v){ return v < 4.5 ? {n:1-step(v,3.48,3.8), d:step(v,3.28,3.46)*(1-step(v,3.8,3.97)), z:mix(.12,3.5,step(v,3.28,3.84))}
                                   : {n:step(v,5.15,5.2), d:step(v,5.06,5.15)*(1-step(v,5.5,5.6)), z:2.8*Math.pow(.055,step(v,5.16,5.56))}; }
 
+  /* ═══ 2차 C ═══  시간으로 흐르는 빛은 보일 때만, 글의 밝기는 기존 무대 위치로만 정한다. */
+  function accents(root, on, offs){
+    var note = root.querySelector('.note'), ai = root.querySelector('.c-ai');
+    var go = root.querySelector('.go'), button = root.querySelector('.note .btn');
+    var targets = root.querySelectorAll('.c-ink,.note,.note .btn,.c-ai,.btn.gold,.go');
+    var pointer = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+    var io = window.IntersectionObserver && new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.target === button && go) go.classList.toggle('c-away', e.isIntersecting);
+        else e.target.classList.toggle('c-view', e.isIntersecting);
+      });
+    });
+    function awake(){ root.classList.toggle('c-awake', !document.hidden); }
+    awake(); on(document, 'visibilitychange', awake);
+    function spot(e){
+      if(!pointer || !pointer.matches || e.pointerType === 'touch') return;
+      var b = this.getBoundingClientRect();
+      this.style.setProperty('--c-x', Math.round(e.clientX-b.left)+'px');
+      this.style.setProperty('--c-y', Math.round(e.clientY-b.top)+'px');
+    }
+    targets.forEach(function(el){
+      if(io) io.observe(el); else if(el.matches('.c-ink')) el.classList.add('c-view');
+      if(el.matches('.btn.gold,.go')) on(el, 'pointermove', spot, {passive:true});
+    });
+    offs.push(function(){ if(io) io.disconnect(); root.classList.remove('c-awake'); if(go) go.classList.remove('c-away'); });
+    function set(el, key, x){
+      var v = x.toFixed(3);
+      if(el && el.style.getPropertyValue(key) !== v) el.style.setProperty(key, v);
+    }
+    return function(s, p, flat){
+      /* 여섯째 역량에서 다음 무대로 옮겨 가는 비율. 중앙에 닿기 전에 마지막 줄까지 선명하게. */
+      set(note, '--c-first', flat ? 1 : mix(.66, 1, step(p,.10,.27)));
+      set(note, '--c-key', flat ? 1 : mix(.81, 1, step(p,.20,.39)));
+      set(note, '--c-last', flat ? 1 : mix(.64, 1, step(p,.30,.45)));
+      set(ai, '--c-fill', flat ? .7 : step(s,2.18,2.44));
+      set(ai, '--c-warm', flat ? .6 : step(s,2.44,2.57));
+    };
+  }
+
   function stage(root, quit){
     var cv = root.querySelector('.st-gl'), box = root.querySelector('.st');
     var slots = [].slice.call(root.querySelectorAll('.slot')).sort(function(a,b){ return a.dataset.s - b.dataset.s; });
@@ -88,6 +127,7 @@ window.__sbaMainRun = function(bm, base){
     var hex = null, live = false, asked = false, paused = null, raf = 0, W = 0, H = 0, wasMobile = null;
     var axis = null, sent = {}, demo = -2.2, nextAxis = 0, wait = 0, gone = false, free = null;
 
+    var lightText = accents(root, on, offs);
     /* 정지 그림: 3D 를 못 쓸 때만(먼저 깔아 두면 빛이 모이는 입장 장면과 겹친다) */
     function still(n){ var s = slots[n]; if(!s || s.querySelector('img') || !BASE) return; var im = new Image(); im.alt = ''; im.decoding = 'async';
       im.onerror = function(){ im.remove(); }; im.src = BASE + 'hex-' + (n+1) + '.webp'; s.appendChild(im); }
@@ -182,6 +222,7 @@ window.__sbaMainRun = function(bm, base){
       var tb = hex && live && hex.setTitleBox && s < 1 ? title.map(function(x){ return x.getBoundingClientRect(); }) : null;
       if(ways) wires(m, flat || r[4].y < y[4] ? r[4] : P, b, flat, s);
 
+      lightText(s, g3, flat);
       var S = sky(s); if((flat || reduced) && s > 4.5){ S.d = 0; S.n = s > 5.17 ? 1 : 0; }   /* 움직임 줄이기·정지 그림: 줄어드는 원 대신 밤과 글이 짧게 한꺼번에 바뀐다 */
       dawn.classList.toggle('eve', s > 4.5); style(night,'opacity',S.n.toFixed(3)); root.classList.toggle('dusk', s > 5.17); style(dawn,'opacity',Math.max(.002,S.d).toFixed(3)); style(dawn,'transform','translate('+(P.x-W/2).toFixed(1)+'px,'+(P.y-H/2).toFixed(1)+'px) scale('+((flat ? 2.4 : S.z)*Math.max(vw,vh)/512).toFixed(3)+')');
       style(glow,'opacity',(S.n*S.n*S.n*Math.min(1,op*1.1)*(s > 4.5 ? step(s,5.42,5.66) : 1-step(s,3.25,3.48))).toFixed(3)); style(glow,'transform','translate('+P.x.toFixed(1)+'px,'+P.y.toFixed(1)+'px) scale('+(P.h*2/600).toFixed(3)+')');

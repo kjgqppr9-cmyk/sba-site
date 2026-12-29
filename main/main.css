@@ -514,4 +514,84 @@
 @media (max-width:760px) and (prefers-reduced-motion:no-preference){
   .mx .s1 .tb-l{transition:opacity .16s ease-out}
   .mx .s1 .tb[aria-pressed=true] .tb-l{transition:opacity .26s ease-in .16s}
+/* ═══ 2차 C ═══ */
+.mx{--c-coral:#F2A286}
+.mx .c-ink,.mx .c-key,.mx .c-time{color:var(--c-coral)}
+.mx .c-ink{position:relative;font-weight:800;text-shadow:0 1px .16em var(--deep)}
+.mx .c-ink::after{content:"";position:absolute;left:.18em;right:.18em;bottom:-.09em;height:1px;background:currentColor;transform-origin:left}
+.mx .c-strong,.mx .c-one{color:#fff;font-weight:800}
+.mx .c-mint{color:var(--mint)}
+.mx .c-time,.mx .c-mint{text-shadow:0 0 .09em var(--deep),0 0 .25em var(--deep)}
+
+/* 여섯 줄 뒤의 한 화면. 거리는 무대 높이에 맞추고 글 바로 뒤만 어둡게 남긴다. */
+.mx .note[data-rv]{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:var(--sh);margin-top:clamp(90px,15svh,160px);gap:clamp(28px,5svh,56px);text-align:center;opacity:1;translate:none;transition:none}
+.mx .note p{position:relative;font-size:clamp(22px,2.15vw,38px);font-weight:600;line-height:1.35;letter-spacing:-.035em;color:#DEE8E1;text-shadow:0 1px .22em var(--deep)}
+.mx .note b{font-size:min(5.05vw,9.4svh,92px);line-height:1.22;letter-spacing:-.055em;margin-top:.26em}
+.mx .note .btn{width:auto;margin:0}
+/* 같은 화면에 진단 버튼이 두 개 떠서 시선이 갈라지지 않도록 한다. */
+.mx.mid .go.c-away:not(:focus){opacity:0;visibility:hidden;pointer-events:none}
+.mx .note p::before,.mx .note::before,.mx.flat .note::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.mx .note p::before{inset:-42% -18%;background:radial-gradient(closest-side,rgba(8,28,21,.82),rgba(8,28,21,.55) 68%,rgba(8,28,21,0))}
+.mx .note::before{inset:0;max-width:110svh;margin:auto;background:radial-gradient(closest-side,rgba(10,32,24,.07) 26%,rgba(10,32,24,.55) 64%,rgba(10,32,24,0));opacity:.35;z-index:-2}
+.mx.flat .note::after{inset:0;z-index:-3;background:url("hex-2.webp") center/auto min(98vw,85svh) no-repeat;opacity:.38}
+.mx .c-first{opacity:var(--c-first,1)}
+.mx .c-key{opacity:var(--c-key,1)}
+.mx .c-last{opacity:var(--c-last,1)}
+@media (max-width:760px){
+  .mx .note[data-rv]{margin-top:40px;gap:clamp(28px,5.6svh,44px)}
+  .mx .note p{font-size:min(5.45vw,26px)}
+  .mx .note b{font-size:min(calc((100vw - 40px)*.116),56px);line-height:1.26;margin-top:.46em}
+  .mx .note p::before{inset:-32% -32%}
+}
+
+/* 민트가 들어오고 마지막에 오른쪽 획부터 샴페인빛을 받는다. */
+.mx .c-ai{position:relative;color:var(--mint);--c-base:#7FE0BE;--c-lit:#E3FFF3;--c-edge:#F3D889;--c-halo:127,224,190}
+.mx .c-ai::after{content:"";position:absolute;pointer-events:none;z-index:-2;inset:-.82em -1.6em;background:radial-gradient(closest-side,rgba(10,32,24,.92) 62%,rgba(10,32,24,0))}
+.mx .c-ai::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:-.22em -.38em;background:radial-gradient(closest-side,rgba(var(--c-halo),.24),rgba(var(--c-halo),0));opacity:.56}
+@supports (background-clip:text) or (-webkit-background-clip:text){
+  .mx .c-ai{background-image:linear-gradient(112deg,transparent 34%,var(--c-lit) 50%,transparent 66%),
+    linear-gradient(105deg,var(--c-base) 12%,color-mix(in srgb,var(--c-base),var(--c-lit) calc(44% * var(--c-fill,.7))) 53%,color-mix(in srgb,var(--c-base),var(--c-edge) calc(100% * var(--c-warm,.6))));
+    background-size:240% 100%,100% 100%;background-position:54% 0,0 0;background-repeat:no-repeat;background-color:var(--mint);-webkit-background-clip:text;background-clip:text;color:transparent}
+}
+
+/* 결을 낸 금속 표면과 테, 빛무리, 대각선 반사광. 글과 화살표 뒤에서만 빛난다. */
+.mx .btn.gold{position:relative}
+.mx .btn.gold,.mx .go,.mx .go:hover{
+  isolation:isolate;color:#211707;
+  background:
+    radial-gradient(ellipse 78px 52px at var(--c-x,50%) var(--c-y,50%),rgba(255,255,237,var(--c-hot,0)),transparent),
+    linear-gradient(180deg,rgba(255,255,230,.55),rgba(255,250,215,.14) 14%,transparent 46%,rgba(132,78,7,.085) 81%,rgba(121,74,9,.24)),
+    repeating-linear-gradient(179deg,rgba(255,252,207,.072) 0 .4px,rgba(137,91,22,.034) .6px .95px,transparent 1.3px 2.1px,rgba(255,252,207,.055) 2.4px,transparent 3px 4.7px),
+    linear-gradient(112deg,#C79331,#F2D187 15%,#FBEFC3 27%,#F3D889 43%,#DBAF51 67%,#F8E5A4 87%,#B07E22);
+  box-shadow:inset 0 1px 0 #FFF7D8,inset 0 -1px 0 #93691D,inset 0 0 0 1px #FBEFC3,inset 0 -4px 7px rgba(142,101,22,.18),0 8px 20px rgba(6,19,14,.22)}
+.mx .btn.gold::before,.mx .btn.gold::after,.mx .go::before,.mx .go::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.mx .btn.gold::before,.mx .go::before{box-shadow:0 0 10px rgba(251,239,195,.21),0 3px 29px rgba(217,174,75,.34);opacity:.52}
+.mx .btn.gold::after,.mx .go::after{background:linear-gradient(115deg,transparent 41%,rgba(255,254,225,.16) 47%,rgba(255,255,240,.62) 50%,rgba(255,254,225,.08) 54%,transparent 57%) 108% 0/250% 100% no-repeat}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .mx .btn.gold:hover,.mx .go:hover{--c-hot:.68;background-position:0 0}
+}
+.mx .go:focus-visible{box-shadow:0 0 0 3px var(--deep)}
+.mx .btn.gold:active,.mx .go:active{transform:translateY(1px);transition-duration:.09s;box-shadow:inset 0 2px 5px rgba(88,55,5,.38),inset 0 0 0 1px #FBEFC3,0 2px 8px rgba(6,19,14,.24)}
+
+/* 첫 등장 한 번, 나머지 빛은 화면과 탭이 모두 보일 때만 흐른다. */
+@keyframes mxCInk{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mxCAura{0%,100%{opacity:.24}50%{opacity:.94}}
+@keyframes mxCLight{0%{background-position:112% 0,0 0}100%{background-position:-12% 0,0 0}}
+@keyframes mxCRay{0%,75%{background-position:108% 0}97%,100%{background-position:-8% 0}}
+@media (prefers-reduced-motion:no-preference){
+  .mx .c-ink::after{animation:mxCInk .72s .16s cubic-bezier(.25,.6,.3,1) both var(--c-play,paused)}
+  .mx .note::before,.mx .c-ai::before{animation:mxCAura 5.2s ease-in-out infinite var(--c-play,paused)}
+  .mx .c-ai{animation:mxCLight 5.2s ease-in-out infinite var(--c-play,paused)}
+  .mx .btn.gold::before,.mx .go::before{animation:mxCAura 5.6s ease-in-out infinite var(--c-play,paused)}
+  .mx .btn.gold::after,.mx .go::after{animation:mxCRay 7.2s ease-in-out infinite var(--c-play,paused)}
+  .mx.c-awake .c-view{--c-play:running}
+  .mx:not(.mid) .go.c-view,.mx .go.wait.c-view,.mx .go.c-away:not(:focus),.mx .s7.off .gold{--c-play:paused}
+}
+@media (prefers-reduced-motion:reduce){
+  .mx .note p span{opacity:1}
+  .mx .btn.gold,.mx .go,.mx.mid .go:not(.wait),.mx .btn.gold:hover svg{transform:none;transition:none}
+}
+@media (forced-colors:active){
+  .mx .c-ai{color:CanvasText;background:none}
+  .mx .btn.gold,.mx .go{border:1px solid ButtonText}
 }
