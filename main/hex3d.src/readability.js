@@ -3,6 +3,7 @@ export function readability(canvas,state,u) {
   const root=canvas.closest('.mx')
   if(!root)return {update(){},invalidate(){},dispose(){}}
   const range=document.createRange()
+  const why=root.querySelector('.s2 .why')
   const photo=root.querySelector('.s4 .hl')
   const ending=root.querySelector('.s7')
   const regions=[
@@ -32,6 +33,11 @@ export function readability(canvas,state,u) {
     const {s,mobile}=state
     const base=canvas.getBoundingClientRect()
     if(!base.width||!base.height)return
+    if(why && s>.38 && s<1.78) {
+      // PC에서 한 장면에 머무는 동안에도 제목이 올라가는 만큼 흘러나오는 가루가 는다.
+      const top=why.getBoundingClientRect().top-base.top
+      u.leakFlow.value=Math.min(1,Math.max(0,.74-top/base.height))
+    }
     const view=b=>b.width>1 && b.height>1 && b.bottom>base.top-32 && b.top<base.bottom+32
     const assign=(target,b)=>target.set((b.left-base.left)/base.width,(b.top-base.top)/base.height,
       (b.right-base.left)/base.width,(b.bottom-base.top)/base.height)

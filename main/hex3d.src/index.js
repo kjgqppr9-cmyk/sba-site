@@ -21,7 +21,7 @@ function mount(canvas, options = {}) {
   let failure, level = 0, ratioLimit = mobile ? 2 : 1.65
   let idle = null, titleMeasured = false
   const useIdle = !!(window.requestIdleCallback && window.cancelIdleCallback)
-  let frames = 0, sum = 0, slow = 0, lastStatic, view = true
+  let frames = 0, sum = 0, slow = 0, pressure = 0, lastStatic, view = true
   const narrow = window.matchMedia?.('(max-width: 760px)')
   const savedBg = canvas.style.background
   const api = {
@@ -161,6 +161,7 @@ function mount(canvas, options = {}) {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     previous = undefined
+    pressure=0
     state.compiling = undefined
     textMask?.invalidate()
     controller?.reset()
@@ -168,7 +169,7 @@ function mount(canvas, options = {}) {
   function layout(e) {
     state.mobile = e.matches
     ratioLimit = state.mobile ? 2 : 1.65
-    level=0
+    level=pressure=0
     field?.density(state.mobile,level)
     resize()
   }
@@ -243,7 +244,16 @@ function mount(canvas, options = {}) {
     const dt = clamp(elapsed / 1000, 0, .066)
     previous = now
     seconds += dt
-    state.intro = state.s>.12 ? 3 : Math.min(3,state.intro+Math.max(0,elapsed)/1000)
+    state.intro = state.s>=.62 ? 3 : Math.min(3,state.intro+Math.max(0,elapsed)/1000)
+    if (state.s < .31 && dt) options.onHeroFrame?.(dt)
+    // 한두 프레임의 지연은 넘긴다. 버퍼 크기는 지워진 채로 노출되지 않게 그리기 직전에 바꾼다.
+    if (pressure>=2 && state.s<1.8) {
+      pressure=0
+      ratioLimit = Math.max(.84,canvas.height/h*.84)
+      field.thin(state.mobile,++level)
+      resize()
+    }
+    field.fade(dt)
     const drag = controller.update(dt)
     pose(state,seconds,drag,field,canvas.height/h,dt)
     camera.position.z = state.cameraZ
@@ -264,11 +274,13 @@ function mount(canvas, options = {}) {
       sum += elapsed
       if (frames === 52) {
         const average = sum / 40
-        if (average > (state.mobile?32:18.3) && level < (state.mobile?2:3)) {
+        const loaded = average > (state.mobile?32:18.3) && level < (state.mobile?2:3)
+        pressure = loaded && state.s<1.8 ? pressure+1 : 0
+        if (loaded && !pressure) {
           ratioLimit = Math.max(.84,Math.min(ratioLimit,window.devicePixelRatio || 1) * .77)
           field.density(state.mobile,++level)
           resize()
-        } else {
+        } else if (!loaded) {
           slow = average > 53 ? slow + 1 : 0
           if (slow >= 2) { fail(new Error('이 기기에서는 정지 그림으로 보여 드립니다.')); return }
         }
