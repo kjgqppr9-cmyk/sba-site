@@ -136,9 +136,19 @@ window.__sbaConsultRun = function(bm){
     '  gl_FragColor = vec4(c*a, a);',
     '}'].join('\n');
 
-    function sh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ gl.deleteShader(s);return null; } return s; }
-    var prog=gl.createProgram(),vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);
-    if(!vs || !fs) return null;
+    function sh(type,src){
+      var s=gl.createShader(type);
+      if(!s)return null;
+      gl.shaderSource(s,src);gl.compileShader(s);
+      if(gl.getShaderParameter(s,gl.COMPILE_STATUS))return s;
+      gl.deleteShader(s);return null;
+    }
+    var vs=sh(gl.VERTEX_SHADER,VS);
+    if(!vs)return null;
+    var fs=sh(gl.FRAGMENT_SHADER,FS);
+    if(!fs){gl.deleteShader(vs);return null;}
+    var prog=gl.createProgram();
+    if(!prog){gl.deleteShader(vs);gl.deleteShader(fs);return null;}
     gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
     gl.deleteShader(vs);gl.deleteShader(fs);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);return null;}
@@ -261,7 +271,15 @@ window.__sbaConsultRun = function(bm){
       line.setAttribute('opacity',(8-j)/9);
       trail.appendChild(line);tails.push(line);
     }
-    var path=[], bounds=[], first, last, width, mobile, bias, choice, choices, maxY;
+    // 실제 이동 경로의 매듭에만 표식을 놓는다. 진단 두 가지, 고른 한 가지, 남는 문서 세 장.
+    var signs={
+      together:'<circle cx="20" cy="20" r="14"/><circle cx="36" cy="20" r="14"/>',
+      focus:'<path d="M28 5L41 12.5V27.5L28 35L15 27.5V12.5Z"/>',
+      papers:'<rect x="10" y="9" width="21" height="26" rx="3" transform="rotate(-13 20 34)"/>'+
+        '<rect x="25" y="9" width="21" height="26" rx="3" transform="rotate(13 36 34)"/>'+
+        '<rect x="17" y="4" width="22" height="30" rx="3"/>'
+    };
+    var seals=[],path=[], bounds=[], first, last, width, mobile, bias, choice, choices, maxY;
     function query(s){return root.querySelector(s);}
     function box(el){
       if(typeof el==='string') el=query(el);
@@ -318,27 +336,33 @@ window.__sbaConsultRun = function(bm){
         var y=(y0+y1)/2;
         knot(x1,y0);knot(x2,y);knot(x3,y1);
         if(!key || y1-y0<36) return;
+        if(signs[key]){
+          stops+='<svg class="csx-seal csx-'+key+'" viewBox="0 0 56 40" focusable="false" '+
+            'style="left:'+x2+'px;top:'+y+'px">'+signs[key]+'<circle class="csx-seed" cx="28" cy="20" r="3.25"/></svg>';
+          return;
+        }
         var w=Math.min(width*.73,340,2*Math.min(x2,width-x2)-18),h=Math.min(y1-y0-10,100);
         stops+='<div class="csx-lens '+key+'" style="left:'+x2+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px">';
-        if(key==='csx-ten'){
-          for(var i=-4;i<=5;i++)stops+='<i style="left:'+(50+i*8.4)+'%;top:'+(50+Math.sin(i*.61)*17)+'%"></i>';
-        }
+        for(var i=-4;i<=5;i++)stops+='<i style="left:'+(50+i*8.4)+'%;top:'+(50+Math.sin(i*.61)*17)+'%"></i>';
         stops+='</div>';
       }
       knot(field.x,first);
       var out=mobile?width*.82:field.x-Math.min(146,field.width*.39);
       bend(field.bottom-8,diag.y-18,out,mid+Math.min(75,width*.08),a);
-      bend(diag.bottom+46,fast.y-20,a,mid,b,'csx-pair');
+      bend(diag.bottom+46,fast.y-20,a,mid,b,'together');
       bend(fast.bottom+46,ai.y-20,b,mid,c,'csx-ten');
       choice=path[path.length-2].y;
-      bend(ai.bottom+46,fit.y-20,c,mid,d,'csx-one');
-      bend(cases.bottom+36,box('.csx-keep .head').y-20,d,mid,e,'csx-pages');
+      bend(ai.bottom+46,fit.y-20,c,mid,d,'focus');
+      bend(cases.bottom+36,box('.csx-keep .head').y-20,d,mid,e,'papers');
       var side=mobile?lane:Math.min(width-14,pages.right+20);
       knot(e,pages.bottom+34);knot(side,Math.max(pages.bottom+35,cta.y-14));
       knot(side,cta.bottom+12);knot(mid,last);
       stops+='<div class="csx-lens csx-arrive" style="left:50%;top:'+last+'px;width:'+Math.min(width*.65,230)+'px;height:58px"></div>';
       markers.innerHTML=stops;
       choices=markers.querySelector('.csx-ten');
+      seals=Array.from(markers.querySelectorAll('.csx-seal'),function(el){
+        return {el:el,y:parseFloat(el.style.top)};
+      });
     }
     function track(y){
       if(!path.length)return;
@@ -346,6 +370,11 @@ window.__sbaConsultRun = function(bm){
       if(y<maxY && bias)y-=bias*Math.min(1,(maxY-y)/Math.max(1,maxY-first-bias));
       y=Math.max(first,Math.min(y,last));
       if(choices)choices.style.setProperty('--many',Math.max(.16,Math.min(1,(choice+74-y)/158)).toFixed(2));
+      seals.forEach(function(s){
+        var passed=y>=s.y;
+        if(s.passed===passed)return;
+        s.passed=passed;s.el.classList.toggle('csx-passed',passed);
+      });
       var x=curve(y),clear=space(x,y);
       var f=Math.min(1,Math.max(0,(clear-2)/5),Math.max(0,(y-first)/42));
       point.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)';
@@ -516,9 +545,11 @@ window.__sbaConsultRun = function(bm){
       if(e.detail===0){
         var entry=dest.closest('section')||dest.parentElement;
         var temporary=!entry.hasAttribute('tabindex');
-        if(temporary)entry.tabIndex=-1;
+        if(temporary){
+          entry.tabIndex=-1;
+          entry.addEventListener('blur',function(){entry.removeAttribute('tabindex');},{once:true});
+        }
         entry.focus({preventScroll:true});
-        if(temporary)entry.removeAttribute('tabindex');
       }
       var hh=header?header.getBoundingClientRect().height:0;
       window.scrollTo({top:scrollY+dest.getBoundingClientRect().top-hh,behavior:still?'instant':'smooth'});
@@ -529,12 +560,30 @@ window.__sbaConsultRun = function(bm){
       root.querySelectorAll(':scope>section,.hf-txt,.wrap,.tl,.act').forEach(function(el){ro.observe(el);});
       clean.push(function(){ro.disconnect();});
     }
-    surroundings();
-    var mo=new MutationObserver(function(entries){
+    // 본문과 신청 칸, 머리글이 교체되는 경로만 본다. 블록 안의 입력·숫자 변경은 감시하지 않는다.
+    var mo=new MutationObserver(function(){
       if(!root.isConnected){close();return;}
-      if(entries.some(function(e){return !root.contains(e.target);}))surroundings();
+      if(header && header.isConnected && form && form.isConnected &&
+         finish && finish.previousElementSibling===form)return;
+      watch();
     });
-    mo.observe(document.body,{childList:true,subtree:true});clean.push(function(){mo.disconnect();});
+    function watch(){
+      mo.disconnect();
+      surroundings();
+      var parents=new Set();
+      [root,form,header].forEach(function(el){
+        for(var p=el && el.parentElement;p && !parents.has(p);p=p.parentElement){
+          parents.add(p);mo.observe(p,{childList:true});
+        }
+      });
+      // 늦게 들어오는 블록을 찾는 동안에만 해당 페이지 내부 변경도 본다.
+      if(!form || !header){
+        var section=root.parentElement.closest('section'),page=section && section.parentElement;
+        var area=page && !header?page.parentElement:page;
+        if(area && area!==document.body)mo.observe(area,{childList:true,subtree:true});
+      }
+    }
+    watch();clean.push(function(){mo.disconnect();});
     if(motion.addEventListener)listen(motion,'change',preference);
     listen(window,'scroll',function(){if(!still){scroll=true;ask();}});
     listen(window,'resize',resize);listen(document,'visibilitychange',visibility);
