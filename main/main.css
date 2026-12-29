@@ -514,6 +514,8 @@
 @media (max-width:760px) and (prefers-reduced-motion:no-preference){
   .mx .s1 .tb-l{transition:opacity .16s ease-out}
   .mx .s1 .tb[aria-pressed=true] .tb-l{transition:opacity .26s ease-in .16s}
+}
+
 /* ═══ 2차 C ═══ */
 .mx{--c-coral:#F2A286}
 .mx .c-ink,.mx .c-key,.mx .c-time{color:var(--c-coral)}
@@ -594,6 +596,8 @@
 @media (forced-colors:active){
   .mx .c-ai{color:CanvasText;background:none}
   .mx .btn.gold,.mx .go{border:1px solid ButtonText}
+}
+
 /* ═══ 2차 D ═══ */
 /* 스브설의 방식 · 원본 사진이 기본 화면. 무대의 불이 켜진 뒤에만 캔버스와 자리를 바꾼다. */
 .mx .hl-stage{position:relative;z-index:3}
@@ -650,6 +654,8 @@
 @media (prefers-reduced-motion:no-preference) and (min-height:550px){
   .mx.live .hl-view{position:sticky;top:var(--hdr)}
   .mx.live .hl::after{content:"";display:block;height:calc(var(--sh)*.72)}
+}
+
 /* ═══ 2차 E ═══ */
 /* 마지막 궤도의 빛은 무대 끝 직전에 엷어진다. 바닥글 첫 색은 밤하늘과 같다. */
 @media (min-width:761px){
@@ -680,6 +686,8 @@
   .mx .s7{height:auto;min-height:calc(var(--sh)*1.08)}
   .mx .s7 .drift{--below:120px;height:calc(var(--sh)*.75 + var(--below))}
   #body:has(.mx .drift) [data-block-id="6a22653cd9b0ab5129c884eb"] .sba-ft{padding-top:120px}
+}
+
 /* ═══ 2차 B ═══ */
 /* 별자리가 놓인 반지름은 100px. 하늘 위에서 은하와 같은 비율로 커졌다 작아진다. */
 .mx .sun5{position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;opacity:0;pointer-events:none;
