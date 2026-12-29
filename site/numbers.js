@@ -12,7 +12,8 @@ var SBA_NUMBERS = {
 
    바뀌는 곳: 메인 · 소개의 실적 숫자 줄, 강의 첫 화면의 칩과 기준 줄. 블로그 · 후기 글은 건드리지 않는다.
    블록 안에 적힌 숫자는 이 파일을 못 받았을 때 그대로 보이는 대비용이다.
-   불러오는 조각은 식스샵 테마 코드 head 끝에 있다. 주소는 cdn.jsdelivr.net 이어야 한다(fastly. 주소는 ③으로 비워지지 않음 — 2026-12-29 실측). */
+   불러오는 조각은 식스샵 테마 코드 head 끝에 있다. 주소는 cdn.jsdelivr.net 이어야 한다(fastly. 주소는 ③으로 비워지지 않음 — 2026-12-29 실측).
+   2026-12-29 라이브 적용. */
 (function(){
   if(window.__sbaNumbers) return; window.__sbaNumbers = 1;
   var N = SBA_NUMBERS, ok = function(v){ return typeof v === 'number' && v > 0 && v % 1 === 0; };
