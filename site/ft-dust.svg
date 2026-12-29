@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 104" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="trail">
+      <stop stop-color="#d9ae4b" stop-opacity="0"/><stop offset=".5" stop-color="#f3d889" stop-opacity=".74"/>
+      <stop offset="1" stop-color="#d9ae4b" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M24 35.5h72v1H24Z" fill="url(#trail)" opacity=".78"/>
+  <g fill="#f3d889" opacity=".8">
+    <circle cx="39" cy="34" r=".7"/><circle cx="45" cy="39" r=".59"/><circle cx="51" cy="35" r=".88"/>
+    <circle cx="55" cy="31" r=".46"/><circle cx="64" cy="40" r=".54"/><circle cx="70" cy="37" r=".8"/>
+    <circle cx="74" cy="34" r=".53"/><circle cx="82" cy="36" r=".5"/>
+  </g>
+  <path fill="#fbefc3" d="M60 33q.45 2.55 2.85 3-2.4.45-2.85 3-.45-2.55-2.85-3 2.4-.45 2.85-3Z"/>
+</svg>

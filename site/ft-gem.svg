@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 72" fill="none">
+  <defs>
+    <linearGradient id="gold" x1=".18" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fbefc3"/><stop offset=".24" stop-color="#d9ae4b"/>
+      <stop offset=".46" stop-color="#fff2c3"/><stop offset=".7" stop-color="#b07e22"/>
+      <stop offset="1" stop-color="#f3d889"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".1" y1=".18" x2=".7" y2=".88">
+      <stop stop-color="white" stop-opacity=".21"/><stop offset=".43" stop-color="white" stop-opacity=".04"/>
+      <stop offset=".45" stop-color="#00130c" stop-opacity=".22"/><stop offset="1" stop-color="#031c16" stop-opacity=".4"/>
+    </linearGradient>
+  </defs>
+  <path d="M46.5 5a7 7 0 0 1 7 0l21 12.12a7 7 0 0 1 3.5 6.06v25.64a7 7 0 0 1-3.5 6.06L53.5 67a7 7 0 0 1-7 0l-21-12.12a7 7 0 0 1-3.5-6.06V23.18a7 7 0 0 1 3.5-6.06Z" fill="url(#glass)" stroke="url(#gold)" stroke-width="1.15"/>
+  <path d="m50 10 23 13v26L50 62 27 49V23Z" stroke="url(#gold)" stroke-opacity=".58" stroke-width=".75" stroke-linejoin="round"/>
+  <path d="M50 4v6L27 23l-4.5-3ZM73 23l4.5-3v32L73 49ZM27 49l23 13v6L22.5 52Z" fill="#ffedb4" opacity=".18"/>
+  <path d="M50 4v6l23 13 4.5-3ZM27 23l-4.5-3v32l4.5-3ZM73 49 50 62v6l27.5-16Z" fill="#041712" opacity=".32"/>
+  <path d="M50 4v6m0 52v6M23 20l4 3m46 26 4 3M23 52l4-3m46-26 4-3" stroke="#fbeebb" stroke-opacity=".56" stroke-width=".7"/>
+  <g fill="#fbe6a3"><circle cx="79" cy="11" r="1.2"/><circle cx="85" cy="22" r=".65"/><circle cx="17" cy="45" r=".9"/><circle cx="14" cy="51" r=".6"/><circle cx="21" cy="57" r=".85"/></g>
+</svg>
