@@ -775,3 +775,14 @@
 @media(prefers-reduced-motion:reduce){
   .mx .s5 .ways .flow5 path,.mx .sparks5 .flow5 .grain5,.mx.live .s5 .im.lit5::before,.mx.live .s5 .im.lit5::after,.mx.live .s5 .lit5 .rim5 rect{animation:none}
 }
+
+/* ═══ 2차 A ═══ */
+/* WHY의 코랄은 잔불 한 곳에 둔다. 강조어는 굵기와 밑줄로 구분한다. */
+.mx .why .c-ink{color:#fff}
+.mx.live .tabs::before{will-change:opacity}
+.mx .mx-samples{contain:strict;position:absolute;top:0;left:0;width:320px;height:144px;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;opacity:.004;pointer-events:none;will-change:transform}
+.mx .mx-samples>i{display:block;width:36px;height:26px;margin:1px;position:relative;flex:none}
+
+/* 정적인 광원은 한 장으로 그려 두고, 위치와 밝기만 움직인다. */
+.mx .btn.gold::after,.mx .go::after{background-image:url("light-ray.webp")}
+.mx .hl-view::before,.mx .hl .txt::before,.mx .hl .tag::before{will-change:opacity}

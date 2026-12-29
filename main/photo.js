@@ -131,7 +131,7 @@ void main(){
   color=vec4(ink*alpha+vec3(1.,.79,.39)*flakes,alpha+flakes);
 }`;
 
-function renderer(canvas, img){
+async function renderer(canvas, img, closed){
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false});
   if(!gl) return null;
   const prog = gl.createProgram();
@@ -142,7 +142,15 @@ function renderer(canvas, img){
     gl.attachShader(prog,sh);
     gl.deleteShader(sh);
   }
+  const asyncLink=gl.getExtension('KHR_parallel_shader_compile');
   gl.linkProgram(prog);
+  // 동기식 링크 결과 조회로 첫 스크롤을 막지 않는다.
+  if(asyncLink){
+    while(!closed() && !gl.isContextLost() && !gl.getProgramParameter(prog,asyncLink.COMPLETION_STATUS_KHR)){
+      await new Promise(resolve=>setTimeout(resolve,24));
+    }
+  }
+  if(closed() || gl.isContextLost()){ gl.deleteProgram(prog); return null; }
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
   const loc = {};
@@ -277,10 +285,15 @@ export function mount(card,ask,offs){
     // 손님 브라우저가 픽셀 접근을 막아도 같은 주소를 일반 사진으로 한 번 더 요청한다.
     img.src=img.src;
   }
-  function start(){
+  async function start(){
     if(dead||!img.naturalWidth) return;
-    try{gpu=renderer(canvas,img);}catch(e){console.warn('[스브설] 정지 사진으로 표시합니다.',e.message);}
+    try{
+      if(img.decode) await img.decode().catch(()=>{});
+      if(dead) return;
+      gpu=await renderer(canvas,img,()=>dead);
+    }catch(e){console.warn('[스브설] 정지 사진으로 표시합니다.',e.message);}
     if(!gpu){stop();return;}
+    if(dead){gpu.dispose();return;}
     view.prepend(canvas);
     canvas.addEventListener('webglcontextlost',stop);
     view.addEventListener('pointermove',move,{passive:true});

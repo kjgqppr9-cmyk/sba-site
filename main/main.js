@@ -330,7 +330,7 @@ window.__sbaMainRun = function(bm, base){
       if(s < .5) a = axis;
       sent.s = s;
       if(!hex || !live) return;
-      if(card.__photo) card.__photo(hq,b); else if(!document.hidden && hq.top < vh + 1050 && hq.bottom > -600){ card.__photo = function(){}; offs.push(function(){ delete card.__photo; }); import(BASE + 'photo.js').then(function(m){ if(!gone && live) m.mount(card,ask,offs); }).catch(function(){}); }
+      if(card.__photo) card.__photo(hq,b); else if(!document.hidden && hq.top < vh + 1050 && hq.bottom > -600) photo();
       cv.style.opacity = op < .995 ? op.toFixed(3) : '';
       var off = b.bottom < 0 || b.top > vh || document.hidden;
       if(off !== paused){ paused = off; hex[off ? 'pause' : 'resume'](); }
@@ -344,6 +344,85 @@ window.__sbaMainRun = function(bm, base){
       /* 첫 화면 제목 뒤 빛알만 약하게: 제목 상자를 엔진에 넘긴다 */
       if(tb){ var e = tb, t = {x0:(e[0].left-b.left)/W, y0:(e[0].top-b.top)/H, x1:(Math.max(e[0].right,e[1].right)-b.left)/W, y1:(e[1].bottom-b.top)/H};
         put('setTitleBox', [t.x0,t.y0,t.x1,t.y1].map(function(v){ return v.toFixed(3); }).join(), t); }
+    }
+    function photo(){
+      if(card.__photo || gone || !live) return;
+      card.__photo = function(){};
+      offs.push(function(){ delete card.__photo; });
+      import(BASE + 'photo.js').then(function(m){ if(!gone && live) m.mount(card,ask,offs); }).catch(function(){});
+    }
+    /* 첫 화면을 그린 뒤, 브라우저가 처음 만나는 재질을 작은 면적으로 한 번씩 그린다.
+       원래 요소의 색과 모서리를 그대로 읽어 두고 스크롤 위치나 본문은 바꾸지 않는다. */
+    function materials(){
+      if(gone || document.hidden || paused || mobile() || sent.s > .5) return;
+      var sheet = document.createElement('div'), timer;
+      sheet.setAttribute('aria-hidden','true');
+      sheet.inert = true; sheet.className = 'mx-samples';
+      function tile(){
+        var el = document.createElement('i');
+        sheet.appendChild(el); return el;
+      }
+      var surfaces = ['.go','.go::before','.go::after','.note::before','.note p::before','.c-ai','.c-ai::before','.c-ai::after',
+        '.hl-view::before','.hl .txt::before','.hl .tag::before','.dw','.sun5::after','.aurora5','.flash5','.core5::before','.core5::after','.tip5::after',
+        '.im::before','.im::after','.drift','.s7::before','.end::before','.s7 .btn'];
+      surfaces.forEach(function(name){
+        var part = name.split('::'), el = root.querySelector(part[0]);
+        if(!el) return;
+        var src = getComputedStyle(el,part[1] ? '::'+part[1] : null), sample = tile();
+        var style = sample.style;
+        style.background = src.background; style.borderRadius = src.borderRadius;
+        style.boxShadow = src.boxShadow; style.clipPath = src.clipPath;
+        if(name.indexOf('.hl-')===0) style.willChange = 'transform';
+        if(name === '.c-ai'){
+          sample.textContent = el.textContent.charAt(0);
+          style.backgroundClip = 'text'; style.color = 'transparent';
+        }
+      });
+      var paint = root.querySelector('.chx radialGradient'), mark = paint && paint.closest('svg');
+      if(mark){
+        var icon = mark.cloneNode(true);
+        icon.querySelectorAll('[id]').forEach(function(el){ el.removeAttribute('id'); });
+        icon.setAttribute('width',22); icon.setAttribute('height',22);
+        tile().appendChild(icon);
+      }
+      [root.querySelector('.three img'),root.querySelector('.fig img')].forEach(function(img){
+        if(!img) return;
+        var box = tile(), pic = img.cloneNode();
+        pic.alt = ''; pic.loading = 'eager'; pic.removeAttribute('data-brand-alt');
+        box.style.cssText = 'border-radius:9px;overflow:hidden';
+        pic.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        if(img.closest('.fig')) pic.style.borderRadius = '8px';
+        box.appendChild(pic);
+      });
+      box.prepend(sheet);
+      function release(){ clearTimeout(timer); sheet.remove(); }
+      timer = setTimeout(release,480); offs.push(release);
+    }
+    /* 화면이 뜬 뒤 사진을 차례로 풀어 둔다. 탭이 숨거나 무대를 떠나면 남은 일을 미룬다. */
+    function prepare(){
+      if(ways && !sun5 && sent.s < 3.62){ rig5(); wires(mobile(),null,null,false,-1); }
+      var queue = [], id = 0, idle = window.requestIdleCallback && window.cancelIdleCallback;
+      [].forEach.call(root.querySelectorAll('.three .im img,.fig img'),function(img){
+        queue.push(function(){
+          img.fetchPriority = 'low'; img.loading = 'eager';
+          if(img.decode) img.decode().catch(function(){});
+        });
+      });
+      // 그림을 읽는 동안 엔진 컴파일을 병행한다. 첫 입자 프레임을 기다리게 하지는 않는다.
+      queue.push(materials);
+      function next(){
+        if(id || gone || !queue.length || document.hidden || paused) return;
+        id = idle ? requestIdleCallback(one,{timeout:220}) : setTimeout(one,65);
+      }
+      function one(){
+        id = 0;
+        if(gone || document.hidden || paused) return;
+        queue.shift()(); next();
+      }
+      on(document,'visibilitychange',next);
+      on(window,'scroll',next,{passive:true});
+      offs.push(function(){ if(id){ if(idle) cancelIdleCallback(id); else clearTimeout(id); } });
+      next();
     }
     /* 장면 5. 하늘과 줄기와 사진은 한 번 잰 좌표를 공유한다. 시계로 돌리는 빛은 CSS에 맡긴다. */
     function rig5(){
@@ -435,7 +514,7 @@ window.__sbaMainRun = function(bm, base){
       });
     }
     /* 따라오는 버튼은 글줄 · 다른 버튼과 겹치는 동안 비켜 있고, 빈 곳이 되면 0.3초 뒤 돌아온다 */
-    var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl,.lec-list')), back = 0, range = document.createRange();
+    var goB = root.querySelector('.go'), words = [].slice.call(root.querySelectorAll('section p,section h2,section h3,section small,section footer,section .btn,section .ln,section .steps b,section .stat *,section .k,section .role,section .im,section .fig,section .hl-stage,.lec-list')), back = 0, range = document.createRange();
     function blocked(s){ if(s <= .65 || s >= 5.12) return null; var w = goB.offsetWidth + 16, h = goB.offsetHeight + 12, x = innerWidth - w - (innerWidth <= 760 ? 60 : 8), y = innerHeight - h - (innerWidth <= 760 ? 10 : 24), hit = false;
       for(var i=0;i<words.length && !hit;i++){ var e = words[i], q = e.getBoundingClientRect(); if(q.bottom < y || q.top > innerHeight || q.right < x || !q.height) continue;
         if(/im|fig|hl|btn|lec-list/.test(e.className)){ hit = true; break; } range.selectNodeContents(e); var L = range.getClientRects(); for(var j=0;j<L.length;j++) if(L[j].right > x && L[j].bottom > y && L[j].top < innerHeight && L[j].width > 2){ hit = true; break; } }
@@ -463,12 +542,13 @@ window.__sbaMainRun = function(bm, base){
     function mount(){ if(gone || live || hex || root.classList.contains('flat')) return; if(!window.SBAHex || typeof window.SBAHex.mount !== 'function'){ fallback('hex3d.js 에 실행기가 없음'); return; } try{
         update();
         hex = window.SBAHex.mount(cv, { reduced:reduced, mobile:mobile(), onHeroFrame:startDemo, onPick:function(i){ byHand(i); },
-          onReady:function(){ setTimeout(function(){ if(!hex || gone) return; live = true; clearInterval(wait); sent = {s:sent.s}; paused = null; root.classList.add('live'); update(); }, 0); },
+          onReady:function(){ setTimeout(function(){ if(!hex || gone) return; live = true; clearInterval(wait); sent = {s:sent.s}; paused = null; root.classList.add('live'); update(); if(!document.hidden && !paused) photo(); }, 0); },
           onFail:fallback });
         if(hex){ sent = {s:sent.s}; ask(); }
       }catch(e){ fallback(e); } }
     function bring(){ if(gone || asked) return; asked = true;
       if(reduced || weak()){ fallback(); return; }
+      prepare();
       /* 화면을 보고 있는 12초 안에 3D 가 준비되지 않으면 정지 그림으로 간다(늦게 온 응답은 mount 가 무시한다) */
       var n = 0; wait = setInterval(function(){ if(document.hidden || ++n < 12) return; var h = hex; hex = null; fallback('3D 준비가 12초를 넘김'); if(h) try{ h.destroy(); }catch(e){} }, 1000);
       if(window.SBAHex && window.__sbaHexFrom === BASE){ mount(); return; }
