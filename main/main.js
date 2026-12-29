@@ -194,6 +194,7 @@ window.__sbaMainRun = function(bm, base){
       if(s < .5) a = axis;
       sent.s = s;
       if(!hex || !live) return;
+      if(card.__photo) card.__photo(hq,b); else if(!document.hidden && hq.top < vh + 1050 && hq.bottom > -600){ card.__photo = function(){}; offs.push(function(){ delete card.__photo; }); import(BASE + 'photo.js').then(function(m){ if(!gone && live) m.mount(card,ask,offs); }).catch(function(){}); }
       cv.style.opacity = op < .995 ? op.toFixed(3) : '';
       var off = b.bottom < 0 || b.top > vh || document.hidden;
       if(off !== paused){ paused = off; hex[off ? 'pause' : 'resume'](); }
