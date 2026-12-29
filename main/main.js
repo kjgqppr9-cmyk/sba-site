@@ -73,6 +73,92 @@ window.__sbaMainRun = function(bm, base){
   function sky(v){ return v < 4.5 ? {n:1-step(v,3.48,3.8), d:step(v,3.28,3.46)*(1-step(v,3.8,3.97)), z:mix(.12,3.5,step(v,3.28,3.84))}
                                   : {n:step(v,5.15,5.2), d:step(v,5.06,5.15)*(1-step(v,5.5,5.6)), z:2.8*Math.pow(.055,step(v,5.16,5.56))}; }
 
+  /* 장면 7에서 이어지는 금빛. 가만히 있는 지평선과 떨어지는 가루를 따로 그린다.
+     두 그림 모두 우리 블록 안에 두며, 식스샵이 관리하는 바닥글은 건드리지 않는다. */
+  function starfall(last, on, offs){
+    var band = last.querySelector('.drift'), slot = last.querySelector('.slot');
+    if(!band) return;
+    var sky = band.firstElementChild.getContext('2d'), dust = band.lastElementChild.getContext('2d');
+    if(!sky || !dust) return;
+    var calm = matchMedia('(prefers-reduced-motion: reduce)'), active = false, frame = 0, start = 0, next = 0, time = 0;
+    var W, H, base, origin, spread, small, grains = [], seed;
+    function random(){ seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+    function fit(ctx, h){
+      var d = Math.min(devicePixelRatio || 1, 2);
+      ctx.canvas.width = Math.round(W*d); ctx.canvas.height = Math.round(h*d);
+      ctx.setTransform(d,0,0,d,W*d/2,0);
+    }
+    function dot(ctx, x, y, r, a){
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI); ctx.fill();
+    }
+    function star(x, y, r){
+      sky.save(); sky.translate(x,y); sky.fillStyle = '#F3D889';
+      sky.globalCompositeOperation = 'lighter';
+      for(var i=28;i>0;i--) dot(sky,0,0,r*i*i/200,.07*(1-i/29));
+      sky.rotate(Math.PI/6);
+      sky.globalAlpha = .75; sky.fillStyle = '#FBEFC3';
+      for(i=0;i<6;i++){
+        sky.beginPath(); sky.moveTo(-r*.19,0); sky.quadraticCurveTo(0,r*.18,0,r*1.8);
+        sky.quadraticCurveTo(0,r*.18,r*.19,0); sky.fill(); sky.rotate(Math.PI/3);
+      }
+      dot(sky,0,0,r*.2,1); sky.restore();
+    }
+    function ridge(x){ return base/2 + (small ? 26 : 48)*x*x; }
+    function compose(){
+      W = band.clientWidth; H = band.clientHeight; base = sky.canvas.clientHeight;
+      if(!W || !H) return;
+      small = innerWidth <= 760; spread = W*.47; seed = 1729;
+      fit(sky,base); fit(dust,H);
+      var stageH = last.querySelector('.wrap').offsetHeight, size = slot.offsetHeight;
+      origin = H-base - (small ? stageH-slot.offsetTop-size*1.03 : stageH/2-size*.56);
+      sky.fillStyle = '#F3D889';
+      for(var i=0;i<W*1.85;i++){
+        var x = random()*2-1, d = random(), v = (random()-.5)*(1.3+48*d*d*d);
+        dot(sky,x*spread,ridge(x)+v,.27+random()*.86,(1-x*x)*(.23+random()*.72));
+      }
+      star(0,base/2,small ? 7 : 10);
+      [-.6,-.32,.26,.53].forEach(function(x){ star(x*spread,ridge(x),2+random()*2); });
+      grains = [];
+      for(i=0;i<(small ? 118 : 188);i++){
+        var end = (random()-.5)*1.65;
+        grains.push({x:end*Math.abs(end), t:random(), speed:.095+random()*.11, r:.42+random()*.98});
+      }
+    }
+    function draw(now){
+      frame = 0;
+      if(!active || document.hidden || !band.isConnected) return;
+      /* 고주사율에서도 느린 빛가루는 초당 60번까지만 갱신한다. */
+      if(now+.5 < next){ frame = requestAnimationFrame(draw); return; }
+      next = Math.max(now, next + 1000/60);
+      if(start) time += Math.min(now-start,64)/1000;
+      start = now;
+      dust.clearRect(-W/2,Math.max(0,origin-3),W,H); dust.fillStyle = '#F3D889';
+      grains.forEach(function(p){
+        var t = (p.t+time*p.speed)%1, bend = Math.sin(t*Math.PI);
+        var sway = bend*Math.sin(7*p.t+4*t);
+        var x = p.x*spread*t*t + 20*sway;
+        var y = mix(origin,H-base+ridge(p.x),t), light = .68+.25*Math.sin(time*1.4+p.t*38);
+        /* 휴대폰에서는 제목·진단 단추의 가장자리를 돌아 지평선으로 이어진다. */
+        if(small){
+          var side = (p.x<0?-1:1)*W*(.42+.1*Math.abs(p.x))*step(t,0,.4);
+          x = mix(side,p.x*spread,step(t,.64,1))+14*sway;
+          light *= .25+.75*Math.max(step(Math.abs(x)/W,.38,.48),step(y,H-base-48,H-base+12));
+        }
+        dot(dust,x,y,p.r,light*step(t,0,.08)*(1-step(t,.86,1)));
+      });
+      if(!calm.matches && window.IntersectionObserver && !last.parentElement.classList.contains('flat')) frame = requestAnimationFrame(draw);
+    }
+    function sync(){
+      cancelAnimationFrame(frame); start = next = 0;
+      if(active && !document.hidden){ compose(); next = performance.now(); draw(next); }
+    }
+    var io = window.IntersectionObserver && new IntersectionObserver(function(es){ active = es[es.length-1].isIntersecting; sync(); }, {rootMargin:'-62px 0px 0px'});
+    if(io) io.observe(band); else { active = true; sync(); }
+    on(window,'resize',sync); on(document,'visibilitychange',sync);
+    if(calm.addEventListener) on(calm,'change',sync);
+    offs.push(function(){ active = false; if(io) io.disconnect(); cancelAnimationFrame(frame); });
+  }
+
   function stage(root, quit){
     var cv = root.querySelector('.st-gl'), box = root.querySelector('.st');
     var slots = [].slice.call(root.querySelectorAll('.slot')).sort(function(a,b){ return a.dataset.s - b.dataset.s; });
@@ -81,6 +167,7 @@ window.__sbaMainRun = function(bm, base){
     var tabs = [].slice.call(root.querySelectorAll('.tb')), rows = [].slice.call(root.querySelectorAll('.row'));
     var title = [].slice.call(root.querySelectorAll('.s1 .bk,.s1 .fr'));
     var asm = root.querySelector('.asm'), pin = root.querySelector('.pin'), tun = root.querySelector('.tun'), last = root.querySelector('.s7'), cta = last.querySelector('.btn');
+    starfall(last, on, offs);
     var chan = root.querySelector('.chs'), card = root.querySelector('.hl');
     var night = root.querySelector('.nt'), dawn = root.querySelector('.dw'), glow = root.querySelector('.gl'), stick = null;
     var ways = root.querySelector('.ways'), pics = [].slice.call(root.querySelectorAll('.three .im')), drawn = '';
