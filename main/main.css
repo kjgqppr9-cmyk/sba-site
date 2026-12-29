@@ -650,4 +650,34 @@
 @media (prefers-reduced-motion:no-preference) and (min-height:550px){
   .mx.live .hl-view{position:sticky;top:var(--hdr)}
   .mx.live .hl::after{content:"";display:block;height:calc(var(--sh)*.72)}
+/* ═══ 2차 E ═══ */
+/* 마지막 궤도의 빛은 무대 끝 직전에 엷어진다. 바닥글 첫 색은 밤하늘과 같다. */
+@media (min-width:761px){
+  .mx .s7 .wrap{--hexa:min(calc(var(--sh)*.73),58vw)}
+}
+.mx.flat .s7 .slot img{mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+.mx .s7::before{
+  content:"";position:absolute;z-index:2;pointer-events:none;inset:auto 0 0;height:calc(var(--sh)*.16);
+  background:linear-gradient(rgba(10,32,24,0),rgba(10,32,24,.04) 44%,rgba(10,32,24,.55) 76%,var(--deep) 98%);
+}
+.mx .s7 .drift{
+  --below:152px;position:absolute;z-index:2;pointer-events:none;left:0;right:0;margin:auto;
+  width:min(100%,1500px);height:calc(var(--sh)*.5 + var(--below));bottom:calc(-1 * var(--below));
+  --light:calc(100% - var(--below)/2);
+  background:radial-gradient(ellipse 19% 18px at 50% var(--light),rgba(243,216,137,.18),transparent),
+    radial-gradient(ellipse 38% calc(var(--below)*.46) at 50% var(--light),rgba(243,216,137,.11),transparent);
+}
+.mx .drift canvas{position:absolute;bottom:0;left:0;display:block;width:100%;height:100%}
+.mx .drift canvas:first-child{height:var(--below)}
+/* 식스샵이 태블릿에서 빈 두 구역에도 남기는 위아래 여백. 내용이 생기면 원래대로 둔다. */
+#body:has(.mx .drift) > :is([data-section-id="6a69d5e994411d7f002e5afd"],[data-section-id="6a69cc69149787f04b5597a5"])
+  .section-content-width-normal:has(> [data-custom-wrapper]:empty){padding-block:0}
+#body:has(.mx .drift) > [data-section-id="6a22652f4026b1e2f3be0537"] > div{
+  background:linear-gradient(#0a2018,#102a21 76px,#1e3932 266px) !important;
+}
+#body:has(.mx .drift) [data-block-id="6a22653cd9b0ab5129c884eb"] .sba-ft{padding-top:152px}
+@media (max-width:760px){
+  .mx .s7{height:auto;min-height:calc(var(--sh)*1.08)}
+  .mx .s7 .drift{--below:120px;height:calc(var(--sh)*.75 + var(--below))}
+  #body:has(.mx .drift) [data-block-id="6a22653cd9b0ab5129c884eb"] .sba-ft{padding-top:120px}
 }
