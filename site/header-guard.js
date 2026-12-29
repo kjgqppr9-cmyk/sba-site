@@ -1,4 +1,4 @@
-/* 식스샵 상단 메뉴. 정상일 때는 읽기만 하고, 부품이 사라진 채 320ms가 지나면 한 번 다시 그린다. */
+/* 식스샵 상단 메뉴. 첫 로딩을 기다리고, 정상 메뉴가 사라지면 320ms 뒤 복구한다. */
 (function () {
   'use strict';
   if (window.__sbaHeaderGuard) return;
@@ -7,6 +7,7 @@
   var id = '6a1f1fcc0ec22de225a9020c', key = '[data-block-id="' + id + '"]';
   var selector = '.app-block' + key, nonce = document.currentScript && document.currentScript.nonce;
   var top, parent, sample, props, spare, help, timer, text, logo, old, path, last = 0, attempts = 0;
+  var seen = false, ready = false, total = 0;
   var observer = new MutationObserver(check);
 
   function valid(raw) {
@@ -41,14 +42,22 @@
   }
 
   function check() {
+    try { inspect(); } catch (_) {}
+  }
+
+  function inspect() {
     var area = document.querySelector('section.global-top:not([data-sba-shell])');
-    if (area && top && top.hasAttribute('data-sba-shell')) top.remove();
+    if (area && top && top.hasAttribute('data-sba-shell')) {
+      /* 식스샵 onDestroy는 부품이 section 밖에 있을 때만 창 리스너를 정리한다. */
+      if (spare && top.contains(spare)) spare.remove();
+      top.remove();
+    }
     if (!area && top && top.isConnected) area = top;
     if (area && area !== top) watch(area);
     /* 지킴이가 늦게 도착해 상단 칸까지 이미 없을 때도 본래 메뉴가 있는 화면만 복원한다. */
     if (!area && !parent) {
       var body = document.querySelector('#body');
-      if (!body || !body.parentElement.querySelector('#bottom')) return;
+      if (!body || !body.parentElement || !body.parentElement.querySelector('#bottom')) return;
       try { if (!original()) return; } catch (_) { return; }
       top = document.createElement('section'); top.className = 'global-top';
       parent = body.parentElement; path = location.pathname;
@@ -71,22 +80,39 @@
       old = null;
     }
     var raw = b && b.getAttribute('data-property');
-    var h = b && b.querySelector('header.global-header');
-    if (h && ((props && raw === props) || valid(raw)) && h.querySelector('[data-logo-wrapper]') &&
-        h.querySelector('[data-sidebar-open]') && h.querySelector('a[href="/cart"]') && b.querySelector('[data-sidebar] a[href]')) {
+    var h = b && b.querySelector('header');
+    if (h && h.querySelector('[data-logo-wrapper]')) {
+      seen = true;
       clearTimeout(timer); timer = 0;
       if (help) { help.remove(); help = null; }
       if (!text) remember();
-      props = raw; sample = b; old = h.closest('.container'); path = location.pathname;
+      if (raw !== props && valid(raw)) props = raw;
+      sample = b; old = h.closest('.container'); path = location.pathname;
       return;
     }
-    if (!timer && !(help && help.isConnected)) timer = setTimeout(repair, 320);
+    if ((!seen && !ready) || timer || (help && help.isConnected)) return;
+    if (!window.BlockMaker) {
+      document.addEventListener('load', makerLoaded, true);
+      return;
+    }
+    timer = setTimeout(repair, seen ? 320 : 0);
+  }
+
+  function makerLoaded() {
+    if (!window.BlockMaker) return;
+    document.removeEventListener('load', makerLoaded, true);
+    check();
   }
 
   function repair() {
     timer = 0;
+    try { restore(); } catch (_) { emergency(); }
+  }
+
+  function restore() {
+    if (!window.BlockMaker) return check();
     if (!top || (!top.isConnected && path !== location.pathname)) return;
-    if (!top.isConnected && !parent.isConnected) return emergency();
+    if (!top.isConnected && (!parent || !parent.isConnected)) return emergency();
     if (!top.isConnected) {
       var body = parent.querySelector('#body');
       if (!body) return emergency();
@@ -97,36 +123,57 @@
     var b = top.querySelector(selector) || spare;
     if (performance.now() - last > 5000) attempts = 0;
     last = performance.now();
-    if (++attempts > 3) return emergency();
-    try {
-      if (!text) remember();
-      if (!props) {
-        var p = Object.assign({}, original());
-        delete p.app; delete p.device; delete p.__colorTokenRef;
-        props = JSON.stringify(p);
-      }
-      if (!valid(props) || !window.BlockMaker || !/^<script>\s*\(function\s*\(\)\s*\{\s*const bm = new BlockMaker\(/.test(text)) return emergency();
-      if (!b) {
-        b = spare = sample ? sample.cloneNode(false) : document.createElement('div');
-        b.className = 'app-block'; b.dataset.blockId = id; b.dataset.sbaSpare = '';
-        /* 식스샵이 새 부품을 만들면 원래 자리가 문서에서 항상 먼저 오게 둔다. */
-        if (top.hasAttribute('data-sba-shell')) b.dataset.blockId += '-spare';
-        top.appendChild(b);
-      }
-      b.replaceChildren();
-      if (b.getAttribute('data-property') !== props) b.setAttribute('data-property', props);
-      var script = document.createElement('script');
-      script.dataset.blockId = b.dataset.blockId;
-      if (nonce) script.nonce = nonce;
-      script.text = text.slice(8, text.lastIndexOf('</script>'));
-      document.body.appendChild(script);
-      script.remove();
-      check();
-    } catch (_) { emergency(); }
+    if (++attempts > 3 || total >= 6) return emergency();
+    if (!text) remember();
+    if (!props) {
+      var p = Object.assign({}, original());
+      delete p.app; delete p.device; delete p.__colorTokenRef;
+      props = JSON.stringify(p);
+    }
+    if (!valid(props) || !/^<script>\s*\(function\s*\(\)\s*\{\s*const bm = new BlockMaker\(/.test(text)) return emergency();
+    if (!b) {
+      b = spare = sample ? sample.cloneNode(false) : document.createElement('div');
+      b.className = 'app-block'; b.dataset.blockId = id; b.dataset.sbaSpare = '';
+      /* 식스샵이 새 부품을 만들면 원래 자리가 문서에서 항상 먼저 오게 둔다. */
+      if (top.hasAttribute('data-sba-shell')) b.dataset.blockId += '-spare';
+      top.appendChild(b);
+    }
+    b.textContent = '';
+    if (b.getAttribute('data-property') !== props) b.setAttribute('data-property', props);
+    var script = document.createElement('script');
+    script.dataset.blockId = b.dataset.blockId;
+    if (nonce) script.nonce = nonce;
+    /* 원본 onDestroy가 놓치는 배너·색상 관찰자는 이 실행 안에서만 추적한다.
+       전역 생성자와 식스샵의 기존 부품에는 손대지 않는다. */
+    var watchers = [];
+    script.track = function (fn) {
+      var m = new MutationObserver(fn);
+      watchers.push(m);
+      return m;
+    };
+    /* 삽입한 script 안의 동기 예외는 appendChild 바깥의 catch로 잡히지 않는다. */
+    script.text = '(function(MutationObserver){try{\n' + text.slice(8, text.lastIndexOf('</script>')) +
+      '\n}catch(_){document.currentScript.failed = true;}})(document.currentScript.track);';
+    total++;
+    document.body.appendChild(script);
+    script.remove();
+    var end = b.querySelector('disconnect-sentinel');
+    if (end) end.addEventListener('dom-disconnected', function () {
+      try {
+        watchers.forEach(function (m) { m.disconnect(); });
+        if (!b.isConnected && b.hasAttribute('data-sba-spare') && b.parentNode) b.remove();
+      } catch (_) {}
+    }, {capture:true, once:true});
+    if (script.failed) return emergency();
+    check();
   }
 
-  /* 원본이나 실행기까지 없는 경우에도 기본 링크와 검색은 쓸 수 있게 한다. */
+  /* 부품 원본이 없거나 재시도 한도에 도달해도 기본 링크와 검색은 남긴다. */
   function emergency() {
+    try { showLinks(); } catch (_) {}
+  }
+
+  function showLinks() {
     if (help && help.isConnected) return;
     help = document.createElement('nav');
     help.setAttribute('aria-label', '주 메뉴');
@@ -142,17 +189,26 @@
     if (logo) {
       var image = new Image(88);
       image.alt = '스몰브랜드설계자'; image.src = logo;
-      help.firstChild.replaceChildren(image);
+      help.firstChild.textContent = '';
+      help.firstChild.appendChild(image);
     }
-    if (top.isConnected) top.appendChild(help); else document.body.prepend(help);
+    if (top && top.isConnected) top.appendChild(help);
+    else if (document.body) document.body.insertBefore(help, document.body.firstChild);
+  }
+
+  function loaded() {
+    /* load 뒤 늦게 붙는 메뉴 스크립트까지 기다린다. 정상 메뉴를 보면 즉시 평소 기준으로 전환한다. */
+    if (!seen) setTimeout(function () { ready = true; if (!seen) check(); }, 9000);
   }
 
   function start() {
     check();
     if (!top) {
       var mount = document.querySelector('#body') || document.querySelector('#__next');
-      if (mount) observer.observe(mount.parentNode, {childList:true, subtree:mount.id !== 'body'});
+      if (mount && mount.parentNode) observer.observe(mount.parentNode, {childList:true, subtree:mount.id !== 'body'});
     }
+    if (document.readyState === 'complete') loaded();
+    else window.addEventListener('load', loaded, {once:true});
     window.addEventListener('pageshow', check);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   }
