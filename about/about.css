@@ -330,7 +330,7 @@
   mask-image:linear-gradient(#000 0,rgba(0,0,0,.55) var(--rise),rgba(0,0,0,.54) var(--set),#000 calc(var(--set) + 370px),rgba(0,0,0,.6) calc(100% - 165px),transparent)}
 .abx .abx-sheet .tracing{width:100%;height:100%;display:block;max-width:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .abx .abx-sheet .nib{inset:auto;top:0;left:0;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff6cf;
-  box-shadow:0 0 2px 1px #edc467,0 0 8px 2px #e8b34f,0 0 23px 5px rgba(253,202,87,.7);opacity:0}
+  box-shadow:0 0 2px 1px #edc467,0 0 8px 2px #e8b34f,0 0 15px 3px rgba(253,202,87,.7);clip-path:circle(24px at center);opacity:0}
 .abx .abx-sheet .nib::before,.abx .abx-sheet .nib::after{content:"";position:absolute;inset:2px -12px;
   background:linear-gradient(90deg,transparent,#fffde1,transparent);transform:rotate(60deg)}
 .abx .abx-sheet .nib::after{transform:rotate(-60deg)}
