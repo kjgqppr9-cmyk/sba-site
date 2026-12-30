@@ -360,6 +360,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx .three figcaption{padding-inline:17px}
 }
 .csx .csx-lens.csx-arrive{display:block;left:50%;max-width:none;pointer-events:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);
   mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
 @media(max-width:767px){
   .csx .hf-act{position:relative}
