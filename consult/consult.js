@@ -1134,7 +1134,7 @@ window.__sbaConsultRun = function(bm){
     // 잔상이 잦아들면 마지막 그림을 그대로 두고 합성 단계에서만 한 호흡씩 밝힌다.
     var breathing=[],paced=[];
     function rest(){
-      if(!point.animate)return false;
+      if(meeting || !point.animate)return false;
       var parts=rimLit?[point,rim]:[point];
       // 4.6초의 한 주기를 138번으로 나눠 고주사율 화면에서도 초당 30회만 바꾼다.
       parts.forEach(function(el){
