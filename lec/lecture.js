@@ -1160,7 +1160,7 @@ const LECTURES = [
   },
   {
     /* 2026-12-01 대표님: 3기 12/16(수) 18:30~22:30, 10명 모집, 모집 12/1~12/13. 12/1 신청 폼 제출 → 바로 결제 페이지(/products/76psj2vs2qv7). 장소 상지대 창업보육센터 5층 502호, 수강료 10만 원(대표님 확정)(바뀌면 summary·kicker·detail·신청 폼 함께). */
-    id:"cc-3", title:"클로드 코드 마스터클래스", edition:"3기", status:"auto", paid:true,
+    id:"cc-3", title:"클로드 코드 마스터클래스", edition:"3기", status:"auto", paid:true, pick:"클로드코드3",
     host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 10명 모집",
     summary:"AI 로 직접 돈을 벌고 앱까지 만들어 본 강사가, 내 사업의 AI 를 시키지 않아도 알아서 일하는 직원으로 만드는 4시간입니다. "
         + "무료 강의에서 배우는 사용법이 아니라, 내 사업에서 실제로 돈이 되는 AI 활용을 함께 세팅합니다. 10명 모집 · 수강료 10만 원 · 저녁 대신 간식 제공.",
@@ -2843,7 +2843,7 @@ function openLec(id, push){
       <div class="md">${md(l.detail)}</div>
       ${rv}
       ${canApply ? `<div style="margin-top:26px;display:flex;justify-content:flex-end">
-        <button class="btn" data-apply>신청하기 <i>↓</i></button></div>` : ""}
+        <button class="btn" data-apply${l.pick ? ` data-pick="${esc(l.pick)}"` : ""}>신청하기 <i>↓</i></button></div>` : ""}
       ${canSignup ? `<div style="margin-top:26px;display:flex;justify-content:flex-end">
         <button class="btn" data-signup="${esc(l.id)}">신청서 쓰기 <i>→</i></button></div>` : ""}
     </div>`;
