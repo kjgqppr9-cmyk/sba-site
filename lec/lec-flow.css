@@ -113,3 +113,7 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
   .lhx.lf-sky .lhx-act{margin-top:14px!important}
   .lhx.lf-sky .lhx-act button{padding-block:13px!important}
 }
+
+/* 신청 단추로 내려올 때 「교육 신청하기」가 고정 메뉴 밑에 가려지지 않게. 알림 주소(?pick=)로 올 때와 같은 자리. */
+#sba-apply.lf-paper{scroll-margin-top:107px}
+@media(max-width:767px){#sba-apply.lf-paper{scroll-margin-top:87px}}

@@ -2736,7 +2736,7 @@ function renderList(){
     + ORDER.filter(s=>counts[s]).map(s=>
         `<button class="chip${filter===s?" on":""}" data-f="${s}">${s === "consult" ? "컨설팅 · 멘토링" : ST[s].label}<small>${counts[s]}</small></button>`).join("");
   const all = LECTURES.filter(l=>filter==="all"||l.status===filter)
-    .sort((a,b)=>undatedLast(a,b) || ORDER.indexOf(a.status)-ORDER.indexOf(b.status));
+    .sort((a,b)=>ORDER.indexOf(a.status)-ORDER.indexOf(b.status) || undatedLast(a,b));
   const list = expanded ? all : all.slice(0, PAGE_SIZE);
   const more = q("#moreWrap");
   more.innerHTML = all.length > PAGE_SIZE
