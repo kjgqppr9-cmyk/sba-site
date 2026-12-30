@@ -254,6 +254,62 @@ window.__sbaConsultRun = function(bm){
       if(gpu)gpu.release();labs.textContent='';host.classList.remove('csx-fallback');
     }};
   }
+  // 위 꼭짓점 또는 왼쪽 변의 중점에서 시계 방향으로 그린다. 모서리 양옆만 짧은 곡선으로 잇는다.
+  function hexagon(cx,cy,r,side){
+    var w=r*Math.sqrt(3)/2,h=r/2,t=.055;
+    // SVG의 양쪽 끝을 같은 이진 격자에 맞춰 중심을 보존한다.
+    function coord(n){return Math.round(n*1024)/1024;}
+    function p(x,y){return coord(cx+w*x)+' '+coord(cy+h*y);}
+    var top=p(0,-2),left=p(-1,0);
+    var upper='L'+p(-1,-1+t)+'Q'+p(-1,-1)+' '+p(-1+t,-1-t)+
+      'L'+p(-t,-2+t)+'Q'+p(-t/2,-2)+' '+top;
+    var rest='Q'+p(t/2,-2)+' '+p(t,-2+t)+'L'+p(1-t,-1-t)+'Q'+p(1,-1)+' '+p(1,-1+t)+
+      'L'+p(1,1-t)+'Q'+p(1,1)+' '+p(1-t,1+t)+'L'+p(t,2-t)+'Q'+p(t/2,2)+' '+p(0,2)+
+      'Q'+p(-t/2,2)+' '+p(-t,2-t)+'L'+p(-1+t,1+t)+'Q'+p(-1,1)+' '+p(-1,1-t)+'L'+left;
+    return 'M'+(side?left+upper+rest:top+rest+upper)+'Z';
+  }
+  var railId=0;
+  function timeline(tl,clean){
+    var items=Array.from(tl.children),colors=['var(--goldd)','var(--accent)','var(--house)'];
+    var nodes=items.map(function(item,i){
+      var svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),id='csx-rail-'+(++railId);
+      svg.setAttribute('class','csx-mark');
+      svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+      svg.style.color=colors[i];svg.style.setProperty('--arrival',(100+i*600)+'ms');
+      var ring=hexagon(0,0,12.5),link;
+      if(i<items.length-1){
+        link=document.createElement('i');link.className='csx-link';link.setAttribute('aria-hidden','true');
+        link.style.setProperty('--depart',(300+i*600)+'ms');
+        item.appendChild(link);
+      }
+      svg.innerHTML=
+        '<path class="csx-aura" d="'+hexagon(0,0,18.6)+'"/>'+
+        '<path class="csx-flash" d="'+hexagon(0,0,22)+'"/>'+
+        '<clipPath id="'+id+'-cut"><path d="'+ring+'"/></clipPath>'+
+        '<g clip-path="url(#'+id+'-cut)"><path class="csx-face" d="'+ring+'"/>'+
+        '<path class="csx-ring" pathLength="1" d="'+ring+'"/></g>';
+      item.appendChild(svg);
+      clean.push(function(){svg.remove();if(link)link.remove();});
+      return {svg:svg,link:link};
+    });
+    return function(){
+      // 실수 좌표를 유지해야 3등분한 열과 여러 줄인 행에서도 끝점이 맞는다.
+      var boxes=items.map(function(el){return el.getBoundingClientRect();});
+      var down=boxes[1].top>boxes[0].top,left=tl.getBoundingClientRect().left;
+      nodes.forEach(function(node,i){
+        var a=boxes[i],b=boxes[i+1],svg=node.svg;
+        var x=10+(down?left-a.left:0),y=down?18:29;
+        svg.style.left=x+'px';svg.style.top=y+'px';
+        svg.querySelector('.csx-ring').setAttribute('d',hexagon(0,0,12.5,!down));
+        if(!b)return;
+        // 선 끝을 테두리 안쪽으로 약 0.2px 넣어 반올림으로 생기는 틈을 막는다.
+        var line=node.link.style,edge=down?12.25:10.625;
+        line.left=(down?x-1:x+edge)+'px';line.top=(down?y+edge:y-1)+'px';
+        line.width=(down?2:b.left-a.left-2*edge)+'px';
+        line.height=(down?b.top-a.top-2*edge:2)+'px';
+      });
+    };
+  }
   function journey(root){
     var layer=document.createElement('div');
     layer.className='csx-light';layer.setAttribute('aria-hidden','true');
@@ -755,8 +811,8 @@ window.__sbaConsultRun = function(bm){
     }
     // 실제 이동 경로의 매듭에만 표식을 놓는다. 진단 두 가지, 고른 한 가지, 남는 문서 세 장.
     var signs={
-      together:'<circle cx="20" cy="20" r="14"/><circle cx="36" cy="20" r="14"/>',
-      focus:'<path d="M28 5L41 12.5V27.5L28 35L15 27.5V12.5Z"/>',
+      together:'<path d="'+hexagon(20,20,15.8)+'"/><path d="'+hexagon(36,20,15.8)+'"/>',
+      focus:'<path d="'+hexagon(28,20,15)+'"/>',
       papers:'<rect x="10" y="9" width="21" height="26" rx="3" transform="rotate(-13 20 34)"/>'+
         '<rect x="25" y="9" width="21" height="26" rx="3" transform="rotate(13 36 34)"/>'+
         '<rect x="17" y="4" width="22" height="30" rx="3"/>'
@@ -896,10 +952,13 @@ window.__sbaConsultRun = function(bm){
         if(!key || y1-y0<36) return;
         if(signs[key]){
           stops+='<svg class="csx-seal csx-'+key+'" viewBox="0 0 56 40" focusable="false" '+
-            'style="left:'+x2+'px;top:'+y+'px">'+signs[key]+'<circle class="csx-seed" cx="28" cy="20" r="3.25"/></svg>';
+            'style="left:'+x2+'px;top:'+y+'px">'+signs[key]+'<path class="csx-seed" d="'+hexagon(28,20,3.9)+'"/></svg>';
           return;
         }
-        stops+='<div class="'+key+'"></div>';
+        // 열 가지 선택은 배경의 보케와 분리해 다섯 번째만 환하게 남긴다.
+        stops+='<div class="'+key+'"><div class="csx-reflections"></div><svg class="csx-lens" viewBox="0 0 220 26" focusable="false">';
+        for(var n=0;n<10;n++)stops+='<path d="'+hexagon(11+22*n,13,n===4?8.6:5.1)+'"/>';
+        stops+='</svg></div>';
       }
       knot(field.x,first);
       var out=mobile?width*.82:field.x-Math.min(146,field.width*.39);
@@ -942,7 +1001,7 @@ window.__sbaConsultRun = function(bm){
           haze.globalAlpha=(k===4?.48:.13+.105*Math.cos(k*2.85))*unit(r/14);
           haze.drawImage(discs[a[4]],px-r,py-r,r*2,r*2);
         }
-        if(j===1 && choices)choices.appendChild(glow);
+        if(j===1 && choices)choices.querySelector('.csx-reflections').appendChild(glow);
         else markers.prepend(glow);
       });
       if(mobile){
@@ -971,7 +1030,7 @@ window.__sbaConsultRun = function(bm){
       if(!still && y>last+innerHeight*.56+ry)return false;
       if(y<maxY && bias)y-=bias*Math.min(1,(maxY-y)/Math.max(1,maxY-first-bias));
       y=rendezvous(Math.max(first,Math.min(y,last)));
-      if(choices && previous!==y)choices.style.opacity=(.26+.74*unit((choice+100-y)/165)).toFixed(2);
+      if(choices && previous!==y)choices.style.setProperty('--many',(.26+.74*unit((choice+100-y)/165)).toFixed(2));
       seals.forEach(function(s){
         var lit=Math.abs(y-s.y)<12;
         if(s.lit!==lit){s.el.classList.toggle('csx-lit',lit);s.lit=lit;}
@@ -1029,6 +1088,7 @@ window.__sbaConsultRun = function(bm){
     var chart=field(hero,listen),road=journey(root),counters=new Map(),travel=0;
     var viewChanged=false,pageWidth,pageHeight,density,menuHeight,viewHeight,targetHeight;
     var lastMove=0,resting=false,slow=false;
+    var fitTimeline=timeline(tl,clean);
     root.__csxClose=close;hero.__sbaGl=true;
     function listen(el,name,cb){
       el.addEventListener(name,cb,{passive:name!=='click'});
@@ -1039,6 +1099,7 @@ window.__sbaConsultRun = function(bm){
       gone=true;cancelAnimationFrame(raf);
       clean.forEach(function(fn){fn();});
       if(finish)finish.remove();
+      tl.classList.remove('csx-settled');
       chart.dispose();if(road)road.remove();
       root.classList.remove('csx-on','csx-motion','csx-sleep');delete hero.__sbaGl;
       if(root.__csxClose===close)delete root.__csxClose;
@@ -1106,8 +1167,7 @@ window.__sbaConsultRun = function(bm){
         var hh=header && Math.round(header.getBoundingClientRect().height);
         if(hh>0 && hh<200)root.style.setProperty('--csx-hdr',hh+'px');
         else root.style.removeProperty('--csx-hdr');
-        var first=tl.firstElementChild,last=tl.lastElementChild;
-        tl.style.setProperty('--span',Math.max(last.offsetLeft-first.offsetLeft,last.offsetTop-first.offsetTop)+'px');
+        fitTimeline();
         var fieldSize=chart.size();
         menuHeight=hh||0;
         if(road)road.layout(fieldSize,menuHeight);
@@ -1141,6 +1201,7 @@ window.__sbaConsultRun = function(bm){
       then=loop?t:0;layout=scroll=false;if(loop)ask();
     }
     function preference(){
+      if(motion.matches)tl.classList.add('csx-settled');
       still=motion.matches;root.classList.toggle('csx-motion',!still);
       if(still)root.querySelectorAll('[data-rv]').forEach(reveal);
       checks();resize();
