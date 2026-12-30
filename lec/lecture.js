@@ -1,5 +1,13 @@
 /* 스몰브랜드설계자 강의 페이지 — 블록 6a7aa8b19d33120ca3bf1c5f 의 스크립트.
    로더 블록이 이 파일을 불러온 뒤 window.__sbaLecRun(bm) 을 호출한다. bm.container 안에 템플릿이 이미 있다. */
+/* 로더와 같은 태그. 장식 파일이 늦거나 실패해도 강의는 바로 연다. */
+if(document.currentScript?.src && !document.getElementById("sba-lec-flow")){
+  const flow = document.createElement("script");
+  flow.id = "sba-lec-flow";
+  flow.src = new URL("lec-flow.js", document.currentScript.src).href;
+  flow.onerror = () => flow.remove();
+  document.head.appendChild(flow);
+}
 window.__sbaLecRun = function(bm){
 /* 루트 엘리먼트 — 로컬 시안은 document, 식스샵 블록으로 변환되면 bm.container. */
 function hostEl(){ return bm.container; }   /* @HOST */
@@ -2056,6 +2064,7 @@ const NET = (function(){
 /* 캔버스를 찾아 신경망을 붙인다. 여러 번 불러도 안전하다(add 가 중복을 막는다).
    bm.container 가 아직 화면에 붙기 전일 수 있어 document 에서도 한 번 더 찾는다. */
 function wireNet(){
+  if(document.getElementById("sba-lec-flow")) return;
   if(reduced()) return;
   const roots = [];
   const h = hostEl();
@@ -2950,6 +2959,7 @@ function boot(){
     boundNode = host;
   }
   renderOpen(); renderSched(0); renderList();
+  document.dispatchEvent(new Event("sba:lecture-render"));
   reveal();
   /* 신경망은 guard 밖에서 매번 확인한다 — 블록이 붙는 시점이 들쭉날쭉하다 */
   wireNet();
