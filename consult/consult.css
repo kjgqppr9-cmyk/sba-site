@@ -227,9 +227,10 @@
 .csx .csx-seal.csx-passed .csx-seed{fill:#d9ae4b}
 .csx .csx-seal.csx-lit{opacity:1}
 .csx .csx-seal.csx-lit .csx-seed{fill:white;stroke:#fff9e0;filter:drop-shadow(0 0 4px white)}
-.csx .csx-haze{display:block;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+.csx .csx-pane{position:absolute;top:0;max-width:none;opacity:0;pointer-events:none}
+.csx .csx-haze{mix-blend-mode:lighten;display:block;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
 .csx .csx-ray{position:absolute;display:block;left:0;top:0;max-width:none;pointer-events:none;will-change:transform}
-.csx .csx-rim{position:absolute;left:0;top:0;z-index:2;pointer-events:none;width:320px;height:320px;max-width:none}
+.csx .csx-rim{mix-blend-mode:screen;position:absolute;left:0;top:0;z-index:2;pointer-events:none;width:320px;height:320px;max-width:none}
 /* 태블릿에서만 높이가 생기는 신청 칸 앞의 빈 블록 */
 section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){background:#ecebe4}
 .csx-sunset{width:100%;height:clamp(125px,14vw,205px);pointer-events:none;
@@ -296,7 +297,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx *,.csx *::before,.csx *::after{transition:none!important;animation:none!important}
   .csx [data-rv],.csx .tl li{opacity:1!important;transform:none!important}
   .csx .tl::before{transform:none!important}
-  .csx .csx-ray,.csx .csx-rim,.csx .gl::after,.csx .gl>.csx-edge,.csx .beat::before,.csx .tl::after{display:none}
+  .csx .csx-ray,.csx .csx-pane,.csx .csx-rim,.csx .gl::after,.csx .gl>.csx-edge,.csx .beat::before,.csx .tl::after{display:none}
 }
 /* 창 크기와 무관하게 진단 사진과 문서가 글을 밀지 않는다. */
 .csx .steps li,.csx .vs>div,.csx .paper,.csx .tl li{min-width:0}
