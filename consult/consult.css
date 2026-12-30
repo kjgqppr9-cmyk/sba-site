@@ -225,20 +225,9 @@
 .csx .csx-seal .csx-seed{fill:#fff;stroke-width:1.5}
 .csx .csx-seal.csx-passed{opacity:.75}
 .csx .csx-seal.csx-passed .csx-seed{fill:#d9ae4b}
-.csx .csx-ten i{display:block;position:absolute;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;border:1px solid #fbefc3;opacity:.71}
-.csx .csx-ten i:not(:nth-child(5)){opacity:var(--many,.68)}
-.csx .csx-ten i:nth-child(5){width:17px;height:17px;border-color:#fbefc3;box-shadow:0 0 12px #f3d889;opacity:.86}
-.csx .csx-ray{position:absolute;left:0;top:0;will-change:transform;width:0;height:0;pointer-events:none}
-.csx .csx-ray .csx-tail{position:absolute;left:-256px;top:-98px;width:512px;height:100px;max-width:none}
-.csx .csx-glint{position:absolute;display:grid;place-items:center;left:0;top:0;transform:translate(-50%,-50%);
-  width:calc(2 * var(--free,32px));height:calc(2 * var(--free,32px));overflow:hidden;border-radius:50%}
-.csx .csx-glint i{width:7px;height:7px;background:#fffdf2;border:1.5px solid #d9ae4b;border-radius:50%;
-  box-shadow:0 0 1px 1px #b07e22,0 0 5px 2px #f3d889bf,0 0 12px 4px #d9ae4b66}
-.csx .csx-glint::before,.csx .csx-glint::after{content:"";position:absolute;width:88%;height:2px;
-  clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%);background:#fff3c9;transform:rotate(60deg)}
-.csx .csx-glint::after{transform:rotate(-60deg)}
-.csx .csx-glint{animation:csxLightBreath var(--breath) ease-in-out infinite}
-@keyframes csxLightBreath{0%,100%{opacity:.76}48%{opacity:1}}
+.csx .csx-haze{display:block;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+.csx .csx-ray{position:absolute;display:block;left:0;top:0;max-width:none;pointer-events:none;will-change:transform}
+.csx .csx-rim{position:absolute;left:0;top:0;z-index:2;pointer-events:none;width:320px;height:320px;max-width:none}
 /* 태블릿에서만 높이가 생기는 신청 칸 앞의 빈 블록 */
 section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){background:#ecebe4}
 .csx-sunset{width:100%;height:clamp(125px,14vw,205px);pointer-events:none;
@@ -250,7 +239,11 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx .csx-night::before{top:-65px;bottom:auto}
 }
 /* 한 호흡. 화면에 들어온 대상만 움직인다. */
-.csx.csx-motion [data-rv]{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1),box-shadow .35s;transition-delay:calc(var(--i,0)*.12s)}
+/* 올라오는 중에도 본문은 읽을 수 있게 두고 사진의 노출만 천천히 연다. */
+.csx.csx-motion [data-rv]{opacity:.95;transform:translateY(24px);transition:opacity .8s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1),box-shadow .35s;transition-delay:calc(var(--i,0)*.12s)}
+.csx.csx-motion .fig[data-rv]{opacity:0}
+.csx.csx-motion .three figure .csx-photo{opacity:0;transition:opacity .8s cubic-bezier(.22,.61,.36,1) calc(var(--i,0)*.12s)}
+.csx.csx-motion .three figure.in .csx-photo{opacity:1}
 .csx.csx-motion [data-rv].in{opacity:1;transform:none}
 .csx .gl{position:relative;isolation:isolate}
 .csx .gl.in:not(.fig):hover{transform:translateY(-5px);box-shadow:0 20px 44px rgba(0,84,58,.16);transition-delay:0s}
@@ -270,7 +263,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
 .csx .tl::before{transform-origin:top left;transform:scaleX(0);transition:transform 1.25s cubic-bezier(.22,.61,.36,1) .22s}
 .csx .tl.in::before{transform:none}
 .csx.csx-motion .tl[data-rv]{transition-duration:.4s;transition-delay:0s}
-.csx.csx-motion .tl:not(.in) li:not(:first-child){opacity:0}
+.csx.csx-motion .tl:not(.in) li:not(:first-child){opacity:.98}
 .csx .tl li{transition:opacity .42s ease}
 .csx .tl.in li{opacity:1}
 .csx .tl.in li:nth-child(2){transition-delay:.12s}
@@ -305,7 +298,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx *,.csx *::before,.csx *::after{transition:none!important;animation:none!important}
   .csx [data-rv],.csx .tl li{opacity:1!important;transform:none!important}
   .csx .tl::before{transform:none!important}
-  .csx .csx-ray,.csx .gl::after,.csx .gl>.csx-edge,.csx .beat::before,.csx .tl::after{display:none}
+  .csx .csx-ray,.csx .csx-rim,.csx .gl::after,.csx .gl>.csx-edge,.csx .beat::before,.csx .tl::after{display:none}
 }
 /* 창 크기와 무관하게 진단 사진과 문서가 글을 밀지 않는다. */
 .csx .steps li,.csx .vs>div,.csx .paper,.csx .tl li{min-width:0}
@@ -367,10 +360,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx .paper h3{margin-top:12px;font-size:18px}
   .csx .three figcaption{padding-inline:17px}
 }
-/* 상담 칸에 닿은 잔물결 */
-.csx .csx-lens.csx-arrive::before,.csx .csx-lens.csx-arrive::after{content:"";position:absolute;border-radius:50%;border:1px solid currentColor;inset:24% 19%;opacity:.4}
-.csx .csx-lens.csx-arrive::after{inset:8% 5%;opacity:.16}
-.csx .csx-lens.csx-arrive{background:radial-gradient(ellipse,#ffdb7b69,transparent 64%)}
+.csx .csx-lens.csx-arrive{background:radial-gradient(ellipse,#ffdb7b69,transparent 69%)}
 @media(min-width:768px) and (max-width:960px){
  .csx .hf{align-items:stretch}
  .csx .hf-in{padding:66px 30px 682px}
