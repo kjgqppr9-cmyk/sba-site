@@ -208,8 +208,8 @@
 .csx .csx-night{top:var(--night);height:calc(var(--dusk) - var(--night));
   background:radial-gradient(ellipse 60% 42% at 42% 52%,#1e4034,transparent),#0a2018}
 .csx .csx-air{inset:0;z-index:-1;background:linear-gradient(180deg,
-  #f2f0eb calc(var(--dawn) + 125px),#fbfaf6 calc(var(--night) - 580px),#f2f0eb calc(var(--night) - 110px),
-  #f2f0eb calc(var(--dusk) + 120px),#faf9f5 var(--paper),#ecebe4 calc(100% - 56px))}
+  #f2f0eb calc(var(--dawn) + 125px),#f1eee8 calc(var(--night) - 580px),#f2f0eb calc(var(--night) - 110px),
+  #f2f0eb calc(var(--dusk) + 120px),#efede8 var(--paper),#ecebe4 calc(100% - 56px))}
 .csx .csx-morn::after,.csx .csx-night::before,.csx .csx-night::after{
   content:"";position:absolute;left:0;right:0;height:242px;bottom:-104px;
   background:radial-gradient(ellipse 48% 34% at var(--sun,57%) 64%,rgba(255,238,178,.95),rgba(248,226,157,.37) 44%,transparent),
@@ -225,6 +225,8 @@
 .csx .csx-seal .csx-seed{fill:#fff;stroke-width:1.5}
 .csx .csx-seal.csx-passed{opacity:.75}
 .csx .csx-seal.csx-passed .csx-seed{fill:#d9ae4b}
+.csx .csx-seal.csx-lit{opacity:1}
+.csx .csx-seal.csx-lit .csx-seed{fill:white;stroke:#fff9e0;filter:drop-shadow(0 0 4px white)}
 .csx .csx-haze{display:block;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
 .csx .csx-ray{position:absolute;display:block;left:0;top:0;max-width:none;pointer-events:none;will-change:transform}
 .csx .csx-rim{position:absolute;left:0;top:0;z-index:2;pointer-events:none;width:320px;height:320px;max-width:none}
@@ -239,11 +241,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx .csx-night::before{top:-65px;bottom:auto}
 }
 /* 한 호흡. 화면에 들어온 대상만 움직인다. */
-/* 올라오는 중에도 본문은 읽을 수 있게 두고 사진의 노출만 천천히 연다. */
-.csx.csx-motion [data-rv]{opacity:.95;transform:translateY(24px);transition:opacity .8s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1),box-shadow .35s;transition-delay:calc(var(--i,0)*.12s)}
-.csx.csx-motion .fig[data-rv]{opacity:0}
-.csx.csx-motion .three figure .csx-photo{opacity:0;transition:opacity .8s cubic-bezier(.22,.61,.36,1) calc(var(--i,0)*.12s)}
-.csx.csx-motion .three figure.in .csx-photo{opacity:1}
+.csx.csx-motion [data-rv]{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1),box-shadow .35s;transition-delay:calc(var(--i,0)*.12s)}
 .csx.csx-motion [data-rv].in{opacity:1;transform:none}
 .csx .gl{position:relative;isolation:isolate}
 .csx .gl.in:not(.fig):hover{transform:translateY(-5px);box-shadow:0 20px 44px rgba(0,84,58,.16);transition-delay:0s}
@@ -263,7 +261,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
 .csx .tl::before{transform-origin:top left;transform:scaleX(0);transition:transform 1.25s cubic-bezier(.22,.61,.36,1) .22s}
 .csx .tl.in::before{transform:none}
 .csx.csx-motion .tl[data-rv]{transition-duration:.4s;transition-delay:0s}
-.csx.csx-motion .tl:not(.in) li:not(:first-child){opacity:.98}
+.csx.csx-motion .tl:not(.in) li:not(:first-child){opacity:0}
 .csx .tl li{transition:opacity .42s ease}
 .csx .tl.in li{opacity:1}
 .csx .tl.in li:nth-child(2){transition-delay:.12s}
@@ -360,7 +358,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx .paper h3{margin-top:12px;font-size:18px}
   .csx .three figcaption{padding-inline:17px}
 }
-.csx .csx-lens.csx-arrive{background:radial-gradient(ellipse,#ffdb7b69,transparent 69%)}
+.csx .csx-lens.csx-arrive{background:radial-gradient(ellipse,#fffef8bf,transparent 69%)}
 @media(min-width:768px) and (max-width:960px){
  .csx .hf{align-items:stretch}
  .csx .hf-in{padding:66px 30px 682px}

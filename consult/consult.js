@@ -277,12 +277,19 @@ window.__sbaConsultRun = function(bm){
           a=unit(e*1.65)*unit((1-r)*4);g=166+89*unit(e*1.25);b=64+191*unit(e*.85);
         }else if(kind===1){
           a=Math.exp(-5*r*r)*unit((1-r)*5);g=205;b=89;
+        }else if(kind===5){
+          var lip=Math.exp(-Math.pow((r-.727)/.038,2));
+          a=unit((.803-r)/.108)*(.51+.4*lip);g=253+2*lip;b=246+9*lip;
+        }else if(kind===6){
+          a=unit(1.48*Math.exp(-r*r*22)+.2*Math.exp(-r*r*6))*unit((1-r)*4);
+          g=248+7*unit(a);b=222+33*unit(a);
+        }else if(kind===7){
+          a=Math.exp(-5*r*r)*unit((1-r)*5);g=252;b=242;
         }else{
-          var blur=kind===2?.04:kind===3?.115:.24;
-          var d=r+.02*Math.sin(5*x+3*y)+.008*Math.cos(10*y);
-          var rim=Math.exp(-Math.pow((d-.68)/blur,2));
-          a=unit(.5+(.71-d)/(blur*2.1))*(.62+.24*x-.09*y+.32*rim);
-          g=221+23*x-20*rim;b=146+60*x-32*rim;
+          var blur=kind===2?.037:kind===3?.09:.16;
+          var rim=Math.exp(-Math.pow((r-.68)/blur,2));
+          a=unit(.5+(.73-r)/(blur*2.1))*(.58+.30*rim);
+          g=218+14*rim;b=144+12*rim;
         }
         data[k]=255;data[k+1]=g;data[k+2]=b;data[k+3]=255*unit(a);
       }
@@ -290,7 +297,7 @@ window.__sbaConsultRun = function(bm){
     }
     var sun=plate(144,0),mist=plate(96,1),discs=[plate(80,2),plate(80,3),plate(80,4)];
     function stamp(img,x,y,w,h,alpha){
-      if(alpha<.004)return;
+      if(alpha<.004 || w<=0 || h<=0)return;
       ctx.globalAlpha=unit(alpha);ctx.drawImage(img,x-w,y-h,w*2,h*2);
     }
     // 사진과 카드 가장자리 안쪽에만 남는 반사광. 긴 쪽과 짧은 쪽에 한 장씩 쓴다.
@@ -301,29 +308,38 @@ window.__sbaConsultRun = function(bm){
     brush.globalAlpha=.68;brush.drawImage(sun,54,-38,180,76);
     brush.globalAlpha=.55;brush.drawImage(discs[2],30,-16,49,32);
     brush.globalAlpha=.38;brush.drawImage(discs[1],205,-10,30,22);
+    var silver=document.createElement('canvas');
+    silver.width=288;silver.height=24;
+    var reflection=silver.getContext('2d');
+    reflection.drawImage(strip,0,0);reflection.globalCompositeOperation='source-atop';
+    reflection.fillStyle='rgba(255,253,244,.91)';reflection.fillRect(0,0,288,24);
     var rim=document.createElement('canvas');
     rim.className='csx-rim';rim.setAttribute('aria-hidden','true');
     rim.width=rim.height=224;root.appendChild(rim);
     var pen=rim.getContext('2d',{willReadFrequently:true});
-    function reflect(x,y,power,dt){
+    function reflect(x,y,power,dt,day){
       rim.style.transform='translate3d('+Math.round(x-160)+'px,'+Math.round(y-160)+'px,0)';
       pen.setTransform(.7,0,0,.7,112,112);pen.clearRect(-160,-160,320,320);
+      var fade;
       function side(distance,tx,ty,angle,thickness){
         if(distance>=135)return;
         pen.save();pen.translate(tx,ty);pen.rotate(angle);
-        pen.globalAlpha=unit(power*Math.pow(1-distance/135,2));
-        pen.drawImage(strip,-144,0,288,thickness);
+        var level=unit(power*Math.pow(1-distance/135,2)*fade);
+        if(day<1){pen.globalAlpha=level*(1-day);pen.drawImage(strip,-144,0,288,thickness);}
+        if(day>0){pen.globalAlpha=level*day;pen.drawImage(silver,-144,0,288,thickness);}
         pen.restore();
       }
       edges.forEach(function(edge){
         // 반투명한 동안과 마우스로 카드를 들어 올렸을 때에는 바탕만 비춘다.
-        if(!edge.el.classList.contains('in'))return;
+        if(!edge.started && !edge.el.classList.contains('in'))return;
+        if(!edge.started){edge.started=true;return;}
         edge.age+=dt;
-        if(edge.age<edge.wait || edge.el.matches(':hover'))return;
+        edge.cover=ease((edge.age-edge.wait)/.18);
+        if(!edge.cover)return;
         var b=edge.rect,dx=x-b.x,dy=y-b.y;
         var nearX=Math.max(0,-dx,dx-b.w),nearY=Math.max(0,-dy,dy-b.h);
-        if(nearX>140 || nearY>140)return;
-        pen.save();pen.translate(-dx,-dy);
+        if(nearX>140 || nearY>140 || edge.el.matches(':hover'))return;
+        fade=edge.cover*(mobile?1.35:1);pen.save();pen.translate(-dx,-dy);
         if(edge.angle){
           pen.translate(b.w/2,b.h/2);pen.rotate(edge.angle);pen.translate(-b.w/2,-b.h/2);
         }
@@ -331,7 +347,7 @@ window.__sbaConsultRun = function(bm){
         if(pen.roundRect)pen.roundRect(0,0,b.w,b.h,edge.radius);
         else pen.rect(0,0,b.w,b.h);
         pen.clip();
-        var h=edge.photo?23:11;
+        var h=edge.photo?24:12;
         side(Math.abs(dy),dx,0,0,h);
         side(Math.abs(dy-b.h),dx,b.h,Math.PI,h);
         side(Math.abs(dx),0,dy,-Math.PI/2,h);
@@ -346,28 +362,41 @@ window.__sbaConsultRun = function(bm){
       [172,37,38,.37,1],[-198,-29,76,.25,2],[61,-122,19,.43,0],[-42,114,42,.33,1],
       [-158,63,14,.59,0],[218,81,88,.18,2],[200,-70,54,.26,1],[-273,33,38,.36,1]
     ];
-    // 글과 사진은 움직이기 전부터 비운다. 보호 영역 바깥에서만 서서히 감쇠한다.
-    // 축 이름은 회전하므로 매번 새 위치를 쓰고, 나머지는 1/4 크기로 미리 굽는다.
-    var shade=document.createElement('canvas'),axisCount;
-    function prepareMask(){
-      shade.width=Math.ceil(width/4);shade.height=Math.ceil((last+40)/4);
-      var c=shade.getContext('2d');
-      c.scale(.25,.25);
-      for(var j=axisCount;j<bounds.length;j++){
-        var b=bounds[j],sx=mobile?4:11,sy=b.card?49:62;
-        for(var k=16;k>=0;k--){
-          var t=k/16,p=sx*t+1.2,q=sy*t+2;
-          c.globalAlpha=k===0?1:2/(k+1)-.11;
-          c.beginPath();
-          var w=b.right-b.x+2*p,h=b.bottom-b.y+2*q;
-          if(c.roundRect)c.roundRect(b.x-p,b.y-q,w,h,Math.min(46*t,h/2));
-          else c.rect(b.x-p,b.y-q,w,h);
-          c.fill();
-        }
-      }
+    // 여백의 길이와 글자까지의 거리에 따라 광원 전체를 감쇠한다.
+    // 완전히 나타난 사진과 카드는 앞 레이어에서 빛을 자연스럽게 가린다.
+    function ease(v){
+      v=unit(v);return v*v*(3-2*v);
     }
+    function roomAt(x,y,solid){
+      var d=300;
+      for(var i=0;i<bounds.length;i++){
+        var b=bounds[i];
+        if(y<b.y-d || y>b.bottom+d || x<b.x-d || x>b.right+d)continue;
+        var dx=Math.max(0,b.x-x,x-b.right),dy=Math.max(0,b.y-y,y-b.bottom);
+        var distance=Math.sqrt(dx*dx+dy*dy);
+        if(b.edge && !solid)distance+=b.edge.cover*300;
+        d=Math.min(d,distance);
+      }
+      return d;
+    }
+    // 창가의 넓은 반사. 흰색을 기준으로 아주 옅은 샴페인색과 사선의 결을 더한다.
+    function daylight(){
+      var cv=document.createElement('canvas');cv.width=280;cv.height=180;
+      var c=cv.getContext('2d'),img=c.createImageData(280,180),p=img.data;
+      for(var j=0;j<180;j++)for(var i=0;i<280;i++){
+        var x=(i-139.5)/140,y=(j-89.5)/90,r=x*x+y*y,k=(j*280+i)*4;
+        var axis=x+.73*y;
+        var key=Math.exp(-axis*axis*8-r*1.34);
+        var side=Math.exp(-Math.pow((axis+.39)*8,2)-r*2);
+        var l=unit(key*1.26+side*.58),white=ease((key-.28)*1.6);
+        p[k]=203+52*l;p[k+1]=192+55*l+8*white;p[k+2]=176+56*l+23*white;
+        p[k+3]=255*ease(1-r)*(.13+.69*l);
+      }
+      c.putImageData(img,0,0);return cv;
+    }
+    var windowLight=daylight(),pearl=plate(192,5),white=plate(120,6),glow=plate(96,7);
+    var glass=[[-121,-24,128,.89],[78,-61,58,.69],[134,43,145,.56],[-56,75,71,.65]];
     function light(y,dt,still){
-      // 출발하기 전에는 첫 화면의 육각형만 움직인다.
       if(y===first && previous===first)return;
       if(previous==null || still || Math.abs(y-previous)>ry){previous=y;exposure=drift=0;}
       var dy=y-previous;
@@ -375,71 +404,93 @@ window.__sbaConsultRun = function(bm){
       exposure+=(dy/Math.max(.012,dt)*.15-exposure)*(1-Math.exp(-dt*(dy?13:5)));
       drift=(drift+dy)*Math.exp(-dt*4.2);
       var pulse=still?0:Math.sin(clock*1.366),x=curve(y);
-      if(mobile)x+=1.5*Math.sin(y*.016+clock*.81);
       var distance=Math.min(Math.abs(y-dawn),Math.abs(y-night),Math.abs(y-dusk));
       var twilight=unit(1-distance/200),dark=unit(.5+Math.max(dawn-y,Math.min(y-night,dusk-y))/120);
+      var gold=Math.max(dark,ease((twilight-.42)/.45)),day=1-gold;
       var start=unit((y-first)/85),end=unit((last-y)/140);
       var peak=(.92+.075*pulse)*start,zoom=(mobile?.82:1)*(1+twilight*.35+pulse*.065);
-      var clear=space(x,y),safe=unit((clear-1)/6);
-      var room=unit(clear/29),height=.22+.78*end;
       zoom*=.78+.22*end;
-      peak*=.7+.3*end;
+      peak*=.42+.58*end;
+      // 폰의 광원은 여백에서만 보이고, 옆으로 빠질 때는 반사광만 남는다.
+      var border=Math.min(x,width-x),open=mobile?ease((border-24)/63):1;
+      var gutter=roomAt(x,y,true);
+      var visible=open*ease((gutter-5)/(15+20*day));
       point.style.transform='translate3d('+(x-rx).toFixed(2)+'px,'+(y-ry).toFixed(2)+'px,0)';
       ctx.setTransform(point.width/(2*rx),0,0,point.height/(2*ry),point.width/2,point.height/2);
       ctx.clearRect(-rx,-ry,2*rx,2*ry);
-      reflect(x,y,peak*(1.15-.14*room),dt);
+      reflect(x,y,peak*(1.08+.1*day),dt,day);
       if(!start)return;
-      stamp(mist,0,0,Math.min(rx,270*zoom),Math.min(ry,210*zoom)*height,peak*(.4-.15*dark));
-
-      for(var i=0;i<(mobile?10:lens.length);i++){
-        var item=lens[i],depth=item[4],r=item[2]*zoom;
-        var u=item[0]*(mobile?.72:1)+8*Math.sin(i*7+clock*.42);
-        var v=item[1]+Math.cos(i+clock*.58)*9-Math.min(85,Math.max(-85,drift))*(.8-depth*.31);
-        var level=unit(1-Math.abs(v)/205)*(.8+.2*Math.sin(i*11+clock*1.1));
-        var amount=dark+.55*twilight+(depth===2?.65:0)*(1-dark);
-        if(!depth)amount*=unit((dark-.05)*1.3);
-        if(depth===2)r*=1.15;
-        if(i===1 || i===4 || i===7)u*=.27;
-        if(mobile && (i===0 || i===4 || i===7))u=4*Math.sin(i+clock*.47);
-        // 광원에서 멀어지거나 물체에 가려지면 원판부터 희미해진다.
-        var gap=space(x+u,y+v);
-        level*=unit((gap+.12*r)/Math.min(36,r*.82))*unit((ry-Math.abs(v))/r);
-        if(depth===2 && i!==2 && i!==5 && i!==7)amount*=dark;
-        stamp(discs[depth],u,v,r*.95,r,peak*end*item[3]*level*amount);
+      var air=roomAt(x,y,false),breath=ease((air-1)/72);
+      var widthScale=mobile?.76:1;
+      var offset=Math.min(85,Math.max(-85,drift));
+      if(mobile && open<1){
+        for(var m=0;m<pools.length;m++){
+          var delta=pools[m]-y;
+          if(Math.abs(delta)>=154)continue;
+          var shift=(x<width/2?1:-1)*Math.min(width*.29,118);
+          var spread=peak*(1-open)*ease(1-Math.abs(delta)/154);
+          var height=Math.min(116,ry-Math.abs(delta));
+          stamp(glow,shift,delta,150,height,spread*day);
+          var reflected=Math.min(102,roomAt(x+shift,y+delta,false),height);
+          var glassLight=spread*ease((reflected-24)/43);
+          stamp(pearl,shift,delta,reflected,reflected,glassLight*day*.65);
+          stamp(discs[2],shift,delta,reflected,reflected,glassLight*gold*.22);
+          stamp(mist,shift,delta,144,height,spread*gold*(.075+.285*ease(reflected/52)));
+        }
       }
-      // 좁은 틈으로 보이는 유리 반사. 크림에서는 가장자리가 풀린 큰 두 장만 쓴다.
-      var narrow=unit(1-clear/30);
-      if(narrow>0){
-        var along=Math.max(-44,Math.min(44,drift*.24));
-        stamp(discs[2],-3,91+along,33,36,peak*narrow*end*.55);
-        stamp(discs[2],4,-69+along,26,29,peak*narrow*end*.48);
+      if(day>.001){
+        var strength=day*peak*(.33+.67*breath)*(.52+.48*open);
+        stamp(windowLight,0,0,rx,ry*(.7+.3*end),strength*end);
+        for(var i=0;i<(mobile?3:glass.length);i++){
+          var g=glass[i],u=g[0]*widthScale+Math.sin(clock*.48+i*3)*9;
+          var v=g[1]+Math.cos(clock*.61+i)*7-offset*(.56-.12*i);
+          var free=roomAt(x+u,y+v,false);
+          var radius=Math.min(g[2]*widthScale,free,ry-Math.abs(v),rx-Math.abs(u));
+          var amount=ease((radius-22)/38)*(.84+.16*Math.sin(clock*.9+i*4));
+          stamp(pearl,u,v,radius,radius,strength*end*amount*g[3]);
+        }
       }
-      // 노출 시간 동안 지나온 곡선을 따라 부드러운 빛을 포갠다.
+      if(gold>.001){
+        var power=peak*gold*(.14+.86*ease(air/82))*(.51+.49*open);
+        stamp(mist,0,0,Math.min(rx,270*zoom),Math.min(ry,210*zoom),power*(.4-.15*dark));
+        for(var j=0;j<(mobile?10:lens.length);j++){
+          var item=lens[j],depth=item[4],r=item[2]*zoom;
+          var a=item[0]*(mobile?.72:1)+8*Math.sin(j*7+clock*.42);
+          var b=item[1]+Math.cos(j+clock*.58)*9-offset*(.8-depth*.31);
+          if(depth===2)r*=1.15;
+          if(j===1 || j===4 || j===7)a*=.27;
+          var gap=roomAt(x+a,y+b,false);
+          var level=unit(1-Math.abs(b)/205)*(.8+.2*Math.sin(j*11+clock*1.1));
+          level*=ease(gap/r)*ease((ry-Math.abs(b))/r);
+          r=Math.min(gap,r);
+          stamp(discs[depth],a,b,r,r,peak*gold*end*item[3]*level*(dark+.55*twilight)*open);
+        }
+      }
+      // 같은 곡선을 거꾸로 더듬어 노출 잔상을 만든다. 글자 앞에서는 먼저 꺼진다.
       var reach=Math.sign(exposure)*Math.min(180,Math.abs(exposure))*end;
       var count=mobile?14:20,px=x,py=y;
       if(Math.abs(reach)>2)for(var k=1;k<=count;k++){
         var t=k/count,yy=y-reach*t,xx=curve(yy),w=(12+18*t)*zoom;
         var dx=xx-px,dyStep=yy-py,len=Math.hypot(dx,dyStep);
-        if(yy<first || yy>last || Math.abs(xx-x)>rx-w || space(xx,yy)<3)break;
+        if(yy<first || yy>last || Math.abs(xx-x)>rx-w)break;
+        var clearance=roomAt((xx+px)/2,(yy+py)/2,false);
+        if(clearance<len*.5+4)break;
+        var energy=peak*.38*(1-t)*unit(Math.abs(reach)/36)*ease((clearance-len*.5)/w)*open;
+        w=Math.min(w,(clearance-len*.5)*.96);
         ctx.save();
         ctx.translate((xx+px)/2-x,(yy+py)/2-y);ctx.rotate(Math.atan2(dyStep,dx));
-        stamp(mist,0,0,w+len,w,peak*.38*(1-t)*unit(Math.abs(reach)/36));
+        stamp(mist,0,0,w+len*.5,w,energy*gold);
+        stamp(glow,0,0,w+len*.5,w,energy*day);
         ctx.restore();px=xx;py=yy;
       }
-      stamp(mist,0,0,(108+50*(1-dark))*zoom,112*zoom*height,peak*(.44-.05*dark));
-      stamp(mist,0,0,62*zoom,50*zoom*height,peak*.28);
-      var size=zoom*(53+41*room);
-      stamp(sun,0,0,size,size*(.64+.36*end),unit(peak*1.26)*safe);
-
-      ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-out';
-      ctx.drawImage(shade,(x-rx)/4,(y-ry)/4,rx/2,ry/2,-rx,-ry,rx*2,ry*2);
-      ctx.globalCompositeOperation='source-over';
-      if(y-ry<maxY+12)for(var j=0;j<axisCount;j++){
-        var b=bounds[j];
-        ctx.clearRect(b.x-x,b.y-y,b.right-b.x,b.bottom-b.y);
-      }
+      var veil=ease((air-2)/46)*peak*open;
+      stamp(mist,0,0,112*zoom,107*zoom,veil*.4*gold);
+      stamp(mist,0,0,62*zoom,50*zoom,veil*.28*gold);
+      stamp(glow,0,0,158*zoom,110*zoom,veil*.78*day*(.38+.62*visible));
+      var size=Math.min(zoom*(54+40*unit(gutter/29)),air*2.1);
+      stamp(sun,0,0,size,size,unit(peak*1.26)*visible*gold);
+      stamp(white,0,0,size*1.3,size*1.3,unit(peak*1.3)*visible*day);
     }
-
     // 실제 이동 경로의 매듭에만 표식을 놓는다. 진단 두 가지, 고른 한 가지, 남는 문서 세 장.
     var signs={
       together:'<circle cx="20" cy="20" r="14"/><circle cx="36" cy="20" r="14"/>',
@@ -448,7 +499,7 @@ window.__sbaConsultRun = function(bm){
         '<rect x="25" y="9" width="21" height="26" rx="3" transform="rotate(13 36 34)"/>'+
         '<rect x="17" y="4" width="22" height="30" rx="3"/>'
     };
-    var seals=[],path=[], bounds=[], first, last, width, mobile, bias, choice, choices, maxY;
+    var pools=[],seals=[],path=[],bounds=[],first,last,width,mobile,bias,choice,choices,maxY;
     function query(s){return root.querySelector(s);}
     function box(el){
       if(typeof el==='string') el=query(el);
@@ -458,7 +509,7 @@ window.__sbaConsultRun = function(bm){
     }
     root.querySelectorAll('.gl,.fig').forEach(function(el){
       var photo=el.matches('.fig');
-      edges.push({el:el,age:0,photo:photo,radius:photo?22:el.matches('figure')?20:el.matches('.paper')?6:18});
+      edges.push({el:el,age:0,cover:0,photo:photo,radius:photo?22:el.matches('figure')?20:el.matches('.paper')?6:18});
     });
     function knot(x,y){path.push({x:x,y:y});}
     function curve(y){
@@ -470,15 +521,16 @@ window.__sbaConsultRun = function(bm){
       }
       return path[path.length-1].x;
     }
-    // 기존 사진과 글은 움직여도 도착할 자리와 등장할 자리를 모두 비운다.
-    function space(x,y){
-      var d=40;
-      for(var i=0;i<bounds.length;i++){
-        var b=bounds[i];
-        if(y<b.y-d || y>b.bottom+d) continue;
-        d=Math.min(d,Math.max(b.x-x,x-b.right,b.y-y,y-b.bottom));
+    // 표식 가까이 오면 같은 중심에 잠깐 머문 뒤 다시 가속한다.
+    function rendezvous(y){
+      for(var i=0;i<seals.length;i++){
+        var at=seals[i].y,d=y-at;
+        // 긴 사례 카드가 끝나는 쪽에서는 뒤의 빛이 먼저 문서 중심에 닿는다.
+        var hold=mobile?60:(seals[i].papers && d<0?100:35);
+        var span=hold*1.45+40;
+        if(Math.abs(d)<span+hold)return at+d*ease((Math.abs(d)-hold)/span);
       }
-      return d;
+      return y;
     }
     function layout(field,headerHeight){
       path=[];bounds=[];width=root.clientWidth;mobile=width<768;
@@ -498,11 +550,24 @@ window.__sbaConsultRun = function(bm){
         edge.rect=box(el);edge.wait=.82+.12*Number(el.style.getPropertyValue('--i')||0);
         edge.angle=mobile?0:(el.matches('.tilt')?-1.6:el.matches('.tiltr')?1.4:0)*Math.PI/180;
       });
+      pools=[];
+      if(mobile){
+        // 그림이 긴 구간은 광원을 밖으로 보내고, 앞뒤 여백에 머무는 반사를 차례로 켠다.
+        edges.forEach(function(edge){
+          var r=edge.rect;
+          pools.push(r.y-12,r.bottom+12);
+        });
+        root.querySelectorAll('.csx-sec h2,.csx-dark h2,.head h2').forEach(function(el){
+          var heading=box(el);
+          pools.push(heading.y-56,heading.bottom+16);
+        });
+        pools=pools.sort(function(a,b){return a-b;}).filter(function(v,i,list){return !i || v-list[i-1]>75;});
+      }
       previous=null;
       first=field.y;last=root.offsetHeight-38;
       bias=Math.max(0,innerHeight*.56-headerHeight-first);
-      maxY=field.bottom;bounds=field.axis.slice();axisCount=bounds.length;
-      var lane=mobile?9:Math.max(12,diag.x+10);
+      maxY=field.bottom;bounds=[];
+      var lane=mobile?14:Math.max(12,diag.x+10);
       var a=mobile?lane:(box('.steps').right+box('.csx-diag .fig').x)/2;
       var b=mobile?width-lane:(box('.csx-fast .fig').right+box('.tl').x)/2;
       var c=mobile?lane:(box('.vs').right+box('.csx-dark .fig').x)/2;
@@ -517,15 +582,30 @@ window.__sbaConsultRun = function(bm){
           }
           r={x:z.left-p.left,y:z.top-p.top,right:z.right-p.left,bottom:z.bottom-p.top};
         }
-        r.card=el.matches('.gl,.fig');
+        r.edge=edges.find(function(e){return e.el===el;});
+        if(el.matches('h2,.lead,.eye')){
+          // 인라인 줄의 실제 폭을 쓴다. 오른쪽 빈 곳까지 제목으로 취급하지 않는다.
+          var line=document.createRange(),boxEl=el.getBoundingClientRect();
+          line.selectNodeContents(el);
+          Array.from(line.getClientRects()).forEach(function(row){
+            if(!row.width || !row.height)return;
+            var left=r.x+row.left-boxEl.left,top=r.y+row.top-boxEl.top;
+            bounds.push({x:left-3,y:top-4,right:left+row.width+3,bottom:top+row.height+28});
+          });
+          return;
+        }
         r.x-=pad+1;r.right+=pad+1;r.y-=12;r.bottom+=(el.hasAttribute('data-rv')?32:8)+pad;
         bounds.push(r);
       });
-      prepareMask();
       var stops='';
       function bend(y0,y1,x1,x2,x3,key){
         var y=(y0+y1)/2;
-        knot(x1,y0);knot(x2,y);knot(x3,y1);
+        var lock=key && signs[key]?Math.min(22,(y1-y0)*.15):0;
+        knot(x1,y0);
+        if(lock)knot(x2,y-lock);
+        knot(x2,y);
+        if(lock)knot(x2,y+lock);
+        knot(x3,y1);
         if(!key || y1-y0<36) return;
         if(signs[key]){
           stops+='<svg class="csx-seal csx-'+key+'" viewBox="0 0 56 40" focusable="false" '+
@@ -556,7 +636,7 @@ window.__sbaConsultRun = function(bm){
       var side=mobile?lane:Math.min(width-14,pages.right+20);
       knot(e,pages.bottom+34);knot(side,Math.max(pages.bottom+35,cta.y-14));
       knot(side,cta.bottom+12);knot(mid,last);
-      stops+='<div class="csx-lens csx-arrive" style="left:50%;top:'+last+'px;width:'+Math.min(width*.65,230)+'px;height:58px"></div>';
+      stops+='<div class="csx-lens csx-arrive" style="left:50%;top:'+last+'px;width:'+Math.min(width*.41,144)+'px;height:68px"></div>';
       markers.innerHTML=stops;choices=markers.querySelector('.csx-ten');
       // 노을 안쪽에 초점이 다른 반사를 남긴다. 줄이기 설정에서도 같은 풍경이다.
       [dawn,night,dusk].forEach(function(at,j){
@@ -567,17 +647,17 @@ window.__sbaConsultRun = function(bm){
         for(var k=0;k<10;k++){
           var a=lens[(k*7+j*3)%lens.length],r=(mobile?.65:.86)*(a[2]*.63+9);
           var px=w*(.5+a[0]/610),py=h*(.5+(j===1?1:-1)*(.18+.15*Math.sin(k*3.85+j)));
-          r=Math.min(r,py,h-py);
+          r=Math.min(r,py,h-py,roomAt(mid-w/2+px,at-h/2+py,false));
           haze.globalAlpha=(k===4?.48:.13+.105*Math.cos(k*2.85))*unit(r/14);
           haze.drawImage(discs[a[4]],px-r,py-r,r*2,r*2);
         }
-        haze.globalCompositeOperation='destination-out';haze.globalAlpha=1;
-        haze.drawImage(shade,(mid-w/2)/4,(at-h/2)/4,w/4,h/4,0,0,w,h);
         if(j===1 && choices)choices.appendChild(glow);
         else markers.prepend(glow);
       });
+      // 매 프레임 좌표가 갱신되는 여섯 이름은 정적인 노을 배치가 끝난 다음에 참조한다.
+      bounds=bounds.concat(field.axis);
       seals=Array.from(markers.querySelectorAll('.csx-seal'),function(el){
-        return {el:el,y:parseFloat(el.style.top)};
+        return {el:el,y:parseFloat(el.style.top),papers:el.classList.contains('csx-papers')};
       });
     }
     function track(y,dt,still){
@@ -585,10 +665,12 @@ window.__sbaConsultRun = function(bm){
       // 첫 장에서는 입자 중심에서 출발한다. 선택의 밤을 지나면 열 개의 반사가 잦아든다.
       if(!still && y>last+innerHeight*.56+ry)return false;
       if(y<maxY && bias)y-=bias*Math.min(1,(maxY-y)/Math.max(1,maxY-first-bias));
-      y=Math.max(first,Math.min(y,last));
+      y=rendezvous(Math.max(first,Math.min(y,last)));
       if(choices && previous!==y)choices.style.opacity=(.26+.74*unit((choice+100-y)/165)).toFixed(2);
       seals.forEach(function(s){
-        var passed=y>=s.y;
+        var lit=Math.abs(y-s.y)<12;
+        if(s.lit!==lit){s.el.classList.toggle('csx-lit',lit);s.lit=lit;}
+        var passed=y>s.y+12;
         if(s.passed===passed)return;
         s.passed=passed;s.el.classList.toggle('csx-passed',passed);
       });
