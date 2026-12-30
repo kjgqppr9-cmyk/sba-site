@@ -272,7 +272,7 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
 .csx .csx-edge,.csx .paper .csx-edge{position:absolute;display:block;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;overflow:visible;pointer-events:none;z-index:2;fill:none;opacity:0}
 .csx .csx-edge rect{stroke-width:1.55px}
 .csx .gl:not(.fig)::after{content:"";position:absolute;left:0;top:0;width:30px;height:30px;pointer-events:none;z-index:3;opacity:0;
-  background:#f3d889;clip-path:polygon(50% 4%,54% 43%,88% 28%,58% 51%,84% 82%,53% 58%,52% 96%,46% 58%,14% 78%,43% 50%,10% 36%,47% 44%);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-15 -15 30 30'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='white'/%3E%3Cstop offset='.24' stop-color='%23fff7d7'/%3E%3Cstop offset='.58' stop-color='%23ffdd83' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23f4c65c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='url(%23g)'%3E%3Cellipse rx='15' ry='1.35'/%3E%3Cellipse rx='12' ry='1.2' transform='rotate(60)'/%3E%3Cellipse rx='13' ry='1.25' transform='rotate(-60)'/%3E%3Ccircle r='8'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
   offset-path:inset(0 round 18px);offset-rotate:0deg}
 .csx .paper.gl:not(.fig)::after{offset-path:inset(0 round 6px)}
 .csx .three .gl:not(.fig)::after{offset-path:inset(0 round 20px)}
@@ -374,9 +374,10 @@ section[data-section-id="6a28cba80b99287093879638"]:has(+section .cs-form){backg
   .csx.csx-motion .hf-act::before{animation:csxWindow var(--breath) ease-in-out infinite}
   @keyframes csxWindow{0%,100%{opacity:.8;transform:translateY(2px)}50%{opacity:1;transform:translateY(-3px)}}
   .csx .hf-act::before{content:"";position:absolute;inset:-8px -20px -6px;z-index:-1;pointer-events:none;
-    background:radial-gradient(circle 23px at 9% 44%,#ffdb822b 75%,#ffebac47 84%,transparent),
-      radial-gradient(circle 12px at 17% 67%,#ffd57440 72%,#fff2b357 82%,transparent),
-      radial-gradient(circle 28px at 89% 55%,#ffe2a025 60%,#ffe2a031 77%,transparent),
+    --iris:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.3'/%3E%3C/filter%3E%3Cpath filter='url(%23b)' d='M40 10 66 25V55L40 70 14 55V25Z' fill='%23ffdb82' fill-opacity='.15' stroke='%23fff2b3' stroke-opacity='.26' stroke-width='2.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background:var(--iris) 3% 42%/56px 56px no-repeat,
+      var(--iris) 14% 77%/31px 31px no-repeat,
+      var(--iris) 96% 55%/66px 66px no-repeat,
       radial-gradient(ellipse 28% 43% at 15% 44%,#ffc05940,transparent)}
 }
 @media(min-width:768px) and (max-width:960px){

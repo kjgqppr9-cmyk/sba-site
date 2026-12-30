@@ -319,46 +319,73 @@ window.__sbaConsultRun = function(bm){
     if(!ctx)return null;
     var dawn,night,dusk,rx,ry,edges=[],clock=0,previous,drift=0,exposure=0;
     function unit(x){return Math.min(1,Math.max(0,x));}
-    // 조리개 안의 밝기 차와 가장자리의 색 번짐을 한 번만 계산한다.
+    // 같은 조리개를 통과한 상은 모두 위 꼭짓점이 같다. 초점에 따라 테와 바깥 산란만 달라진다.
+    function aperture(x,y){
+      var u=Math.abs(x),v=Math.abs(y),d=.5*u+.8660254*v;
+      var corner=Math.max(0,.055-Math.abs(u-d));
+      var cap=Math.max(0,.055-u);
+      return (Math.max(u,d)+(corner*corner+cap*cap)/.22)*1.15470054;
+    }
+    // 마주 보는 세 쌍의 날에 수직인 회절광. 중심에서 멀수록 옅어지며 폭이 조금 넓어진다.
+    var beams=[[1,0,1,.81],[.5,.8660254,.72,.94],[-.5,.8660254,.9,.77]];
+    function diffraction(x,y,r){
+      var power=0;
+      for(var i=0;i<3;i++){
+        var axis=beams[i],u=x*axis[0]+y*axis[1],v=x*axis[1]-y*axis[0];
+        var f=Math.abs(u)/(u>0?axis[2]:axis[3]),w=.014+.026*f;
+        var t=v*v/(w*w);
+        power+=(.55/(1+t)+.45/(1+.075*t))*ease(1-f)/(1+2.28*f+1.35*f*f);
+      }
+      return unit(power*1.28)*ease((1-r)*5);
+    }
     function plate(n,kind,soft){
       var cv=document.createElement('canvas');cv.width=cv.height=n;
       var c=cv.getContext('2d');
       if(!c)return cv;
-      var pixels=c.createImageData(n,n),data=pixels.data;
+      var pixels=c.createImageData(n,n),data=pixels.data,seed=4159;
       for(var j=0;j<n;j++)for(var i=0;i<n;i++){
         var x=(2*i+1)/n-1,y=(2*j+1)/n-1,r=Math.sqrt(x*x+y*y),k=(j*n+i)*4;
         var a,g,b;
         if(kind===0){
-          var theta=Math.atan2(y,x);
-          var flare=Math.pow(Math.abs(Math.cos(3*theta+.53)),16)*.084+Math.pow(Math.abs(Math.sin(7*theta)),14)*.027;
-          var e=1/(.22+200*r*r)+.26*Math.exp(-r*4.7)+flare*Math.exp(-r*5.2);
-          a=unit(e*1.65)*unit((1-r)*4);g=166+89*unit(e*1.25);b=64+191*unit(e*.85);
+          var e=1/(.22+230*r*r)+.29*Math.exp(-r*4.7);
+          a=unit(e*1.65)*unit((1-r)*4);g=176+79*unit(e*1.4);b=78+177*unit(e*.92);
         }else if(kind===1){
           a=Math.exp(-5*r*r)*unit((1-r)*5);g=205;b=89;
-        }else if(kind===5){
-          var lip=Math.exp(-Math.pow((r-.727)/(soft?.075:.038),2));
-          a=soft?ease((.856-r)/.213)*(.51+.25*lip):unit((.803-r)/.108)*(.51+.4*lip);g=253+2*lip;b=246+9*lip;
         }else if(kind===6){
           a=unit(1.48*Math.exp(-r*r*22)+.2*Math.exp(-r*r*6))*unit((1-r)*4);
           g=248+7*unit(a);b=222+33*unit(a);
         }else if(kind===7){
           a=Math.exp(-5*r*r)*unit((1-r)*5);g=252;b=242;
+        }else if(kind===10){
+          a=diffraction(x,y,r);g=240+15*a;b=163+92*a;
         }else{
-          var blur=kind===2?.037:kind===3?.09:.16;
-          var rim=Math.exp(-Math.pow((r-.68)/blur,2));
-          a=unit(.5+(.73-r)/(blur*2.1))*(.58+.30*rim);
-          if(kind===8 || kind===9){
-            g=kind===8?241:235;b=kind===8?165:191;
-            g+=(255-g)*rim;b+=(255-b)*rim;
-            a=(soft?ease((.88-r)/.30):unit((.81-r)/.16))*(.82+.18*rim);
-          }else{g=218+14*rim;b=144+12*rim;}
+          var h=aperture(x,y),blur=soft?.195:kind===4?.21:kind===3?.084:kind===9?.074:kind===11?.055:.032;
+          var delta=h-.718,z=delta/blur;
+          var lip=1/(1+z*z),body=ease(.5-(delta-.009)/(blur*2.65));
+          // 고정된 미세한 결은 광량만 바꾼다. 매 장 난수를 뽑지 않는다.
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          var grain=(seed/4294967296-.5)*(.13-.5*blur);
+          var tone=.9+.11*y-.06*x+grain,edge=(.58-2.3*blur)*lip;
+          if(kind===11){
+            g=248+7*lip+grain*8;b=211+44*lip+grain*38-8*y;
+            a=unit(body*(.7*tone+.09*y)+lip*.66+.14/(1+z*z*.11));
+          }else if(kind===5){
+            a=body*(.35+grain)+edge*.98;g=252+3*lip;b=239+16*lip;
+          }else if(kind===8 || kind===9){
+            g=(kind===8?242:235)+lip*11;b=(kind===8?171:193)+lip*36;
+            a=body*(.85*tone)+edge*.48;
+          }else{
+            g=191+23*lip+14*y;b=84+28*lip+13*y;
+            a=body*(.51*tone)+edge*(1+.21*y-.14*x);
+          }
+          a*=ease((1-h)/.18);
         }
         data[k]=255;data[k+1]=g;data[k+2]=b;data[k+3]=255*unit(a);
       }
       c.putImageData(pixels,0,0);return cv;
     }
     var sun=plate(144,0),mist=plate(96,1),discs=[plate(80,2),plate(80,3),plate(80,4)];
-    var honey=plate(80,8),apricot=plate(80,9);
+    var honey=plate(80,8),apricot=plate(80,9),rays=plate(164,10),amber=plate(88,11);
     function stamp(img,x,y,w,h,alpha){
       if(alpha<.004 || w<=0 || h<=0)return;
       ctx.globalAlpha=unit(alpha);ctx.drawImage(img,x-w,y-h,w*2,h*2);
@@ -370,8 +397,9 @@ window.__sbaConsultRun = function(bm){
     if(!brush)return null;
     brush.drawImage(mist,0,-24,288,48);
     brush.globalAlpha=.68;brush.drawImage(sun,54,-38,180,76);
-    brush.globalAlpha=.55;brush.drawImage(discs[2],30,-16,49,32);
-    brush.globalAlpha=.38;brush.drawImage(discs[1],205,-10,30,22);
+    // 돌아가는 반사 띠에는 방향이 없는 산란광만 담는다. 보케는 고정된 화면 좌표에서 그린다.
+    brush.globalAlpha=.48;brush.drawImage(mist,28,-17,54,34);
+    brush.globalAlpha=.33;brush.drawImage(mist,203,-12,32,24);
     var silver=document.createElement('canvas');
     silver.width=288;silver.height=24;
     var reflection=silver.getContext('2d');
@@ -443,10 +471,10 @@ window.__sbaConsultRun = function(bm){
     }
     // 좌우 거리, 깊이에 따른 세로 위치, 반지름, 광량, 초점
     var lens=[
-      [-52,-49,15,.78,0],[17,-76,31,.41,1],[67,24,48,.39,2],[-103,38,24,.53,1],
-      [-17,73,17,.51,1],[-102,-73,48,.36,2],[122,-38,22,.41,0],[29,131,72,.22,2],
+      [-52,-49,18,.78,0],[17,-76,31,.41,1],[67,24,53,.39,2],[-103,38,27,.53,1],
+      [-17,73,17,.51,1],[-102,-73,58,.36,2],[122,-38,26,.51,0],[29,131,72,.22,2],
       [172,37,38,.37,1],[-198,-29,76,.25,2],[61,-122,19,.43,0],[-42,114,42,.33,1],
-      [-158,63,14,.59,0],[218,81,88,.18,2],[200,-70,54,.26,1],[-273,33,38,.36,1]
+      [-158,63,17,.59,0],[218,81,88,.18,2],[200,-70,54,.26,1],[-273,33,38,.36,1]
     ];
     // 여백의 길이와 글자까지의 거리에 따라 광원 전체를 감쇠한다.
     // 완전히 나타난 사진과 카드는 앞 레이어에서 빛을 자연스럽게 가린다.
@@ -515,7 +543,7 @@ window.__sbaConsultRun = function(bm){
     }
     var glint,softGold,softPearl;
     // 좁은 화면의 양쪽 여백은 시차를 두고 빛을 받는다.
-    // 안쪽 원판은 카드가 다 나타난 뒤에만 그림 뒤로 들어간다.
+    // 안쪽 보케는 카드가 다 나타난 뒤에만 그림 뒤로 들어간다.
     var banks=[[10,-82,76,.89],[43,-7,58,.7],[5,74,93,.74],[58,119,37,.49]];
     function spill(x,y,power,day,lag){
       var start=x<width/2?1:-1;
@@ -576,21 +604,22 @@ window.__sbaConsultRun = function(bm){
     if(!land)return null;
     landing.className='csx-lens csx-arrive';
     var embers=[[-142,3,35],[-109,13,17],[-53,-9,29],[52,11,24],[89,-7,40],[146,8,17]];
-    var settle=0,rested=false,half=0;
+    var settle=0,rested=false,half=0,landingReady=false;
     function arrive(y,dt,still){
       var distance=last-y;
-      if(distance>245 && !still){
-        if(settle || !rested){land.setTransform(1,0,0,1,0,0);land.clearRect(0,0,landing.width,landing.height);}
-        settle=0;rested=true;return;
+      if(landingReady)return;
+      if(distance>245 && !still && !settle){
+        if(!rested){land.setTransform(1,0,0,1,0,0);land.clearRect(0,0,landing.width,landing.height);}
+        rested=true;return;
       }
       var near=ease(1-distance/245);
+      // 도착한 뒤 위로 되돌아가거나 폭을 바꿔도 흩어지는 장면을 다시 시작하지 않는다.
       if(still)settle=1;
-      else if(distance<48)settle=Math.min(1,settle+dt/2.08);
-      else settle=Math.max(0,settle-dt*2.4);
-      if(rested && settle===1 && !still)return;
+      else if(distance<48 || settle>0)settle=Math.min(1,settle+dt/2.08);
       rested=settle===1;
-      var fall=ease(settle*2.9);
-      var drop=-16*(1-fall),opacity=ease(near*1.25);
+      landingReady=rested;
+      var fall=ease((settle-.18)/.82),drop=-10*(1-fall);
+      var opacity=settle?1:ease(near*1.25);
       var cx=landing.width*.5,cy=landing.height*.5;
       land.setTransform(1,0,0,1,cx,cy);land.clearRect(-cx,-cy,cx*2,cy*2);
       function expose(image,x,y,w,h,a){
@@ -598,29 +627,28 @@ window.__sbaConsultRun = function(bm){
         land.globalAlpha=unit(a);land.drawImage(image,x-w,y-h,w*2,h*2);
       }
       expose(glow,0,0,cx*.89,cy,opacity*.69);
+      var energy=opacity*(.62+.38*fall);
+      expose(bounce,0,drop,100,half*.99,energy*.86);
+      expose(mist,0,drop,75,half*.94,energy*.53);
       for(var i=0;i<embers.length;i++){
-        var dot=embers[i],t=ease(settle*(1.22-i*.049));
-        var x=dot[0]*(1-.94*t)*Math.min(1,cx/185);
-        var v=dot[1]*(1-t)+Math.sin(i*2.7+t*5)*4*(1-t);
-        var r=Math.min(dot[2]*(1-.56*t),half-Math.abs(v)-2);
-        expose(pearl,x,v,r,r,(1-t)*opacity*(i%3===1?.65:.95));
-        expose(i%2?apricot:honey,x,v,r,r,(1-t)*opacity*(i%2?.72:.55));
+        var dot=embers[i],t=ease((settle-.027*i)/.83);
+        var x=dot[0]*(1-t)*Math.min(1,cx/185);
+        var v=dot[1]*(1-t)+Math.sin(i*2.7+t*5)*4*(1-t)+drop*t;
+        var r=Math.min(dot[2]*(1-.39*t),half-Math.abs(v)-2);
+        var level=(1-t*t)*opacity;
+        expose(i%2?apricot:honey,x,v,r,r,level*(i%3?.79:.62));
+        expose(pearl,x,v,r,r,level*.62);
       }
-      var energy=opacity*(.6+.4*fall);
-      // 두 원판의 중심이 포개지면서 바깥부터 잦아든다.
-      for(var n=0;n<2;n++){
-        var p=ease((settle-.12*n)*1.18),rad=(.95-.33*p-.17*n)*half;
-        var off=(n?1:-1)*(1-p)*21;
-        expose(pearl,off,0,rad,rad,energy*(1-.32*p));
-      }
-      expose(bounce,0,drop,98,half*.99,energy);
-      expose(mist,0,drop,64,half*.83,energy*.53);
-      expose(glow,0,drop,112,11,energy*.79);
-      expose(sun,0,drop,88,88,energy);
+      // 여섯 상이 만나면 같은 방향의 큰 조리개 상 하나와 흰 심만 남긴다.
+      var focus=ease((settle-.32)/.62),rad=half*(.56+.29*focus);
+      expose(honey,0,drop,rad,rad,focus*.86);
+      expose(pearl,0,drop,rad,rad,focus*.75);
+      expose(sun,0,drop,70,70,energy);
       land.globalCompositeOperation='source-atop';
       land.fillStyle='#fff';land.globalAlpha=.405;land.fillRect(-cx,-cy,2*cx,2*cy);
       land.globalCompositeOperation='source-over';
-      expose(white,0,drop,24,24,energy);
+      expose(rays,0,drop,half*.98,half*.98,energy*(.84-.26*focus));
+      expose(white,0,drop,27,27,energy);
     }
 
     // 크림 배경과 노을의 높이에 맞춰 흰빛의 양을 미리 계산한다.
@@ -696,7 +724,7 @@ window.__sbaConsultRun = function(bm){
       var amount=ease((y-row.y+65)/125)*ease((row.bottom+60-y)/125);
       if(!amount && !row.active)return;
       row.active=!!amount;
-      // 원판이 제목과 설명까지 올라가지 않도록 카드 높이 안에서만 이동한다.
+      // 보케가 제목과 설명까지 올라가지 않도록 카드 높이 안에서만 이동한다.
       row.progress=unit((y-row.y+65)/(row.h+125));
       var cover=stories.reduce(function(a,e){return Math.min(a,e.cover);},1);
       row.gain=amount*cover;
@@ -753,7 +781,7 @@ window.__sbaConsultRun = function(bm){
         }
       }
       if(day>.001){
-        var strength=day*peak*(.33+.67*breath)*(.52+.48*open);
+        var strength=day*peak*(.33+.67*breath)*(.52+.48*open)*(1-.47*bloom);
         stamp(windowLight,0,0,rx,ry*(.7+.3*end),strength*end);
         if(!mobile)stamp(bounce,0,0,173,154,strength*end);
         for(var i=0;i<(mobile?3:glass.length);i++){
@@ -772,19 +800,19 @@ window.__sbaConsultRun = function(bm){
         stamp(mist,0,0,Math.min(rx,270*zoom),Math.min(ry,210*zoom),power*(.4-.15*dark));
         for(var j=0;j<(mobile?10:lens.length);j++){
           var item=lens[j],depth=item[4],r=item[2]*zoom;
-          var a=item[0]*(mobile?.72:1)+8*Math.sin(j*7+clock*.42);
+          var a=item[0]*(mobile?.74:1.14)+8*Math.sin(j*7+clock*.42);
           var b=item[1]+Math.cos(j+clock*.58)*9-offset*(.8-depth*.31);
-          if(depth===2)r*=1.15;
+          r*=depth===2?1.62:depth===0?1.73:1.14;
           if(j===1 || j===4 || j===7)a*=.27;
           var gap=roomAt(x+a,y+b,false);
-          var level=unit(1-Math.abs(b)/205)*(.8+.2*Math.sin(j*11+clock*1.1));
+          var level=unit(1-Math.abs(b)/233)*(.78+.22*Math.sin(j*11+clock*1.1));
           level*=ease(gap/r)*ease((ry-Math.abs(b))/r);
-          r=Math.min(gap,r);
-          stamp(discs[depth],a,b,r,r,peak*gold*end*item[3]*level*(dark+.55*twilight)*open);
+          r=Math.min(gap,r,ry-Math.abs(b),rx-Math.abs(a));
+          stamp(discs[depth],a,b,r,r,peak*gold*end*item[3]*level*(dark+.49*twilight)*open*(1-.78*bloom));
         }
       }
       // 같은 곡선을 거꾸로 더듬어 노출 잔상을 만든다. 글자 앞에서는 먼저 꺼진다.
-      var reach=Math.sign(exposure)*Math.min(180,Math.abs(exposure))*end;
+      var reach=Math.sign(exposure)*Math.min(180,Math.abs(exposure))*end*(1-bloom);
       var count=mobile?14:20,px=x,py=y;
       if(Math.abs(reach)>2)for(var k=1;k<=count;k++){
         var t=k/count,yy=y-reach*t,xx=curve(yy),w=(12+18*t)*zoom;
@@ -804,10 +832,16 @@ window.__sbaConsultRun = function(bm){
       stamp(mist,0,0,112*zoom,107*zoom,veil*.4*gold);
       stamp(mist,0,0,62*zoom,50*zoom,veil*.28*gold);
       stamp(glow,0,0,158*zoom,110*zoom,veil*.78*day*(.38+.62*visible));
+      var moving=ease(Math.abs(exposure)/65),core=1-.65*bloom;
       var size=Math.min(zoom*(54+40*unit(gutter/29)),air*2.1);
-      stamp(sun,0,0,size,size,unit(peak*1.26)*visible*gold);
-      stamp(white,0,0,size*1.3,size*1.3,unit(peak*1.3)*visible*day);
+      var reachLight=Math.min(air,zoom*(53+44*moving+23*bloom),border);
+      stamp(rays,0,0,reachLight,reachLight,visible*peak*(.89+.11*moving)*(1-.48*bloom));
+      size*=core;
+      stamp(sun,0,0,size*.86,size*.86,unit(peak*1.2)*visible*gold);
+      stamp(white,0,0,size*.45,size*.45,unit(peak*1.22)*visible*day);
+      stamp(white,0,0,Math.min(21,size*.36),Math.min(21,size*.36),visible*peak);
       develop(y);
+      split(x,y,gutter);
     }
     // 실제 이동 경로의 매듭에만 표식을 놓는다. 진단 두 가지, 고른 한 가지, 남는 문서 세 장.
     var signs={
@@ -849,6 +883,51 @@ window.__sbaConsultRun = function(bm){
         if(Math.abs(d)<span+hold)return at+d*ease((Math.abs(d)-hold)/span);
       }
       return y;
+    }
+    // 스크롤 자체는 건드리지 않는다. 각 표식에서 한 번만 초점을 고정한 뒤 현재 위치로 부드럽게 잇는다.
+    var visited={},meeting=null,bloom=0;
+    function encounter(y,dt,still){
+      bloom=0;
+      if(still){meeting=null;return y;}
+      if(!meeting){
+        for(var i=0;i<seals.length;i++){
+          var mark=seals[i];
+          if(visited[i] || Math.abs(mark.y-y)>.6)continue;
+          // 위아래 여백이 다른 표식에서도 여섯 상이 사진 안으로 들어가지 않게 한다.
+          var arms=[];
+          for(var j=0;j<6;j++){
+            var beam=beams[j%3],dir=j<3?1:-1,arm=(mobile?68:88)*(.46+.54*beam[j<3?2:3]);
+            while(arm>24 && roomAt(width/2+dir*beam[0]*arm,mark.y+dir*beam[1]*arm,true)<arm*.34)arm-=3;
+            arms.push(arm);
+          }
+          visited[i]=true;meeting={y:mark.y,t:0,arms:arms};break;
+        }
+      }
+      if(!meeting)return y;
+      var delta=y-meeting.y;
+      if(Math.abs(delta)>innerHeight*.76){meeting=null;return y;}
+      // 빠른 이동에서는 화면 밖으로 나가기 전에 잔상을 먼저 모은다.
+      meeting.t=Math.max(meeting.t+dt,1.84*ease(Math.abs(delta)/(innerHeight*.72)));
+      var t=meeting.t;
+      if(t>=1.84){meeting=null;return y;}
+      if(t<1.24)bloom=ease(Math.min(t,1.24-t)/.62);
+      return meeting.y+delta*ease((t-1.24)/.6);
+    }
+    function split(x,y,air){
+      if(bloom<.002)return;
+      var size=Math.min(1,air/46),spread=bloom*size;
+      for(var i=0;i<6;i++){
+        var pair=beams[i%3],dir=i<3?1:-1;
+        var arm=meeting.arms[i],reach=arm*spread;
+        var u=dir*pair[0]*reach,v=dir*pair[1]*reach;
+        var free=roomAt(x+u,y+v,true);
+        var r=Math.min(arm*(.29+.04*Math.sin(i*4))*size*(.35+.65*bloom),free);
+        var gain=bloom*ease(r/10)*(.92+.08*Math.sin(i*2.7));
+        var nightfall=ease((30-y-v+dusk)/85)*ease((y+v-night)/110);
+        stamp(glow,u,v,r*1.72,r*1.72,gain*(.38-.3*nightfall));
+        stamp(discs[i%2],u,v,r,r,gain*nightfall*.96);
+        stamp(amber,u,v,r,r,gain*(.88-.84*nightfall));
+      }
     }
     function focus(height,headerHeight){
       bias=Math.max(0,height*.56-headerHeight-first);
@@ -986,7 +1065,7 @@ window.__sbaConsultRun = function(bm){
       prepareExposure(doc.y);caseWindows(cases);
       landing.width=Math.min(420,width);landing.height=half*2;
       landing.style.top=last+'px';markers.appendChild(landing);
-      settle=0;rested=false;
+      rested=false;landingReady=false;meeting=null;
       // 노을 안쪽에 초점이 다른 반사를 남긴다. 줄이기 설정에서도 같은 풍경이다.
       [dawn,night,dusk].forEach(function(at,j){
         var glow=document.createElement('canvas'),w=Math.min(width,mobile?450:850),h=mobile?136:182;
@@ -995,7 +1074,7 @@ window.__sbaConsultRun = function(bm){
         var haze=glow.getContext('2d');
         if(!haze)return;
         for(var k=0;k<10;k++){
-          var a=lens[(k*7+j*3)%lens.length],r=(mobile?.65:.86)*(a[2]*.63+9);
+          var a=lens[(k*7+j*3)%lens.length],r=(mobile?.7:1.02)*(a[2]*.73+12);
           var px=w*(.5+a[0]/610),py=h*(.5+(j===1?1:-1)*(.18+.15*Math.sin(k*3.85+j)));
           r=Math.min(r,py,h-py,roomAt(mid-w/2+px,at-h/2+py,false));
           haze.globalAlpha=(k===4?.48:.13+.105*Math.cos(k*2.85))*unit(r/14);
@@ -1029,7 +1108,7 @@ window.__sbaConsultRun = function(bm){
       // 첫 장에서는 입자 중심에서 출발한다. 선택의 밤을 지나면 열 개의 반사가 잦아든다.
       if(!still && y>last+innerHeight*.56+ry)return false;
       if(y<maxY && bias)y-=bias*Math.min(1,(maxY-y)/Math.max(1,maxY-first-bias));
-      y=rendezvous(Math.max(first,Math.min(y,last)));
+      y=encounter(rendezvous(Math.max(first,Math.min(y,last))),dt,still);
       if(choices && previous!==y)choices.style.setProperty('--many',(.26+.74*unit((choice+100-y)/165)).toFixed(2));
       seals.forEach(function(s){
         var lit=Math.abs(y-s.y)<12;
@@ -1043,7 +1122,7 @@ window.__sbaConsultRun = function(bm){
       return !still && y>first && (y<last || !rested);
     }
     // 잔상이 잦아들면 마지막 그림을 그대로 두고 합성 단계에서만 한 호흡씩 밝힌다.
-    var breathing=[];
+    var breathing=[],paced=[];
     function rest(){
       if(!point.animate)return false;
       var parts=rimLit?[point,rim]:[point];
@@ -1052,6 +1131,14 @@ window.__sbaConsultRun = function(bm){
         breathing.push(el.animate([{opacity:1,easing:'ease-in-out'},
           {opacity:.82,easing:'ease-in-out'},{opacity:1}],
           {duration:4600,iterations:Infinity,easing:'steps(138)'}));
+      });
+      // 같은 13.8초 확대 곡선을 멈춘 동안에만 초당 30번 표본화한다. 재개할 때 시계는 그대로 둔다.
+      root.querySelectorAll('.three figure.in:not(.csx-rest) img').forEach(function(img){
+        if(!img.getAnimations)return;
+        img.getAnimations().forEach(function(a){
+          if(a.animationName!=='csxBreathe' || !a.effect || !a.effect.updateTiming)return;
+          a.effect.updateTiming({easing:'steps(414)'});paced.push(a.effect);
+        });
       });
       // PC 사례의 네 반사는 같은 궤도를 돈다. 한 바퀴에 세 번 숨 쉬고, 재개할 때 위상을 잇는다.
       if(row.gain)panes.forEach(function(cv,i){
@@ -1066,6 +1153,8 @@ window.__sbaConsultRun = function(bm){
       return true;
     }
     function wake(smooth){
+      paced.forEach(function(effect){effect.updateTiming({easing:'linear'});});
+      paced=[];
       breathing.forEach(function(a){
         var el=a.effect.target;
         if(el===panes[0])panePhase=(panePhase+(a.currentTime||0)*.00047)%(2*Math.PI);
@@ -1241,7 +1330,7 @@ window.__sbaConsultRun = function(bm){
       var clip=document.createElement('div');clip.className='csx-photo';
       img.before(clip);clip.appendChild(img);clean.push(function(){clip.replaceWith(img);});
     });
-    // 테두리 네 가닥과 꼭짓점 별이 같은 속도로 한 바퀴를 돈다.
+    // 테두리 네 가닥과 앞쪽 흰 심이 같은 속도로 한 바퀴를 돈다.
     root.querySelectorAll('.gl:not(.fig)').forEach(function(el){
       var edge=document.createElementNS('http://www.w3.org/2000/svg','svg');
       edge.setAttribute('class','csx-edge');edge.setAttribute('aria-hidden','true');edge.setAttribute('focusable','false');
