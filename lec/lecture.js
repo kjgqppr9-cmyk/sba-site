@@ -1560,8 +1560,8 @@ const LECTURES = [
     summary:"이룸협동조합 멘토링 2 · 3회차를 하루에 이어서 진행합니다. "
         + "오전에는 강사단 AI 역량 강화 실습, 오후에는 교육 프로그램 고도화와 판로 연결을 다룹니다. 홈페이지에서 따로 신청받지 않습니다.",
     sessions:[
-      {date:"2026-11-27", n:2, title:"강사단 AI 역량 강화", tag:"2회차 · 오전 10시 ~ 12시", do:"AI로 강의안 · 수업 계획표를 만드는 실습"},
-      {date:"2026-11-27", n:3, title:"프로그램 고도화와 판로 연결", tag:"3회차 · 오후 1시 ~ 3시", do:"현장 밀착 체험형 과정 설계, 학교 · 지자체 제안 방향 정리"}
+      {date:"2026-11-27", n:2, title:"강사단 AI 역량 강화", time:"오전 10시 ~ 12시", tag:"2회차 · 오전 10시 ~ 12시", do:"AI로 강의안 · 수업 계획표를 만드는 실습"},
+      {date:"2026-11-27", n:3, title:"프로그램 고도화와 판로 연결", time:"오후 1시 ~ 3시", tag:"3회차 · 오후 1시 ~ 3시", do:"현장 밀착 체험형 과정 설계, 학교 · 지자체 제안 방향 정리"}
     ],
     time:"오전 10시 ~ 오후 3시",
     hours:4, capacity:null, enrolled:0,
@@ -2699,7 +2699,8 @@ function renderSched(dir){
             + '<span class="bd"><span class="nm"><i class="pdot" aria-hidden="true"></i>'+PKIND[r.kind].name+'</span></span></li>';
         }
         const x = r.x, dt = parse(k);
-        const ed = x.lec.edition ? ' ' + esc(x.lec.edition) : "";
+        /* 「2 · 3회차」처럼 여러 회차를 묶은 이름은 빼고 그날 회차만 쓴다(2026-12-31) */
+        const ed = x.lec.edition && !/\d\s*·\s*\d+회차/.test(x.lec.edition) ? ' ' + esc(x.lec.edition) : "";
         return '<li data-k="'+k+'" data-open="'+x.lec.id+'" role="button" tabindex="0">'
             + '<span class="dd">'+dt.getDate()+'일<em>('+WD[dt.getDay()]+')'+(function(t){ return t ? ' <b style="font-weight:700;font-size:12px">'+t+'</b>' : ""; })(startTime(x.lec, x.ses))+'</em></span>'
             + '<span class="bd"><span class="nm">'+(x.lec.paid ? '<span class="ptag">유료</span>' : '')+(x.lec.kind === "consult" ? (x.lec.mentor ? '<i class="cdot" aria-label="멘토링"></i>' : '<i class="cstar" aria-label="컨설팅"></i>') : '')+esc(x.lec.title)+ed
