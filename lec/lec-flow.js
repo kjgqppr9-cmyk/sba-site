@@ -19,11 +19,11 @@
   const plates = new Map();
   function aperture(type) {
     if (plates.has(type)) return plates.get(type);
-    const c = document.createElement('canvas'), n = 144;
+    const c = document.createElement('canvas'), n = 192;
     c.width = c.height = n;
     const ctx = c.getContext('2d'), img = ctx.createImageData(n,n);
-    const soft = type === 'mist', night = type === 'night', core = type === 'core';
-    const blur = soft ? .17 : core ? .018 : .035;
+    const soft = type === 'mist', night = type === 'night';
+    const blur = soft ? .21 : .035;
     let seed = 8537;
     for(let j=0,k=0; j<n; j++) for(let i=0; i<n; i++,k+=4){
       const x=(2*i+1)/n-1, y=(2*j+1)/n-1;
@@ -33,18 +33,39 @@
       seed = (Math.imul(1664525,seed)+1013904223)>>>0;
       const grain=(seed/4294967296-.5)*(soft?.018:.068);
       let red=255, g, b, a;
-      if(type==='star'){
+      if(type==='bloom'){
+        // 중심은 흰빛, 초점 밖으로 갈수록 살구색이 얇아지며 사라진다.
+        const hot=Math.exp(-r*r*11);
+        g=210+45*hot; b=148+107*hot;
+        a=.96*Math.exp(-r*r*4.4)*smooth((1-r)*4);
+      }else if(type==='rim'||type==='lit'||type==='gem'){
+        const edge=1/(1+(d/.027)**2), inner=1/(1+((d+.065)/.012)**2);
+        const glint=clamp(.5-.5*x+.35*y), white=Math.exp(-r*r*6);
+        if(type==='rim'){
+          red=226;g=169+32*glint;b=71+30*glint;
+          a=.57*edge+.025*face;
+        }else{
+          const gem=type==='gem';
+          const side=clamp(.43-.48*y+.36*x+grain);
+          const hot=clamp(white*(gem?1.36:.24)+.22*glint+.3*inner);
+          g=177+43*side+66*hot+27*edge;
+          b=66+66*side+154*hot+85*edge;
+          a=(gem?.91:.84)*face+.46*edge;
+          if(gem&&Math.abs(d+.09)<.035){
+            const facet=smooth(1-Math.abs(d+.09)/.035);
+            g+=facet*46; b+=facet*116;
+          }
+        }
+        a*=smooth((1-Math.max(ax,ay))/.17);
+      }else if(type==='star'){
         const line=Math.min(ay,Math.abs(ay*.5-ax*.866));
         const ray=Math.exp(-line*65-r*3.8);
         a=clamp(1.9*ray+2.1*Math.exp(-r*r*80)+.47*Math.exp(-r*r*5))*smooth((1-r)*4);
         g=202+53*a; b=92+163*a;
       }else{
         const gleam=clamp(.52+.35*y-.29*x);
-        a=face*((soft?.39:night?.38:core?.84:.68)+.19*gleam+grain)+rim*(soft?.11:.68);
-        if(core){
-          g=197+33*gleam+15*rim; b=82+63*gleam+37*rim;
-          a+=.18*Math.exp(-r*r*4);
-        }else if(night){
+        a=face*((soft?.39:night?.38:.68)+.19*gleam+grain)+rim*(soft?.11:.68);
+        if(night){
           g=189+33*gleam+25*rim; b=80+42*gleam+36*rim;
         }else{
           g=226+11*gleam+grain*22-15*rim; b=186+20*gleam-71*rim+grain*90;
@@ -69,80 +90,81 @@
   }
   // 모든 좌표는 해당 여백 안의 비율. 움직이는 빛까지 그 여백 밖으로 나가지 않는다.
   function paint(pool,w,h,kind,phase) {
-    const s=Math.min(h,w)*(kind==='one'?.77:1), dark=kind==='sky'||kind==='dusk';
-    function light(type,x,y,size,delay,cls=''){
+    const s=Math.min(h,w), mid=w/2, cy=h/2;
+    function light(type,x,y,size,cls='',delay=0){
       const c=document.createElement('canvas');
-      const n=Math.min(192,Math.ceil(size*1.6));
+      const n=Math.min(256,Math.ceil(size*2));
       c.width=c.height=n;
       c.className='lf-light '+cls;
       c.getContext('2d').drawImage(aperture(type),0,0,n,n);
       box(c,x-size/2,y-size/2,size,size);
-      c.style.setProperty('--lf-delay',-(delay+phase)+'s');
-      c.style.setProperty('--lf-time',(cls==='lf-gather'?5.8:4.4+delay%3)+'s');
+      c.style.setProperty('--lf-delay',-delay+'s');
+      c.style.setProperty('--lf-time',(4.4+delay%3)+'s');
       pool.append(c);
       return c;
     }
-    const mid=w/2, cy=h/2;
     if(kind==='card'){
-      light('mist',mid,cy,s*.95,2);
-      light('core',mid,cy,s*.67,0,'lf-chip');
-      light('star',mid,cy,s*.65,1);
+      // 카드의 개수만큼 묶음 아래의 여백에 한 칸씩 남긴다.
+      const tile=light('lit',mid,cy,48,'lf-tile');
+      Object.assign(tile.style,{left:'4%',top:'4%',width:'92%',height:'92%',animationDelay:(phase%6)*.1+'s'});
       return;
     }
     if(kind==='one'){
-      light('warm',mid,cy,s*1.06,2);
-      light('core',mid,cy,s*.82,5,'lf-chip');
+      const reach=Math.min(w*.32,s*.91);
+      light('bloom',mid,cy,s*1.55,'lf-aura');
+      light('mist',mid-s*.5,cy+s*.07,s*.76,'lf-haze',2);
+      light('mist',mid+s*.49,cy-s*.09,s*.63,'lf-haze',4);
       for(let i=0;i<6;i++){
         const t=i*Math.PI/3;
-        const c=light('warm',mid,cy,s*.32,0,'lf-gather');
-        c.style.setProperty('--lf-dx',px(Math.cos(t)*s*.66));
-        c.style.setProperty('--lf-dy',px(Math.sin(t)*s*.4));
+        const c=light('lit',mid,cy,s*(.26+.046*(i%3)),'lf-gather');
+        c.style.setProperty('--lf-dx',px(Math.cos(t)*reach));
+        c.style.setProperty('--lf-dy',px(Math.sin(t)*s*.37));
       }
-      light('star',mid,cy,s*.96,3);
+      light('gem',mid,cy,s*.77,'lf-seal');
+      light('star',mid,cy,s*1.03,'lf-heart');
       return;
     }
-    if(dark){
-      // 심도 차이가 큰 바깥 보케와, 초점을 지나며 안으로 내려오는 별.
-      const unit=Math.min(h,w*.28);
-      const count=Math.round(w/unit*1.7);
-      for(let i=0;i<count;i++){
-        const f=(i+.5)/count-.5;
-        const u=.5+f*(.6+1.6*f*f)+.42*Math.cos(i*2.3)/count;
-        const depth=Math.cos(i*3.7), soft=i%3===0||i%7===4;
-        const d=(soft?.67+.22*Math.cos(i*1.87):.29+.15*Math.sin(i*4))*unit;
-        const x=unit*.46+(w-unit*.92)*u;
-        const y=h*(.48+(soft?.05:.2)*depth);
-        light(soft?'mist':'night',x,y,d,i*.76,'lf-constellation');
-      }
-      light('night',w*.53,cy,unit*.38,2);
-      light('star',w*.53,cy,unit*.92,4);
+    if(kind==='sky'||kind==='dusk'){
+      const evening=kind==='dusk', unit=Math.min(h,w*.24);
+      const x=w*(evening?.45:.59), y=h*(evening?.39:.55);
+      const scatter=evening?
+        [[-.28,.04,.64],[-.09,.06,.37],[.06,-.03,.46],[.19,.07,.74]]:
+        [[-.41,-.12,.7],[-.26,.03,.31],[-.15,-.09,.83],[-.064,.14,.39],
+         [.015,-.1,.45],[.084,.04,.69],[.16,-.13,.28],[.29,.045,.52]];
+      scatter.forEach(([dx,dy,d],i)=>{
+        light(d>.5?'mist':'night',x+w*dx,y+h*dy,d*unit,'lf-constellation',i*.73);
+      });
+      if(!evening)light('star',x,y,unit*.9,'lf-constellation',3);
       return;
     }
-    make(pool,'lf-veil');
     if(kind==='bank'){
-      const unit=Math.min(w,h,240);
-      const tilt=phase%2?1:-1;
-      light('mist',w*.45,h*.47,unit*.94,2);
-      light('warm',w*.34,h*(.5-.12*tilt),unit*.43,1);
-      light('warm',w*.67,h*(.5+.04*tilt),unit*.55,4);
-      light('mist',w*.54,h*(.5+.22*tilt),unit*.36,6);
-      light('star',w*.55,h*.49,unit*.66,5);
+      const unit=Math.min(w,h,290), sign=phase%2?1:-1;
+      light('bloom',mid,cy,unit*1.24,'lf-aura');
+      light('mist',mid-unit*.12,cy+unit*.14*sign,unit*.87,'lf-haze',1);
+      light('warm',mid+unit*.18,cy-unit*.14*sign,unit*.43,'lf-haze',4);
+      light('warm',mid-unit*.12,cy-unit*.27*sign,unit*.24,'lf-haze',2);
+      light('star',mid+unit*.04,cy-unit*.06*sign,unit*.54,'lf-haze',5);
       return;
     }
-    const size=Math.min(w*.39,h*.65), a=phase%2 ? -1 : 1;
-    function dot(type,x,y,d,t){
-      light(type,mid+x*size*a,cy+y*size,d*size,t);
-    }
-    dot('mist',-.62,.13,.94,1);
-    dot('mist',.61,-.13,.69,4);
-    // 세 제목을 따라 여섯 칸 중 켜진 면이 늘어난다.
+    // 여섯 자리의 윤곽과 채워진 면을 분리해 앞 장의 빛을 다음 장으로 넘긴다.
+    const unit=Math.min(h,w*.62), cx=w*[.46,.59,.49][phase];
+    const center=h*[.56,.48,.51][phase], r=unit*[.264,.307,.34][phase];
+    const order=[.96,.81,1.08,.88,1.04,.84];
+    const sign=phase===1?-1:1;
+    light('bloom',cx,center,unit*1.62,'lf-aura');
+    light('mist',cx-sign*unit*.43,center+unit*.06,unit*[.73,.96,1.03][phase],'lf-haze',1);
+    light('mist',cx+sign*unit*.42,center-unit*.12,unit*[.4,.51,.61][phase],'lf-haze',4);
     for(let i=0;i<6;i++){
-      const t=(i+2)*Math.PI/3;
-      const filled=i<2*(phase+1);
-      dot(filled?'warm':'mist',Math.cos(t)*.41,Math.sin(t)*.41,filled?.48:.36,i*.91);
+      const t=(i+3)*Math.PI/3+[.08,-.22,0][phase];
+      const x=cx+Math.cos(t)*r*[1.24,1.42,1.06][phase],y=center+Math.sin(t)*r;
+      const d=r*order[i]*1.03;
+      light('rim',x,y,d,'lf-outline');
+      if(i<2*(phase+1)){
+        const cell=light('lit',x,y,d,i<2*phase?'lf-full':'lf-fill');
+        if(i>=2*phase)cell.style.animationDelay=(.14+.34*(i-2*phase))+'s';
+      }
     }
-    dot('core',0,0,.21,1);
-    dot('star',0,0,.72,4);
+    light('star',cx,center,unit*(.46+phase*.105),'lf-pulse');
   }
 
   // 상세·신청 창이 열리면 뒤의 빛은 쉬고 키보드 이동도 창 안에 머문다.
@@ -180,6 +202,9 @@
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     let roots=[], fields=[], frame=0;
     const pools=new Map(), visible=new Set(), bound=new WeakSet();
+    // 폭이나 바깥 블록이 바뀌어 다시 그려도 끝난 장면은 되감지 않는다.
+    const filled=new WeakSet();
+    let gathered=false;
     const sleeping=new IntersectionObserver(entries=>{
       for(const e of entries)e.target.classList.toggle('lf-sleep',!e.isIntersecting);
     });
@@ -191,24 +216,15 @@
         if(!e.target.isConnected) continue;
         if(e.isIntersecting) visible.add(e.target);
         else visible.delete(e.target);
+        if(e.intersectionRatio>=.45)e.target.classList.add('lf-seen');
         play(e.target);
       }
-    });
+    },{threshold:[0,.45]});
     const sync=()=>visible.forEach(play);
     motion.addEventListener('change',sync);
     document.addEventListener('visibilitychange',sync);
     const resize=new ResizeObserver(layout);
     const changes=new MutationObserver(schedule);
-    // 목록을 거를 때 사라진 카드의 빛은 같은 프레임 안에 지운다.
-    const reveals=new MutationObserver(entries=>{
-      for(const e of entries){
-        const lamp=pools.get(e.target);
-        if(lamp&&e.target.classList.contains('in')){
-          lamp.style.transitionDelay=e.target.style.transitionDelay;
-          lamp.classList.add('lf-ready');
-        }
-      }
-    });
     function schedule(){
       if(!frame) frame=requestAnimationFrame(()=>{frame=0; mount();});
     }
@@ -220,7 +236,7 @@
       if(!next[1])return;
       if(next.some((el,i)=>el!==roots[i]) || fields.some(f=>f&&!f.isConnected)){
         pools.forEach(remove);pools.clear();
-        changes.disconnect();resize.disconnect();reveals.disconnect();sleeping.disconnect();
+        changes.disconnect();resize.disconnect();sleeping.disconnect();
         fields.forEach(f=>f?.remove());
         roots=next;
         fields=roots.map((root,i)=>{
@@ -236,7 +252,6 @@
         for(const block of document.querySelectorAll('.lhx,.slp .now,.slp .sch-sec,.slp .list-sec,.sba-ft,.slp .calbox')){
           sleeping.observe(block);
         }
-        for(const grid of document.querySelectorAll('#openGrid,#cards')) reveals.observe(grid,{attributes:true,attributeFilter:['class'],subtree:true});
         for(const el of document.querySelectorAll('.lhx-act,.slp section,.slp .wrap,#cards,#openGrid,.af-box,.af-title,.sba-ft__inner')){
           resize.observe(el);
           changes.observe(el,{childList:true,subtree:true,characterData:true});
@@ -246,9 +261,21 @@
     }
     function layout(){
       const [sky,lessons,paper,foot]=roots;
-      if(!lessons?.isConnected)return;
+      if(!lessons?.isConnected||!lessons.clientWidth)return;
       const width=document.documentElement.clientWidth;
       const plans=new Map();
+      // 실제 열 너비에 맞춰 여백을 먼저 잡아 둔다. 0건일 때는 남기지 않는다.
+      const groups=[];
+      for(const grid of lessons.querySelectorAll('#openGrid,#cards')){
+        const cards=grid.querySelectorAll('.open-card,.lc');
+        if(cards.length&&!grid.clientWidth)return;
+        const step=Math.min(48,Math.max(36,grid.clientWidth*.1));
+        const cols=Math.max(1,Math.floor(grid.clientWidth/step));
+        const rows=Math.ceil(cards.length/cols);
+        const pad=rows?px(rows*step+22):'0px';
+        if(grid.style.getPropertyValue('--lf-space')!==pad)grid.style.setProperty('--lf-space',pad);
+        groups.push({grid,cards,step,cols});
+      }
       function pool(key,i,x,y,w,h,kind,phase=0){
         if(!fields[i]||w<6||h<6)return;
         plans.set(key,{i,x,y,w,h,kind,phase});
@@ -272,7 +299,7 @@
         const h=cap-last.bottom;
         lightStop=px(Math.max(0,Math.min(air*.65,h)));
         const w=Math.min(width*.79,air*7,h*10);
-        pool('sky',0,(width-w)*.55,last.bottom,w,h,'sky');
+        pool('sky',0,(width-w)*.72,last.bottom,w,h,'sky');
       }
       const cal=$('.sch-sec',lessons), list=$('.list-sec',lessons);
       if(!cal||!list)return;
@@ -288,27 +315,25 @@
         const end=rect(sub,lessons).y;
         const top=rect(section,lessons).y;
         const avail=width-right;
-        const w=Math.min(avail*.95,(end-top)*2.4);
-        pool(title,1,right+(avail-w)*.45,top,w,end-top,'head',index);
+        const w=Math.min(avail*.96,(end-top)*2.65);
+        pool(title,1,right+(avail-w)*[.29,.64,.4][index],top,w,end-top,'head',index);
       }
       const calendar=$('.calbox',lessons);
-      const cards=lessons.querySelectorAll('.open-card,.lc');
-      const row=$('#cards',lessons);
-      const gapX=parseFloat(getComputedStyle(row).columnGap);
-      for(const [i,el] of cards.entries()){
-        const r=rect(el,lessons), prev=el.previousElementSibling;
-        const adj=prev&&rect(prev,lessons);
-        const edge=adj&&adj.right<=r.x?adj.right:0;
-        const multi=el.parentElement===row&&r.w*2<=row.clientWidth;
-        const size=Math.min(r.x-edge,r.h*.19,multi?gapX:32);
-        pool(el,1,r.x-size,r.y+Math.min(r.h*.24,r.w*.25),size,size,'card',i*.85);
+      for(const {grid,cards,step,cols} of groups){
+        if(!cards.length)continue;
+        const area=rect(grid,lessons), base=rect(cards[cards.length-1],lessons).bottom;
+        for(const [i,el] of cards.entries()){
+          const col=i%cols, row=Math.floor(i/cols), count=Math.min(cols,cards.length-row*cols);
+          const x=area.x+(area.w-count*step)/2+col*step;
+          pool(el,1,x,base+22+row*step,step,step,'card',i);
+        }
       }
       for(const [i,node] of [calendar,...lessons.querySelectorAll('.open-card,.empty-card')].entries()){
         if(!node)continue;
         const r=rect(node,lessons), margin=Math.min(r.x,width-r.right);
-        if(margin<64||!r.h)continue;
+        if(margin<104||!r.h)continue;
         const h=Math.min(margin*1.7,r.h,400);
-        pool(node===calendar?'calendar':'bank'+i,1,i%2?width-margin:0,r.y+(r.h-h)*.64,margin,h,'bank',i);
+        pool(node===calendar?'calendar':'bank'+i,1,i%2?width-margin*.91:margin*.09,r.y+(r.h-h)*.59,margin*.82,h,'bank',i);
       }
       const more=$('#moreWrap',lessons);
       if(paper&&more){
@@ -323,10 +348,10 @@
         const dusk=rect(cols,foot).y;
         vars[3]['--lf-gap']=px(dusk);
         const span=Math.min(width*.78,dusk*9);
-        pool('dusk',3,(width-span)/2,0,span,dusk,'dusk');
-        if(r.x>72)for(const side of [0,1]){
+        pool('dusk',3,(width-span)*.23,0,span,dusk*.72,'dusk');
+        if(r.x>104)for(const side of [0,1]){
           const h=Math.min(r.x*1.25,r.h*.42);
-          pool('form'+side,2,side?r.right:0,r.y+(r.h-h)*(side?.78:.18),r.x,h,'bank',side);
+          pool('form'+side,2,side?r.right+r.x*.11:r.x*.11,r.y+(r.h-h)*(side?.73:.23),r.x*.78,h,'bank',side);
         }
       }
       if(airHeight){
@@ -357,18 +382,26 @@
             entrance.finished.then(show,show);
           }
         }
-        if(kind==='card'){
-          el.classList.toggle('lf-ready',key.classList.contains('in'));
-          el.style.transitionDelay=key.style.transitionDelay;
-        }
         if(kind==='card'&&!el.dataset.size){
           for(const animated of key.querySelectorAll('.btn.wide,.dday,.ccm'))sleeping.observe(animated);
         }
-        const size=[w,h,kind].join('/');
+        // 칸 하나는 정사각형이므로 열 너비가 변해도 같은 질감을 쓴다.
+        const size=kind==='card'?kind:[w,h,kind].join('/');
         if(el.dataset.size!==size){
           el.dataset.size=size;
           el.replaceChildren();
           paint(el,w,h,kind,phase);
+          if(kind==='one'||kind==='head'||kind==='card'){
+            const done=kind==='one'?gathered:filled.has(key);
+            el.classList.toggle('lf-done',done);
+            if(!done){
+              const last=Array.from(el.querySelectorAll('.lf-seal,.lf-fill,.lf-tile')).pop();
+              last?.addEventListener('animationend',()=>{
+                if(kind==='one')gathered=true;
+                else filled.add(key);
+              },{once:true});
+            }
+          }
         }
       }
     }

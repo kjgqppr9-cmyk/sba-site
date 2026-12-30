@@ -2,11 +2,11 @@
 .lhx.lf-sky::after {
   height:var(--lf-air,0px)!important;
   background:
-    radial-gradient(ellipse 38% 37% at 54% 60%,#ffe6998c,transparent),
-    radial-gradient(ellipse 32% 30% at 20% 53%,#7fe0be4a,transparent),
+    radial-gradient(ellipse 45% 38% at 62% 65%,#fff8ceee,#ffdf8582 32%,#ffeba200 100%),
+    radial-gradient(ellipse 34% 28% at 25% 57%,#92e2bb44,transparent),
     linear-gradient(180deg,transparent,
-      #104a3790 calc(var(--lf-light-stop)*.32),#24634f calc(var(--lf-light-stop)*.585),
-      #92b990 calc(var(--lf-light-stop)*.785),#f5e8bc var(--lf-light-stop),#fff5dc 78%,#f2f0eb 100%)!important
+      #104a3770 calc(var(--lf-light-stop)*.3),#24634f calc(var(--lf-light-stop)*.55),
+      #88b199 calc(var(--lf-light-stop)*.78),#e0e9d9 var(--lf-light-stop),#f2f0eb 96%)!important
 }
 .lhx.lf-sky .lhx-hint{color:#29493b!important}
 .lhx.lf-sky .lhx-eye::before {
@@ -33,51 +33,67 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
   background:linear-gradient(#f2f0eb,#fbf8f1 var(--lf-calendar),#fffdf8 var(--lf-noon),#f9f6ee var(--lf-list),#f2f0eb)
 }
 .lf-paper>.lf-field{
-  background:linear-gradient(0deg,#94b48b,#f4e8bb 35%,#fff5de 57%,#f2f0eb 100%) bottom / 100% var(--lf-gap) no-repeat
+  background:
+    radial-gradient(ellipse 46% 94% at 32% 100%,#fff4b8,#ffdf8466 44%,transparent 100%) bottom / 100% var(--lf-gap) no-repeat,
+    linear-gradient(0deg,#9fbda3,#e2e8d9 39%,#f2f0eb 95%) bottom / 100% var(--lf-gap) no-repeat
 }
 .lf-foot>.lf-field {
-  background:linear-gradient(#94b48b,#477e61 27%,#235642 53%,#23564200 100%) top / 100% var(--lf-gap) no-repeat
+  background:
+    radial-gradient(ellipse 46% 78% at 32% 0%,#fff4b8,#ffdf8466 44%,transparent 100%) top / 100% var(--lf-gap) no-repeat,
+    linear-gradient(#9fbda3,#497c62 28%,#235642 52%,#23564200 95%) top / 100% var(--lf-gap) no-repeat
 }
+.slp.lf-lessons :is(#openGrid,#cards){padding-bottom:var(--lf-space,0px)}
+.slp.lf-lessons .list-sec{padding-bottom:clamp(154px,17vw,222px)}
 .lf-field .lf-pool{position:absolute;overflow:clip;pointer-events:none}
-.lf-field .lf-veil{
-  position:absolute;inset:0;
-  background:radial-gradient(ellipse closest-side,#ffefd0c9,#ffe0bf5c 55%,transparent)
-}
-.lf-field .lf-light{
-  display:block;position:absolute;max-width:none!important;pointer-events:none;
+.lf-field .lf-light{display:block;position:absolute;max-width:none!important;pointer-events:none}
+.lf-field .lf-aura{opacity:.86}
+.lf-field :is(.lf-one,.lf-head) :is(.lf-aura,.lf-haze){opacity:.74}
+.lf-field :is(.lf-head,.lf-one,.lf-bank){mask-image:linear-gradient(transparent,#000 11%,#000 89%,transparent)}
+.lf-field .lf-haze,.lf-field .lf-constellation,.lf-field .lf-pulse{
   animation:lfStudyDrift var(--lf-time,6s) ease-in-out var(--lf-delay,0s) infinite alternate both paused
 }
-.lf-field .lf-chip{animation-name:lfStudyKindle}
-.lf-field .lf-one{background:radial-gradient(ellipse 16% 50%,#ffedc4a8,transparent)}
 .lf-field .lf-constellation{animation-name:lfStudyFall}
+.lf-field .lf-dusk{opacity:.36}
+.lf-field .lf-bank{opacity:.72}
+.lf-field .lf-pulse{animation-name:lfStudyBreathe}
+.lf-field .lf-gather{animation:lfStudyGather 1.65s cubic-bezier(.42,0,.25,1) both paused}
+.lf-field .lf-seal{animation:lfStudySeal 1.65s ease-out both paused}
+.lf-field .lf-heart{
+  animation:lfStudyFlash 1.65s ease-out both paused,lfStudyBreath 3.6s ease-in-out 1.65s infinite alternate paused
+}
+.lf-field .lf-fill,.lf-field .lf-tile{animation:lfStudyFill .62s ease-out both paused}
+.lf-field .lf-lit.lf-seen>.lf-light{animation-play-state:running}
+.lf-field .lf-done :is(.lf-fill,.lf-tile,.lf-seal){animation:none}
+.lf-field .lf-done .lf-gather{display:none}
+.lf-field .lf-done .lf-heart{animation-name:lfStudyBreath;animation-duration:3.6s;animation-iteration-count:infinite;animation-direction:alternate}
 @keyframes lfStudyFall{
-  0%{opacity:.28;transform:translate(-6%,-13%)}
+  0%{opacity:.28;transform:translate(-6%,-10%)}
   60%{opacity:1}
-  100%{opacity:.68;transform:translate(6%,13%)}
+  100%{opacity:.68;transform:translate(6%,10%)}
 }
-.lf-field .lf-gather{animation-name:lfStudyGather}
-.lf-field .lf-lit>.lf-light{animation-play-state:running}
 @keyframes lfStudyDrift{
-  from{opacity:.53;transform:translate3d(0,-5%,0)}
-  to{opacity:1;transform:translate3d(2%,6%,0)}
+  from{opacity:.45;transform:translate3d(-2%,-4%,0)}
+  to{opacity:.97;transform:translate3d(2%,5%,0)}
 }
-@keyframes lfStudyKindle{
-  0%,12%{opacity:.24}
-  53%,100%{opacity:1}
-}
+@keyframes lfStudyBreathe{from{opacity:.62}to{opacity:1}}
+@keyframes lfStudyFill{from{opacity:0;transform:translateY(8%)}to{opacity:1;transform:none}}
 @keyframes lfStudyGather{
-  0%,14%,100%{opacity:.95;transform:none}
-  48%{opacity:.63;transform:translate(var(--lf-dx),var(--lf-dy))}
-  76%{opacity:1;transform:none}
+  0%,15%{opacity:1;transform:translate(var(--lf-dx),var(--lf-dy))}
+  62%{opacity:1;transform:none}
+  75%,100%{opacity:0;transform:none}
 }
+@keyframes lfStudySeal{
+  0%,43%{opacity:0;transform:scale(.52)}
+  72%,100%{opacity:1;transform:none}
+}
+@keyframes lfStudyFlash{
+  0%,51%{opacity:0}
+  70%,100%{opacity:1}
+}
+@keyframes lfStudyBreath{from{transform:scale(1)}to{transform:scale(.74)}}
 @media(prefers-reduced-motion:reduce){
   .lf-field .lf-light{animation:none!important}
   .lf-field .lf-gather{display:none}
-}
-.lf-field .lf-card{opacity:0;transition:opacity .68s ease}
-.lf-field .lf-card.lf-ready{opacity:1}
-@media(prefers-reduced-motion:reduce){
-  .lf-field .lf-card{transition:none}
 }
 
 /* 고정 메뉴가 상세 창 닫기를 가리지 않게 한다. */
