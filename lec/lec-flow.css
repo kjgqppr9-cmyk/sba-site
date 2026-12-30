@@ -47,14 +47,16 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
 .lf-field .lf-pool{position:absolute;overflow:clip;pointer-events:none}
 .lf-field .lf-light{display:block;position:absolute;max-width:none!important;pointer-events:none}
 .lf-field .lf-aura{opacity:.86}
-.lf-field :is(.lf-one,.lf-head) :is(.lf-aura,.lf-haze){opacity:.74}
-.lf-field :is(.lf-head,.lf-one,.lf-bank){mask-image:linear-gradient(transparent,#000 11%,#000 89%,transparent)}
+.lf-field .lf-one :is(.lf-aura,.lf-haze){opacity:.74}
+.lf-field .lf-one{mask-image:linear-gradient(transparent,#000 11%,#000 89%,transparent)}
 .lf-field .lf-haze,.lf-field .lf-constellation,.lf-field .lf-pulse{
   animation:lfStudyDrift var(--lf-time,6s) ease-in-out var(--lf-delay,0s) infinite alternate both paused
 }
 .lf-field .lf-constellation{animation-name:lfStudyFall}
 .lf-field .lf-dusk{opacity:.36}
-.lf-field .lf-bank{opacity:.72}
+.lf-field .lf-bank{opacity:.8}
+.lf-field .lf-current{opacity:.69}
+.lf-field .lf-wash{animation:lfStudyBreathe 5.4s ease-in-out -2s infinite alternate both paused}
 .lf-field .lf-pulse{animation-name:lfStudyBreathe}
 .lf-field .lf-gather{animation:lfStudyGather 1.65s cubic-bezier(.42,0,.25,1) both paused}
 .lf-field .lf-seal{animation:lfStudySeal 1.65s ease-out both paused}

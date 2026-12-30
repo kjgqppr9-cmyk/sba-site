@@ -33,7 +33,11 @@
       seed = (Math.imul(1664525,seed)+1013904223)>>>0;
       const grain=(seed/4294967296-.5)*(soft?.018:.068);
       let red=255, g, b, a;
-      if(type==='bloom'){
+      if(type==='distant'){
+        const fog=smooth(.5-d*2.25);
+        g=210+20*fog; b=123+41*fog;
+        a=.88*fog*smooth((1-Math.max(ax,ay))/.19);
+      }else if(type==='bloom'){
         // 중심은 흰빛, 초점 밖으로 갈수록 살구색이 얇아지며 사라진다.
         const hot=Math.exp(-r*r*11);
         g=210+45*hot; b=148+107*hot;
@@ -79,6 +83,53 @@
     return c;
   }
 
+  // 여백 안에서만 빛을 굽는다. 네 변에 가까워질수록 농도와 기울기가 함께 0이 된다.
+  // 칸과 별은 별도 레이어라 번짐을 넓혀도 윤곽이 흐려지지 않는다.
+  function wash(pool,w,h,cx,cy,unit,sign,near,far){
+    const c=document.createElement('canvas');
+    c.className='lf-light lf-wash';
+    const scale=Math.min(1,360/Math.max(w,h));
+    const nx=c.width=Math.ceil(w*scale),ny=c.height=Math.ceil(h*scale);
+    const ctx=c.getContext('2d'), image=ctx.createImageData(nx,ny);
+    const stepX=w/nx,stepY=h/ny;
+    function glass(x,y,r){
+      const u=Math.abs(x)/r,v=Math.abs(y)/r;
+      const d=Math.max(u,u*.5+v*.866);
+      return smooth((1.55-d)/1.16);
+    }
+    function taper(at,center,limit){
+      const t=(at-center)/(at<center?center:limit-center);
+      return Math.exp(-.6*t*t/(1-t*t));
+    }
+    const fades=Array.from({length:nx},(_,i)=>taper((i+.5)*stepX,cx,w));
+    for(let j=0,k=0;j<ny;j++){
+      const py=(j+.5)*stepY, y=(py-cy)/unit;
+      const fadeY=taper(py,cy,h);
+      for(let i=0;i<nx;i++,k+=4){
+        const px=(i+.5)*stepX, x=sign*(px-cx)/unit;
+        const fade=fadeY*fades[i];
+        const r=x*x+y*y, hot=Math.exp(-r*15);
+        const a=glass(x+near[0],y-near[1],near[2]);
+        const b=glass(x-far[0],y+far[1],far[2]);
+        const alpha=fade*(.31*Math.exp(-r*2.1)+.31*a+.25*b+.53*hot);
+        image.data[k]=255;
+        image.data[k+1]=215+39*hot+7*b;
+        image.data[k+2]=158+96*hot+7*a;
+        image.data[k+3]=255*clamp(alpha);
+      }
+    }
+    ctx.putImageData(image,0,0);
+    box(c,0,0,w,h);
+    pool.append(c);
+  }
+
+  // 중심으로 내려오는 순서로 배치한다. 각 칸의 가로·세로 위치, 거리, 밝기.
+  const cascade=[
+    [ .045,.73,.97,1],[-.137,.53,.78,.87],[ .183,.39,1.15,.60],
+    [-.31,.305,1.33,.46],[ .312,.225,.73,.73],[-.045,.23,.79,.62],
+    [ .139,.65,.70,.68]
+  ];
+
   function make(parent,cls) {
     const el = document.createElement('div');
     el.className=cls;
@@ -103,10 +154,14 @@
       pool.append(c);
       return c;
     }
+    if(kind==='current'){
+      wash(pool,w,h,mid,cy,h*1.15,1,[.39,.055,.27],[.37,.09,.225]);
+      return;
+    }
     if(kind==='card'){
-      // 카드의 개수만큼 묶음 아래의 여백에 한 칸씩 남긴다.
-      const tile=light('lit',mid,cy,48,'lf-tile');
-      Object.assign(tile.style,{left:'4%',top:'4%',width:'92%',height:'92%',animationDelay:(phase%6)*.1+'s'});
+      const tile=light(phase===2||phase===3?'distant':'lit',mid,cy,78,'lf-tile');
+      pool.style.opacity=cascade[phase][3];
+      Object.assign(tile.style,{left:'0',top:'0',width:'100%',height:'100%',animationDelay:(6-phase)*.075+'s'});
       return;
     }
     if(kind==='one'){
@@ -138,9 +193,8 @@
       return;
     }
     if(kind==='bank'){
-      const unit=Math.min(w,h,290), sign=phase%2?1:-1;
-      light('bloom',mid,cy,unit*1.24,'lf-aura');
-      light('mist',mid-unit*.12,cy+unit*.14*sign,unit*.87,'lf-haze',1);
+      const unit=Math.min(w*.9,h,290), sign=phase%2?1:-1;
+      wash(pool,w,h,mid,cy,unit,1,[.095,.14*sign,.31],[.15,.1*sign,.17]);
       light('warm',mid+unit*.18,cy-unit*.14*sign,unit*.43,'lf-haze',4);
       light('warm',mid-unit*.12,cy-unit*.27*sign,unit*.24,'lf-haze',2);
       light('star',mid+unit*.04,cy-unit*.06*sign,unit*.54,'lf-haze',5);
@@ -151,9 +205,7 @@
     const center=h*[.56,.48,.51][phase], r=unit*[.264,.307,.34][phase];
     const order=[.96,.81,1.08,.88,1.04,.84];
     const sign=phase===1?-1:1;
-    light('bloom',cx,center,unit*1.62,'lf-aura');
-    light('mist',cx-sign*unit*.43,center+unit*.06,unit*[.73,.96,1.03][phase],'lf-haze',1);
-    light('mist',cx+sign*unit*.42,center-unit*.12,unit*[.4,.51,.61][phase],'lf-haze',4);
+    wash(pool,w,h,cx,center,unit,sign,[.39,.065,[.27,.32,.36][phase]],[.405,.11,[.16,.185,.22][phase]]);
     for(let i=0;i<6;i++){
       const t=(i+3)*Math.PI/3+[.08,-.22,0][phase];
       const x=cx+Math.cos(t)*r*[1.24,1.42,1.06][phase],y=center+Math.sin(t)*r;
@@ -203,7 +255,7 @@
     let roots=[], fields=[], frame=0;
     const pools=new Map(), visible=new Set(), bound=new WeakSet();
     // 폭이나 바깥 블록이 바뀌어 다시 그려도 끝난 장면은 되감지 않는다.
-    const filled=new WeakSet();
+    const filled=new WeakSet(), watched=new WeakSet();
     let gathered=false;
     const sleeping=new IntersectionObserver(entries=>{
       for(const e of entries)e.target.classList.toggle('lf-sleep',!e.isIntersecting);
@@ -269,12 +321,16 @@
       for(const grid of lessons.querySelectorAll('#openGrid,#cards')){
         const cards=grid.querySelectorAll('.open-card,.lc');
         if(cards.length&&!grid.clientWidth)return;
-        const step=Math.min(48,Math.max(36,grid.clientWidth*.1));
-        const cols=Math.max(1,Math.floor(grid.clientWidth/step));
-        const rows=Math.ceil(cards.length/cols);
-        const pad=rows?px(rows*step+22):'0px';
+        for(const el of cards)if(!watched.has(el)){
+          watched.add(el);
+          for(const animated of el.querySelectorAll('.btn.wide,.dday,.ccm'))sleeping.observe(animated);
+        }
+        const count=Math.min(cards.length,cascade.length);
+        const unit=Math.max(40,Math.min(59,grid.clientWidth*.125));
+        const depth=unit*(count===1?1.4:count<4?2.02:2.52);
+        const pad=count?px(depth+22):'0px';
         if(grid.style.getPropertyValue('--lf-space')!==pad)grid.style.setProperty('--lf-space',pad);
-        groups.push({grid,cards,step,cols});
+        groups.push({grid,cards,count,unit,depth});
       }
       function pool(key,i,x,y,w,h,kind,phase=0){
         if(!fields[i]||w<6||h<6)return;
@@ -315,17 +371,31 @@
         const end=rect(sub,lessons).y;
         const top=rect(section,lessons).y;
         const avail=width-right;
-        const w=Math.min(avail*.96,(end-top)*2.65);
-        pool(title,1,right+(avail-w)*[.29,.64,.4][index],top,w,end-top,'head',index);
+        if(avail<Math.min(112,(end-top)*.93)){
+          // 긴 제목 오른쪽에서 작아지는 대신 앞 섹션과 제목 사이의 빈 곳을 쓴다.
+          const prev=section.previousElementSibling;
+          const extra=prev?.matches('section')?parseFloat(getComputedStyle(prev).paddingBottom):0;
+          const y=top-Math.max(0,extra-22);
+          const h=rect(eye,lessons).y-y;
+          const w=Math.min(width*.82,h*2.7);
+          pool(title,1,(width-w)*.83,y,w,h,'head',index);
+        }else{
+          const w=Math.min(avail*.96,(end-top)*2.65);
+          pool(title,1,right+(avail-w)*[.29,.64,.4][index],top,w,end-top,'head',index);
+        }
       }
       const calendar=$('.calbox',lessons);
-      for(const {grid,cards,step,cols} of groups){
-        if(!cards.length)continue;
-        const area=rect(grid,lessons), base=rect(cards[cards.length-1],lessons).bottom;
-        for(const [i,el] of cards.entries()){
-          const col=i%cols, row=Math.floor(i/cols), count=Math.min(cols,cards.length-row*cols);
-          const x=area.x+(area.w-count*step)/2+col*step;
-          pool(el,1,x,base+22+row*step,step,step,'card',i);
+      for(const {grid,cards,count,unit,depth} of groups){
+        if(!count)continue;
+        const area=rect(grid,lessons), base=area.bottom-depth;
+        const span=Math.min(area.w*.95,unit*5.65);
+        const glow=Math.min(area.w,depth*(count>2?2.7:1.8));
+        pool(grid,1,area.x+(area.w-glow)/2,base,glow,depth,'current');
+        for(let i=0;i<count;i++){
+          const [u,v,scale]=cascade[i], d=unit*scale;
+          const x=area.x+area.w/2+span*(count===1?0:count===2?(i?-.084:.066):u);
+          const y=base+depth*(count===1?.5:count===2?(i?.29:.68):v);
+          pool(cards[i],1,x-d/2,y-d/2,d,d,'card',i);
         }
       }
       for(const [i,node] of [calendar,...lessons.querySelectorAll('.open-card,.empty-card')].entries()){
@@ -333,7 +403,7 @@
         const r=rect(node,lessons), margin=Math.min(r.x,width-r.right);
         if(margin<104||!r.h)continue;
         const h=Math.min(margin*1.7,r.h,400);
-        pool(node===calendar?'calendar':'bank'+i,1,i%2?width-margin*.91:margin*.09,r.y+(r.h-h)*.59,margin*.82,h,'bank',i);
+        pool(node===calendar?'calendar':'bank'+i,1,i%2?width-margin*.96:margin*.04,r.y+(r.h-h)*.59,margin*.92,h,'bank',i);
       }
       const more=$('#moreWrap',lessons);
       if(paper&&more){
@@ -351,7 +421,7 @@
         pool('dusk',3,(width-span)*.23,0,span,dusk*.72,'dusk');
         if(r.x>104)for(const side of [0,1]){
           const h=Math.min(r.x*1.25,r.h*.42);
-          pool('form'+side,2,side?r.right+r.x*.11:r.x*.11,r.y+(r.h-h)*(side?.73:.23),r.x*.78,h,'bank',side);
+          pool('form'+side,2,side?r.right+r.x*.05:r.x*.05,r.y+(r.h-h)*(side?.73:.23),r.x*.9,h,'bank',side);
         }
       }
       if(airHeight){
@@ -381,9 +451,6 @@
             };
             entrance.finished.then(show,show);
           }
-        }
-        if(kind==='card'&&!el.dataset.size){
-          for(const animated of key.querySelectorAll('.btn.wide,.dday,.ccm'))sleeping.observe(animated);
         }
         // 칸 하나는 정사각형이므로 열 너비가 변해도 같은 질감을 쓴다.
         const size=kind==='card'?kind:[w,h,kind].join('/');
