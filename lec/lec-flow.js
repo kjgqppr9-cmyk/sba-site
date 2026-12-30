@@ -6,7 +6,11 @@
   const css = document.createElement('link');
   css.rel = 'stylesheet';
   css.href = new URL('lec-flow.css', script.src).href;
-  css.onerror = () => script.remove();
+  css.onerror = () => {
+    css.remove();
+    // 스크립트 실패와 같은 경로로 태그를 지우고 기존 배경을 복구한다.
+    script.dispatchEvent(new Event('error'));
+  };
   css.onload = start;
   document.head.append(css);
 
@@ -220,6 +224,10 @@
   }
 
   // 상세·신청 창이 열리면 뒤의 빛은 쉬고 키보드 이동도 창 안에 머문다.
+  function focusDialog(){
+    const overlay=$('#ov.on');
+    if(overlay&&!overlay.contains(document.activeElement))$('[data-close]',overlay)?.focus({preventScroll:true});
+  }
   function bindDialog(overlay, sync){
     if(!overlay)return;
     overlay.setAttribute('role','dialog');
@@ -230,7 +238,8 @@
         if(!back)back=document.activeElement;
         const title=$('h3',overlay);
         if(title){title.id='lf-dialog-title';overlay.setAttribute('aria-labelledby',title.id);}
-        if(!overlay.contains(document.activeElement))$('[data-close]',overlay)?.focus({preventScroll:true});
+        focusDialog();
+        requestAnimationFrame(focusDialog);
       }else if(back){
         if(back.isConnected)back.focus({preventScroll:true});
         back=null;
@@ -238,6 +247,9 @@
       sync();
     }
     new MutationObserver(update).observe(overlay,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+    overlay.addEventListener('focusout',e=>{
+      if(!overlay.contains(e.relatedTarget))requestAnimationFrame(focusDialog);
+    });
     overlay.addEventListener('keydown',e=>{
       if(e.key!=='Tab')return;
       const nodes=Array.from(overlay.querySelectorAll('button,input,textarea,a[href],select,[tabindex]'))
@@ -252,16 +264,28 @@
 
   function start(){
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    // 직접 주소 진입과 뒤로 가기 때 브라우저의 초기 초점 복원 뒤에도 확인한다.
+    window.addEventListener('pageshow',()=>requestAnimationFrame(focusDialog));
+    const selectors=['.lhx','.slp','#sba-apply','.sba-ft'];
     let roots=[], fields=[], frame=0;
     const pools=new Map(), visible=new Set(), bound=new WeakSet();
     // 폭이나 바깥 블록이 바뀌어 다시 그려도 끝난 장면은 되감지 않는다.
-    const filled=new WeakSet(), watched=new WeakSet();
+    const filled=new WeakSet();
+    let watched=new WeakSet();
     let gathered=false;
     const sleeping=new IntersectionObserver(entries=>{
       for(const e of entries)e.target.classList.toggle('lf-sleep',!e.isIntersecting);
     });
     function play(el){
-      el.classList.toggle('lf-lit',visible.has(el)&&!motion.matches&&!document.hidden&&!$('#ov.on'));
+      const active=visible.has(el)&&!motion.matches&&!document.hidden&&!$('#ov.on');
+      // 숨은 탭에서는 다음 프레임이 오지 않을 수 있어 모이는 동작만 끝낸 뒤 멈춘다.
+      if(!active&&!gathered&&el.matches('.lf-one.lf-lit.lf-seen')){
+        for(const a of el.getAnimations({subtree:true})){
+          if(a.effect.getComputedTiming().iterations!==Infinity)a.finish();
+        }
+        gathered=true;
+      }
+      el.classList.toggle('lf-lit',active);
     }
     const io=new IntersectionObserver(entries=>{
       for(const e of entries){
@@ -284,21 +308,27 @@
       visible.delete(pool);io.unobserve(pool);pool.remove();
     }
     function mount(){
-      const next=[$('.lhx'),$('.slp'),$('#sba-apply'),$('.sba-ft')];
-      if(!next[1])return;
+      const next=selectors.map(sel=>$(sel));
+      if(!next[1]){watchBlocks(next);return;}
       if(next.some((el,i)=>el!==roots[i]) || fields.some(f=>f&&!f.isConnected)){
-        pools.forEach(remove);pools.clear();
         changes.disconnect();resize.disconnect();sleeping.disconnect();
-        fields.forEach(f=>f?.remove());
-        roots=next;
-        fields=roots.map((root,i)=>{
+        watched=new WeakSet();
+        fields=next.map((root,i)=>{
+          const old=fields[i];
+          if(root)resize.observe(root);
+          if(root===roots[i]&&old?.parentElement===root)return old;
+          old?.remove();
           if(!root)return null;
+          // 블록 전체를 복제한 경우 빈 캔버스도 함께 복제된다.
+          $(':scope > .lf-field',root)?.remove();
           root.classList.add(['lf-sky','lf-lessons','lf-paper','lf-foot'][i]);
           const field=make(root,'lf-field');
           field.setAttribute('aria-hidden','true');
-          resize.observe(root);
           return field;
         });
+        roots=next;
+        for(const [key,el] of pools)if(!el.isConnected){remove(el);pools.delete(key);}
+        watchBlocks(roots);
         const overlay=$('#ov',roots[1]);
         if(overlay&&!bound.has(overlay)){bound.add(overlay);bindDialog(overlay,sync);}
         for(const block of document.querySelectorAll('.lhx,.slp .now,.slp .sch-sec,.slp .list-sec,.sba-ft,.slp .calbox')){
@@ -365,7 +395,9 @@
       vars[1]['--lf-list']=px(rect(list,lessons).y);
       for(const [index,title] of lessons.querySelectorAll('h2.sec').entries()){
         const section=title.closest('section');
+        if(!section)continue;
         const eye=$('.eyebrow',section), sub=$('.sec-sub',section);
+        if(!eye||!sub)continue;
         const range=document.createRange();range.selectNodeContents(title);
         const right=Math.max(range.getBoundingClientRect().right,eye.getBoundingClientRect().right);
         const end=rect(sub,lessons).y;
@@ -479,13 +511,27 @@
       if(w!==lastWidth){lastWidth=w;schedule();}
     });
     document.fonts?.ready.then(schedule);
-    // 식스샵의 다른 블록은 로더보다 늦게 붙을 수 있다.
-    const loading=new MutationObserver(()=>{
-      if($('.slp')&&$('.lhx')&&$('#sba-apply')&&$('.sba-ft')) loading.disconnect();
-      if(!roots[1]?.isConnected || roots.some((root,i)=>!root&&$(['.lhx','.slp','#sba-apply','.sba-ft'][i]))) schedule();
+    // 모두 붙으면 블록에서 body까지 각 부모의 직계 자식 교체만 감시한다.
+    const loading=new MutationObserver(records=>{
+      if(roots.some((root,i)=>root&&(!root.isConnected||fields[i]?.parentElement!==root)))return schedule();
+      if(roots.length&&roots.every(Boolean))return;
+      for(const record of records)for(const node of record.addedNodes){
+        if(node.nodeType===1&&selectors.some((sel,i)=>!roots[i]&&(node.matches(sel)||$(sel,node))))return schedule();
+      }
     });
-    loading.observe(document.body,{childList:true,subtree:true});
+    function watchBlocks(blocks){
+      loading.disconnect();
+      if(!blocks.every(Boolean)){
+        loading.observe(document.body,{childList:true,subtree:true});
+        return;
+      }
+      const parents=new Set();
+      for(let el of blocks)while(el&&!parents.has(el)){
+        parents.add(el);
+        loading.observe(el,{childList:true});
+        el=el.parentElement;
+      }
+    }
     mount();
-    if(roots.length&&roots.every(Boolean))loading.disconnect();
   }
 })();

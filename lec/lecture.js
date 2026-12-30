@@ -1673,9 +1673,15 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const stars = r => "★".repeat(Math.round(r)) + "☆".repeat(5-Math.round(r));
 const lecById = id => LECTURES.find(l=>l.id===id);
 
+const sessionsOf = l => Array.isArray(l.sessions) ? l.sessions : [];
+const firstDate = l => sessionsOf(l)[0]?.date;
+const undatedLast = (a,b) => Number(!firstDate(a)) - Number(!firstDate(b));
+const byFirstDate = (a,b) => undatedLast(a,b) || (firstDate(a) || "").localeCompare(firstDate(b) || "");
+const openingDay = (l,format=fmtw) => firstDate(l) ? format(firstDate(l)) : "추후 안내";
+
 function autoStatus(l){
   const t = ymd(TODAY);
-  const first = l.sessions[0], last = l.sessions[l.sessions.length-1];
+  const first = sessionsOf(l)[0], last = sessionsOf(l).at(-1);
   /* 초청 강의는 모집 단계가 없다. 끝나기 전까지 계속 '초청 강의'다. */
   if(l.kind === "invite" || l.kind === "consult") return (last && t > last.date) ? "done" : l.kind;
   /* 신청서(signup)로 받는 강의는 신청서 기간이 곧 모집 기간이다 */
@@ -2119,7 +2125,7 @@ function curriculum(l){
       + (s.do ? '<span class="doit">' + (s.doHtml || esc(s.do)) + '</span>' : "")
       + '</li>';
   }).join("") + '</ul>';
-  return '<ul class="cur">' + l.sessions.map(function(s){
+  return '<ul class="cur">' + sessionsOf(l).map(function(s){
     return '<li>'
       + '<span class="no">' + p2(s.n) + '</span>'
       + '<span class="ti">' + (s.titleHtml || esc(s.title))
@@ -2165,14 +2171,14 @@ const CC_MARK = '<svg class="ccm" viewBox="0 0 24 24" aria-hidden="true" focusab
 function ccWrap(html, mark){ return String(html||"").replace(/클로드 코드/g, '<span class="cc">' + (mark ? CC_MARK : "") + '클로드 코드</span>'); }
 function renderOpen(){
   const el = q("#openGrid");
-  const open = LECTURES.filter(l=> (l.signup && !l.paid) ? sgOpen(l) : l.status==="open");
+  const open = LECTURES.filter(l=> (l.signup && !l.paid) ? sgOpen(l) : l.status==="open").sort(undatedLast);
   if(!open.length){
     /* 모집이 가장 먼저 열리는 강의를 고른다. 배열 순서로 [0] 을 쓰면 늦게 열리는 강의가 먼저 안내된다.
        (2026-09-22 고침: 클로드 코드 2기(모집 10/12)가 옴니채널 2차(모집 9/28)보다 먼저 안내되고 있었다) */
     const openKey = l => (l.apply && l.apply.from)
-      || (l.sessions && l.sessions[0] && l.sessions[0].date) || "9999-99-99";
+      || firstDate(l) || "9999-99-99";
     const next = LECTURES.filter(l=>l.status==="upcoming" && l.kind!=="invite")
-      .slice().sort((a,b)=>openKey(a)<openKey(b)?-1:openKey(a)>openKey(b)?1:0)[0];
+      .slice().sort((a,b)=>undatedLast(a,b) || (openKey(a)<openKey(b)?-1:openKey(a)>openKey(b)?1:0))[0];
     el.innerHTML = `<div class="empty-card rv">
       <h3>지금은 모집 중인 강의가 없습니다</h3>
       <p>${next ? `다음은 <b>${esc(next.title)} ${esc(next.edition)}</b>입니다.<br>모집이 시작되면 알려드릴까요?`
@@ -2184,7 +2190,6 @@ function renderOpen(){
     const sg = sgOpen(l);
     const endD = sg ? sgEnd(l) : (l.apply && l.apply.to);
     const left = endD ? days(TODAY, endD) : -1;
-    const first = l.sessions[0];
     const p = l.pitch;
     return `<div class="open-card rv">
       <div class="badge-row">
@@ -2196,9 +2201,9 @@ function renderOpen(){
       <h3>${ccWrap(esc(l.title))} <span style="color:var(--accent)">${esc(l.edition)}</span></h3>
       <div class="oc-sum">${l.summaryHtml || esc(l.summary)}</div>
       <div class="oc-facts">
-        ${first?`<span>개강 <b>${fmtw(first.date)}</b></span>`:""}
+        <span>개강 <b>${openingDay(l)}</b></span>
         ${l.parts ? `<span>하루 <b>${l.parts.length}부${l.hours?` · ${l.hours}시간`:""}</b></span>`
-                  : `<span>총 <b>${l.sessions.length||"—"}회차${l.hours?` · ${l.hours}시간`:""}</b></span>`}
+                  : `<span>총 <b>${sessionsOf(l).length||"—"}회차${l.hours?` · ${l.hours}시간`:""}</b></span>`}
         ${l.apply?`<span>모집 <b>${fmtw(l.apply.from)} ~ ${fmtw(l.apply.to)}</b></span>`:""}
       </div>
       <div class="oc-pitch">
@@ -2223,7 +2228,7 @@ function renderOpen(){
    보여 줄 달 = 이번 달 + 앞 두 달 + 뒤 두 달, 딱 다섯 달. 강의가 있어도 이 범위 밖의 달은 넣지 않는다
    (2026-11-02 대표님: "앞에 두 달, 뒤에 두 달만" — 11월이면 9~1월, 7·8월은 안 보임). */
 const IDX = {};
-LECTURES.forEach(l => l.sessions.forEach(s => {
+LECTURES.forEach(l => sessionsOf(l).forEach(s => {
   (IDX[s.date] = IDX[s.date] || []).push({lec:l, ses:s});
 }));
 const MONTHS = (function(){
@@ -2556,10 +2561,10 @@ function renderSched(dir){
   if(!MONTHS.length) return;
   calInit();
   /* '다음 개강'은 신청할 수 있는 강의만 센다 — 초청 강의 · 컨설팅은 빼야 한다. */
-  const up = LECTURES.filter(l => l.status !== "done" && !l.kind)
-    .sort((a,b)=> a.sessions[0].date < b.sessions[0].date ? -1 : 1)[0];
+  const up = LECTURES.filter(l => l.status !== "done" && !l.kind && firstDate(l))
+    .sort(byFirstDate)[0];
   q("#schSub").innerHTML = up
-    ? '모양이 표시된 날에 일정이 있습니다. <br class="m">다음 개강은 <b>' + fmtw(up.sessions[0].date) + '</b>입니다.'
+    ? '모양이 표시된 날에 일정이 있습니다. <br class="m">다음 개강은 <b>' + openingDay(up) + '</b>입니다.'
     : '모양이 표시된 날에 일정이 있습니다. <br class="m">다음 일정이 정해지면 여기에 올라갑니다.';
 
   const [y, mo] = MONTHS[calCur].split("-").map(Number);
@@ -2698,7 +2703,7 @@ function renderSched(dir){
         return '<li data-k="'+k+'" data-open="'+x.lec.id+'" role="button" tabindex="0">'
             + '<span class="dd">'+dt.getDate()+'일<em>('+WD[dt.getDay()]+')'+(function(t){ return t ? ' <b style="font-weight:700;font-size:12px">'+t+'</b>' : ""; })(startTime(x.lec, x.ses))+'</em></span>'
             + '<span class="bd"><span class="nm">'+(x.lec.paid ? '<span class="ptag">유료</span>' : '')+(x.lec.kind === "consult" ? (x.lec.mentor ? '<i class="cdot" aria-label="멘토링"></i>' : '<i class="cstar" aria-label="컨설팅"></i>') : '')+esc(x.lec.title)+ed
-            + (x.lec.sessions.length > 1 ? '<i>'+x.ses.n+'회차</i>' : "") + '</span>'
+            + (sessionsOf(x.lec).length > 1 ? '<i>'+x.ses.n+'회차</i>' : "") + '</span>'
             + '<span class="tt">'+esc(x.ses.title)+'</span></span>'
             + '<span class="st '+stOf(x.lec).cls+'">'+stOf(x.lec).label+'</span></li>';
       }).join("") + '</ul>'
@@ -2731,7 +2736,7 @@ function renderList(){
     + ORDER.filter(s=>counts[s]).map(s=>
         `<button class="chip${filter===s?" on":""}" data-f="${s}">${s === "consult" ? "컨설팅 · 멘토링" : ST[s].label}<small>${counts[s]}</small></button>`).join("");
   const all = LECTURES.filter(l=>filter==="all"||l.status===filter)
-    .sort((a,b)=>ORDER.indexOf(a.status)-ORDER.indexOf(b.status));
+    .sort((a,b)=>undatedLast(a,b) || ORDER.indexOf(a.status)-ORDER.indexOf(b.status));
   const list = expanded ? all : all.slice(0, PAGE_SIZE);
   const more = q("#moreWrap");
   more.innerHTML = all.length > PAGE_SIZE
@@ -2739,7 +2744,7 @@ function renderList(){
                 : `<button class="more" id="moreBtn">지난 강의 ${all.length-PAGE_SIZE}개 더 보기</button>`)
     : "";
   c.innerHTML = list.map(l=>{
-    const first = l.sessions[0], lastS = l.sessions[l.sessions.length-1];
+    const first = sessionsOf(l)[0], lastS = sessionsOf(l).at(-1);
     const period = first ? (first===lastS ? fmtw(first.date)
                     : `${fmtw(first.date)} ~ ${fmtw(lastS.date)}`) : "일정 준비 중";
     return `<button class="lc rv b-${l.status}" data-open="${l.id}">
@@ -2796,7 +2801,7 @@ function md(src){
 /* ── 상세 오버레이 ── */
 function openLec(id, push){
   const l = lecById(id); if(!l) return;
-  const first = l.sessions[0], lastS = l.sessions[l.sessions.length-1];
+  const first = sessionsOf(l)[0], lastS = sessionsOf(l).at(-1);
   const period = first ? (first===lastS ? fmtw(first.date) : `${fmtw(first.date)} ~ ${fmtw(lastS.date)}`) : "준비 중";
   const canSignup = sgLive(l);
   const canApply = !(l.signup && !l.paid) && l.status==="open";
@@ -2825,15 +2830,15 @@ function openLec(id, push){
       <div class="ov-facts">
         <dl class="ovf"><dt>${l.kind === "consult" ? "일정" : "교육 일정"}</dt><dd>${period}</dd></dl>
         <dl class="ovf"><dt>${l.kind === "consult" ? "시간" : "총 시간"}</dt><dd>${l.kind === "consult" && l.time
-          ? `${esc(l.time)}${l.hours?` · ${l.hours}시간`:""}` : `${l.sessions.length||"—"}회차${l.hours?` · ${l.hours}시간`:""}`}</dd></dl>
+          ? `${esc(l.time)}${l.hours?` · ${l.hours}시간`:""}` : `${sessionsOf(l).length||"—"}회차${l.hours?` · ${l.hours}시간`:""}`}</dd></dl>
         ${l.apply ? `<dl class="ovf"><dt>모집 기간</dt><dd style="font-size:14px">${fmtw(l.apply.from)} ~ ${fmtw(l.apply.to)}</dd></dl>` : ""}
         ${recruitOn(l) ? `<dl class="ovf"><dt>모집 인원</dt><dd>${l.recruit}명</dd></dl>`
          : l.capacity ? `<dl class="ovf"><dt>정원</dt><dd>${l.capacity}명${l.enrolled?` <span style="font-size:13px;color:var(--ink2)">(수강 ${l.enrolled})</span>`:""}</dd></dl>`
                      : (l.enrolled ? `<dl class="ovf"><dt>${headLabel}</dt><dd>${l.enrolled}명</dd></dl>` : "")}
       </div>
-      ${l.sessions.length>1 ? `<div class="ov-facts" style="grid-template-columns:1fr">
+      ${sessionsOf(l).length>1 ? `<div class="ov-facts" style="grid-template-columns:1fr">
         <dl class="ovf"><dt>회차별 일정</dt><dd style="font-size:14.5px;font-weight:600;line-height:1.9">${
-          l.sessions.map(s=>`${s.n}회차 · ${fmtw(s.date)} — ${esc(s.title)}`).join("<br>")}</dd></dl></div>` : ""}
+          sessionsOf(l).map(s=>`${s.n}회차 · ${fmtw(s.date)} — ${esc(s.title)}`).join("<br>")}</dd></dl></div>` : ""}
       <div class="md">${md(l.detail)}</div>
       ${rv}
       ${canApply ? `<div style="margin-top:26px;display:flex;justify-content:flex-end">
@@ -2978,7 +2983,8 @@ if(!boot()){
   let tries = 0;
   const timer = setInterval(()=>{ if(boot() || ++tries > 200) clearInterval(timer); }, 50);
 }
-/* 늦게 붙는 경우를 대비한 안전망 */
+/* 두 번의 타이머가 끝난 뒤 장식 로드에 실패해도 기존 배경을 다시 연결한다. */
+document.getElementById("sba-lec-flow")?.addEventListener("error",wireNet,{once:true});
 setTimeout(wireNet, 800);
 setTimeout(wireNet, 2500);
 if(typeof bm !== "undefined") bm.onContextChange = function(){ boot(); };
@@ -2989,7 +2995,7 @@ if(typeof bm !== "undefined") bm.onContextChange = function(){ boot(); };
      컬렉션 권한 = 회원 생성 · 본인 행 조회만(비회원 끔). 상태 · 출석은 관리자(강의 운영판)만 바꾼다.
    · 첨부는 비공개(PRIVATE) 파일 — 업로드 주소를 받아 PUT 한 뒤 { url, size } 로 함께 저장한다.
    · 고객 알림(알림톡) 발신은 컬렉션에서 꺼져 있다. 문구는 대표님이 검수한 뒤 관리자 화면에서 켠다. */
-function sgEnd(l){ return (l.signup && l.signup.to) || (l.sessions && l.sessions[0] && l.sessions[0].date) || ""; }
+function sgEnd(l){ return (l.signup && l.signup.to) || firstDate(l) || ""; }
 /* 신청서 기간 판정. day 를 안 주면 화면 날짜(TODAY — ?d= 미리보기 포함)로 본다.
    수동으로 적은 마감 · 모집예정 · 강의중 · 완료 상태가 기간보다 우선한다. */
 function sgOpen(l, day){
@@ -3034,7 +3040,7 @@ function sgStatusText(s){
 
 /* 창(오버레이)에 신청서 화면을 그린다. view: login · loading · already · form · done · error */
 function sgShow(l, view, data){
-  const first = l.sessions[0], lastS = l.sessions[l.sessions.length-1];
+  const first = sessionsOf(l)[0], lastS = sessionsOf(l).at(-1);
   const period = first ? (first === lastS ? fmtw(first.date) : `${fmtw(first.date)} ~ ${fmtw(lastS.date)}`) : "";
   const name = l.title + (l.edition ? " " + l.edition : "");
   const kakao = /KAKAOTALK/i.test(navigator.userAgent || "");
@@ -3103,7 +3109,7 @@ function sgShow(l, view, data){
         <span class="host">${esc(sgHost(l))}</span>
       </div>
       <h3>${ccWrap(esc(l.title))}${l.edition ? ` <span style="color:var(--accent)">${esc(l.edition)}</span>` : ""}</h3>
-      ${period ? `<div class="sg-when">${period}${l.sessions.length > 1 ? ` · ${l.sessions.length}회차` : ""}</div>` : ""}
+      ${period ? `<div class="sg-when">${period}${sessionsOf(l).length > 1 ? ` · ${sessionsOf(l).length}회차` : ""}</div>` : ""}
     </div>
     <div class="ov-bd">${body}</div>`;
   box.classList.add("sg-box");      /* 등장 효과 끔 — 카카오톡 웹뷰 한글 입력이 흔들리지 않게(10/21 교훈) */
@@ -3168,11 +3174,11 @@ function sgOnSubmit(e){
   const tok = sgToken();
   if(!tok){ sgShow(l, "login"); return; }
   say(""); btn.disabled = true; btn.textContent = "보내는 중…";
-  const first = l.sessions[0];
+  const first = sessionsOf(l)[0];
   const doc = {
     name:name, phone:phone, org:org, lecture:l.id,
     lectureTitle:l.title + (l.edition ? " " + l.edition : ""),
-    lectureDate:first ? first.date : "", sessionCount:l.sessions.length,
+    lectureDate:first ? first.date : "", sessionCount:sessionsOf(l).length,
     host:sgHost(l), agree:true, agreeAt:new Date().toISOString()
   };
   /* 첨부가 있으면: 비공개 업로드 주소 받기 → PUT → { url, size } */
@@ -3254,7 +3260,7 @@ function heroSync(){
   if(!host || !host.querySelector(".lhx-act .lhx-cta")) return false;
   const act = host.querySelector(".lhx-act"), cta = act.querySelector(".lhx-cta");
   const opens = LECTURES.filter(l => ((l.signup && !l.paid) ? sgOpen(l) : l.status === "open") && !l.kind)
-                        .sort((a,b) => a.sessions[0].date < b.sessions[0].date ? -1 : 1);
+                        .sort(byFirstDate);
   const open = opens[0];
   const endOf = l => sgOpen(l) ? sgEnd(l) : (l.apply && l.apply.to);
   const nameOf = l => l.title + (l.edition ? " " + l.edition : "");
@@ -3276,15 +3282,15 @@ function heroSync(){
       set(".lhx-eye", h.eyebrow || ((sameEd ? eds[0] : opens.length + "개 과정") + " 동시 모집" + (endD ? " · " + sdw(endD) + " 마감" : "")));
       const ti = host.querySelector(".lhx-title");
       if(ti){ ti.textContent = h.title || opens.map(l => l.title).join("\n"); ti.__cc = false; }
-      const lines = opens.map(l => "<b>" + fmtw(l.sessions[0].date) + "</b> " + esc(nameOf(l)));
+      const lines = opens.map(l => "<b>" + openingDay(l) + "</b> " + esc(nameOf(l)));
       set(".lhx-sub", h.subtitle || [h.lead].concat(lines, [(opens.length === 2 ? "두" : opens.length + "개") + " 과정을 함께 신청할 수 있습니다."]).filter(Boolean).join("\n"), true);
       setChips(h.chips);
-      set(".lhx-meta", (endD ? "모집 ~ " + fmtw(endD) + " · " : "") + (h.meta || ("교육 " + opens.map(l => fmtw(l.sessions[0].date)).join(" · "))));
+      set(".lhx-meta", (endD ? "모집 ~ " + fmtw(endD) + " · " : "") + (h.meta || ("교육 " + opens.map(l => openingDay(l)).join(" · "))));
       if(cta2) cta2.remove();
       opens.forEach((l, i) => {
         const b = i === 0 ? cta : document.createElement("button");
         if(i > 0){ b.className = "lhx-cta lhx-ctaB"; b.setAttribute("data-go", "apply"); act.appendChild(b); }
-        b.textContent = nameOf(l) + " 신청 · " + sdw(l.sessions[0].date);
+        b.textContent = nameOf(l) + " 신청 · " + openingDay(l,sdw);
         b.removeAttribute("data-sg");
         if(sgOpen(l)) b.setAttribute("data-sg", l.id);
         if(l.pick) b.setAttribute("data-pick", l.pick); else b.removeAttribute("data-pick");
@@ -3297,9 +3303,8 @@ function heroSync(){
       if(ti){ ti.textContent = h.title || open.title; ti.__cc = false; }   /* 히어로 스크립트가 '클로드 코드' 를 다시 감쌀 수 있게 */
       set(".lhx-sub", h.subtitle || open.summary, true);
       setChips(h.chips);
-      const first = open.sessions[0];
       const endD = endOf(open);
-      set(".lhx-meta", h.meta || ((endD ? "모집 ~ " + fmtw(endD) + " · " : "") + "교육 " + (first ? fmtw(first.date) : "")));
+      set(".lhx-meta", h.meta || ((endD ? "모집 ~ " + fmtw(endD) + " · " : "") + "교육 " + openingDay(open)));
       cta.textContent = h.cta || (name + " 신청하기");
       if(open.pick) cta.setAttribute("data-pick", open.pick); else cta.removeAttribute("data-pick");
       if(sgOpen(open)) cta.setAttribute("data-sg", open.id); else cta.removeAttribute("data-sg");

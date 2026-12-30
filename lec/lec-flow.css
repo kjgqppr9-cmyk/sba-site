@@ -5,8 +5,8 @@
     radial-gradient(ellipse 45% 38% at 62% 65%,#fff8ceee,#ffdf8582 32%,#ffeba200 100%),
     radial-gradient(ellipse 34% 28% at 25% 57%,#92e2bb44,transparent),
     linear-gradient(180deg,transparent,
-      #104a3770 calc(var(--lf-light-stop)*.3),#24634f calc(var(--lf-light-stop)*.55),
-      #88b199 calc(var(--lf-light-stop)*.78),#e0e9d9 var(--lf-light-stop),#f2f0eb 96%)!important
+      #104a3770 calc(var(--lf-light-stop,65%)*.3),#24634f calc(var(--lf-light-stop,65%)*.55),
+      #88b199 calc(var(--lf-light-stop,65%)*.78),#e0e9d9 var(--lf-light-stop,65%),#f2f0eb 96%)!important
 }
 .lhx.lf-sky .lhx-hint{color:#29493b!important}
 .lhx.lf-sky .lhx-eye::before {
@@ -30,17 +30,17 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
 .lf-foot>.lf-field{z-index:-1}
 .lhx.lf-sky>.lf-field{z-index:2}
 .lf-lessons>.lf-field {
-  background:linear-gradient(#f2f0eb,#fbf8f1 var(--lf-calendar),#fffdf8 var(--lf-noon),#f9f6ee var(--lf-list),#f2f0eb)
+  background:linear-gradient(#f2f0eb,#fbf8f1 var(--lf-calendar,30%),#fffdf8 var(--lf-noon,50%),#f9f6ee var(--lf-list,70%),#f2f0eb)
 }
 .lf-paper>.lf-field{
   background:
-    radial-gradient(ellipse 46% 94% at 32% 100%,#fff4b8,#ffdf8466 44%,transparent 100%) bottom / 100% var(--lf-gap) no-repeat,
-    linear-gradient(0deg,#9fbda3,#e2e8d9 39%,#f2f0eb 95%) bottom / 100% var(--lf-gap) no-repeat
+    radial-gradient(ellipse 46% 94% at 32% 100%,#fff4b8,#ffdf8466 44%,transparent 100%) bottom / 100% var(--lf-gap,0px) no-repeat,
+    linear-gradient(0deg,#9fbda3,#e2e8d9 39%,#f2f0eb 95%) bottom / 100% var(--lf-gap,0px) no-repeat
 }
 .lf-foot>.lf-field {
   background:
-    radial-gradient(ellipse 46% 78% at 32% 0%,#fff4b8,#ffdf8466 44%,transparent 100%) top / 100% var(--lf-gap) no-repeat,
-    linear-gradient(#9fbda3,#497c62 28%,#235642 52%,#23564200 95%) top / 100% var(--lf-gap) no-repeat
+    radial-gradient(ellipse 46% 78% at 32% 0%,#fff4b8,#ffdf8466 44%,transparent 100%) top / 100% var(--lf-gap,0px) no-repeat,
+    linear-gradient(#9fbda3,#497c62 28%,#235642 52%,#23564200 95%) top / 100% var(--lf-gap,0px) no-repeat
 }
 .slp.lf-lessons :is(#openGrid,#cards){padding-bottom:var(--lf-space,0px)}
 .slp.lf-lessons .list-sec{padding-bottom:clamp(154px,17vw,222px)}
@@ -48,7 +48,7 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
 .lf-field .lf-light{display:block;position:absolute;max-width:none!important;pointer-events:none}
 .lf-field .lf-aura{opacity:.86}
 .lf-field .lf-one :is(.lf-aura,.lf-haze){opacity:.74}
-.lf-field .lf-one{mask-image:linear-gradient(transparent,#000 11%,#000 89%,transparent)}
+.lf-field .lf-one{-webkit-mask-image:linear-gradient(transparent,#000 11%,#000 89%,transparent);mask-image:linear-gradient(transparent,#000 11%,#000 89%,transparent)}
 .lf-field .lf-haze,.lf-field .lf-constellation,.lf-field .lf-pulse{
   animation:lfStudyDrift var(--lf-time,6s) ease-in-out var(--lf-delay,0s) infinite alternate both paused
 }
@@ -80,7 +80,7 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
 @keyframes lfStudyBreathe{from{opacity:.62}to{opacity:1}}
 @keyframes lfStudyFill{from{opacity:0;transform:translateY(8%)}to{opacity:1;transform:none}}
 @keyframes lfStudyGather{
-  0%,15%{opacity:1;transform:translate(var(--lf-dx),var(--lf-dy))}
+  0%,15%{opacity:1;transform:translate(var(--lf-dx,0px),var(--lf-dy,0px))}
   62%{opacity:1;transform:none}
   75%,100%{opacity:0;transform:none}
 }
@@ -98,8 +98,8 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
   .lf-field .lf-gather{display:none}
 }
 
-/* 고정 메뉴가 상세 창 닫기를 가리지 않게 한다. */
-.slp.lf-lessons .ov.on{z-index:2147483646}
+/* 주소로 바로 열면 화면 밖 강의 블록의 visibility:hidden을 물려받는다. 열린 창만 보인다. */
+.slp.lf-lessons .ov.on{z-index:2147483646;visibility:visible}
 .lhx.lf-sleep .lhx-eye::before,.lhx.lf-sleep .lhx-cc svg,.lhx.lf-sleep .lhx-cta::after,
 .sba-ft.lf-sleep *,.sba-ft.lf-sleep *::before,.sba-ft.lf-sleep *::after,
 .slp .lf-sleep,.slp .lf-sleep::before,.slp .lf-sleep::after,
