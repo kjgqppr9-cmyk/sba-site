@@ -370,10 +370,13 @@ window.__sbaConsultRun = function(bm){
             g=248+7*lip+grain*8;b=211+44*lip+grain*38-8*y;
             a=unit(body*(.7*tone+.09*y)+lip*.66+.14/(1+z*z*.11));
           }else if(kind===5){
-            a=body*(.35+grain)+edge*.98;g=252+3*lip;b=239+16*lip;
+            // 크림에서만 쓰는 반사. 살구빛 면과 반투명한 금빛 테를 한 번 구워 둔다.
+            a=body*(.1+grain)+edge*1.55;g=246+3*y-20*lip;b=225+6*y-99*lip;
           }else if(kind===8 || kind===9){
-            g=(kind===8?242:235)+lip*11;b=(kind===8?171:193)+lip*36;
-            a=body*(.85*tone)+edge*.48;
+            var sharp=kind===8 && !soft;
+            g=sharp?234+7.5*lip+1.1*y:232+2*y+2*lip;
+            b=sharp?205-61*lip+5*y:196+6*y-24*lip;
+            a=body*((sharp?.89:.75)*tone)+lip*(sharp?.88:soft?.14:.54);
           }else{
             g=191+23*lip+14*y;b=84+28*lip+13*y;
             a=body*(.51*tone)+edge*(1+.21*y-.14*x);
@@ -642,11 +645,12 @@ window.__sbaConsultRun = function(bm){
       // 여섯 상이 만나면 같은 방향의 큰 조리개 상 하나와 흰 심만 남긴다.
       var focus=ease((settle-.32)/.62),rad=half*(.56+.29*focus);
       expose(honey,0,drop,rad,rad,focus*.86);
-      expose(pearl,0,drop,rad,rad,focus*.75);
       expose(sun,0,drop,70,70,energy);
       land.globalCompositeOperation='source-atop';
       land.fillStyle='#fff';land.globalAlpha=.405;land.fillRect(-cx,-cy,2*cx,2*cy);
       land.globalCompositeOperation='source-over';
+      // 흰 번짐을 낸 뒤 기존 테만 얹어 도착한 윤곽을 남긴다.
+      expose(pearl,0,drop,rad,rad,focus*.75);
       expose(rays,0,drop,half*.98,half*.98,energy*(.84-.26*focus));
       expose(white,0,drop,27,27,energy);
     }
@@ -709,7 +713,7 @@ window.__sbaConsultRun = function(bm){
         cast(pearl,dir*19,-65,outer?82:59,.36);
         cast(white,0,0,outer?113:137,1);
         c.globalCompositeOperation='source-atop';
-        c.fillStyle='#fff';c.globalAlpha=.44;c.fillRect(-150,-180,300,360);
+        c.fillStyle='#fff';c.globalAlpha=.20;c.fillRect(-150,-180,300,360);
         markers.appendChild(cv);panes.push(cv);
       });
     }
@@ -900,7 +904,9 @@ window.__sbaConsultRun = function(bm){
             while(arm>24 && roomAt(width/2+dir*beam[0]*arm,mark.y+dir*beam[1]*arm,true)<arm*.34)arm-=3;
             arms.push(arm);
           }
-          visited[i]=true;meeting={y:mark.y,t:0,arms:arms};break;
+          visited[i]=true;
+          meeting={y:mark.y,t:0,arms:arms,cream:!mark.el.classList.contains('csx-focus')};
+          break;
         }
       }
       if(!meeting)return y;
@@ -916,17 +922,21 @@ window.__sbaConsultRun = function(bm){
     function split(x,y,air){
       if(bloom<.002)return;
       var size=Math.min(1,air/46),spread=bloom*size;
+      // 두 크림 표식에서만 넓힌다. 노을 위 표식의 원래 색과 크기, 여섯 갈래 경로는 그대로 둔다.
+      var radius=meeting.cream?size*1.29:size,ink=meeting.cream?honey:amber;
+      // 커진 상이 일찍 켜지지 않도록 감쇠 기준도 함께 넓힌다.
+      var fade=meeting.cream?12.9:10;
       for(var i=0;i<6;i++){
         var pair=beams[i%3],dir=i<3?1:-1;
         var arm=meeting.arms[i],reach=arm*spread;
         var u=dir*pair[0]*reach,v=dir*pair[1]*reach;
         var free=roomAt(x+u,y+v,true);
-        var r=Math.min(arm*(.29+.04*Math.sin(i*4))*size*(.35+.65*bloom),free);
-        var gain=bloom*ease(r/10)*(.92+.08*Math.sin(i*2.7));
-        var nightfall=ease((30-y-v+dusk)/85)*ease((y+v-night)/110);
+        var r=Math.min(arm*(.29+.04*Math.sin(i*4))*radius*(.35+.65*bloom),free);
+        var gain=bloom*ease(r/fade)*(.92+.08*Math.sin(i*2.7));
+        var nightfall=meeting.cream?0:ease((30-y-v+dusk)/85)*ease((y+v-night)/110);
         stamp(glow,u,v,r*1.72,r*1.72,gain*(.38-.3*nightfall));
         stamp(discs[i%2],u,v,r,r,gain*nightfall*.96);
-        stamp(amber,u,v,r,r,gain*(.88-.84*nightfall));
+        stamp(ink,u,v,r,r,gain*(.88-.84*nightfall));
       }
     }
     function focus(height,headerHeight){
