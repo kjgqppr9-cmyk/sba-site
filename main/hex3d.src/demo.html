@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스브설 · 금빛 육각형 은하 시험대</title>
+<style>
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;font:15px/1.5 system-ui,sans-serif;color:#fffdf4;background:#07140f}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y pinch-zoom}
+body.light{color:#0c291e;background:#f2f0eb}
+aside{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:26px;width:min(96%,810px);background:rgba(11,31,24,.93);padding:14px 22px;color:#fffdf8;border:1px solid #ffffff35;border-radius:12px}
+label{display:flex;flex:1;align-items:center;white-space:nowrap;gap:8px}
+output{width:54px}
+#courseBox[hidden]{display:none}
+input{min-width:0;flex:1;accent-color:#f3d889}
+button{background:none;border:1px solid #ffffff50;padding:6px 13px;border-radius:6px;color:inherit;font:inherit;cursor:pointer}
+header{position:fixed;top:20px;left:24px;pointer-events:none}
+header p{margin:3px 0 0;opacity:.65;font-size:13px}
+@media(max-width:720px){aside{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:12px}label{grid-column:1}label+label{grid-row:2}button{grid-column:2;grid-row:1/3}header{top:14px;left:16px}}
+</style>
+<canvas aria-label="여섯 역량을 나타낸 금빛 육각형 은하"></canvas>
+<header><b>금빛 육각형 은하 시험대</b><p id="status">불러오는 중</p></header>
+<aside>
+  <label>장면 <input id="scene" type="range" min="1" max="7" step=".01" value="1"><output id="num"></output></label>
+  <label>축 <input id="axis" type="range" min="-1" max="5" step="1" value="-1"><output id="name"></output></label>
+  <label id="courseBox" hidden>과정 <input id="course" type="range" min="-1" max="4" step=".01" value="-1"><output id="lesson"></output></label>
+  <button id="play" type="button">멈춤</button>
+</aside>
+<script src="../hex3d.js"></script>
+<script>
+const $ = s => document.querySelector(s)
+const cv = $('canvas')
+const params = new URLSearchParams(location.search)
+const mobile = matchMedia('(max-width: 720px)').matches
+const labels = ['선택 전','자기','생산','목표','관계','판매','재무']
+let stopped = false, failed = false
+const api = window.SBAHex.mount(cv, {
+  reduced:params.has('still'), mobile,
+  onPick(i) { $('#axis').value = i; updateAxis() },
+  onReady() {
+    $('#status').textContent = '끌어서 돌리거나 별을 눌러 보세요'
+    document.body.dataset.mode = '3d'
+  },
+  onFail(err) {
+    failed = true
+    $('#status').textContent = err.message
+    document.body.dataset.mode = 'still'
+    $('#play').disabled = true
+    update()
+  }
+})
+function updateAxis() {
+  const i = +$('#axis').value
+  $('#name').value = labels[i+1]
+  api.setAxis(i < 0 ? null : i)
+}
+function update() {
+  const s = +$('#scene').value - 1
+  $('#num').value = (s+1).toFixed(2)
+  const light = s >= 3.55 && s < 5.55
+  document.body.classList.toggle('light',light)
+  const scale = Math.min(.72, .81 * innerWidth / innerHeight)
+  const inCourse = !failed && Math.abs(s-3)<.045
+  $('#courseBox').hidden=!inCourse
+  const step=+$('#course').value
+  $('#lesson').value=['진입','노트북','책','카드','보고','종료'][Math.round(step)+1]
+  api.setCourse(inCourse?step:null)
+  api.setScene(s)
+  api.setAnchor({x:.5, y:.46, scale})
+  api.setTheme(light ? 'light':'dark')
+  updateAxis()
+  if (failed) {
+    const side = innerHeight * scale / .8
+    cv.style.background = 'url(../hex-'+(1+Math.round(s))+'.webp) center ' + (innerHeight*.46-side/2)+'px / auto '+side+'px no-repeat'
+  }
+}
+$('#play').onclick = function() {
+  stopped = !stopped
+  stopped ? api.pause() : api.resume()
+  this.textContent = stopped ? '재생' : '멈춤'
+}
+$('#course').oninput=update
+$('#scene').oninput = update
+$('#axis').oninput = updateAxis
+addEventListener('resize',update)
+update()
+</script>
+</html>
