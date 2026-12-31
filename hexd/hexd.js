@@ -1872,23 +1872,22 @@ window.__sbaHexdLog=hxLog;
 /* 방금 낸 결과의 서버 저장이 아직이면 최대 2.5초 기다린다. 실패했으면 한 번 다시 보낸다. 그래도 안 되면 그냥 이동(결과는 이 기기에 있다) */
 let _saveP=null, _saveDoc=null, _going=false, _docNow=null;
 /* 상담 페이지에서 뒤로 왔을 때(bfcache) 버튼이 잠긴 채 남지 않게 */
-window.addEventListener('pageshow', function(){ _going=false; });
+window.addEventListener('pageshow', function(e){ _going=false; if(e.persisted){ const sb=document.querySelector('.hexd #snackbar'); if(sb) sb.classList.remove('show'); } });
 function storeLocal(p){ try{ const all=JSON.parse(localStorage.getItem(RESULTS_KEY)||'{}'); all[p.code]=p; const keys=Object.keys(all).sort((a,b)=>(all[b].t||0)-(all[a].t||0)); keys.slice(20).forEach(k=>{ delete all[k]; }); localStorage.setItem(RESULTS_KEY, JSON.stringify(all)); }catch(e){} }
 /* 같은 원본 결과 + 같은 고민 영역이면 언제 다시 눌러도 같은 코드(재시도 때 다른 코드로 기록이 또 쌓이지 않게) */
 function detCode(seed){ let h=2166136261>>>0; const s=String(seed||''); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
   let out=''; for(let k=0;k<6;k++){ out+=CODE_ALPHABET[h%CODE_ALPHABET.length]; h=Math.imul(h^(h>>>13),1274126177)>>>0; } return out; }
 function goConsult(){
   if(_going) return; /* 이중 클릭으로 기록이 겹치지 않게 */
-  hxLog('consult');
   /* 누른 순간의 결과·선택. 저장을 기다리는 사이 일반 진단 이어 풀기·다시 진단·고민 영역 변경으로 바뀌었으면 늦게 온 응답으로 상태를 바꾸거나 이동하지 않는다 */
   const startCode=_rcode, startMode=_mode, startCon=(_pre.concerns||[]).join(',');
   const still=()=>_rcode===startCode && _mode===startMode && (_pre.concerns||[]).join(',')===startCon && !!document.querySelector('.hexd #s-result.active');
   const nav=(c, saved)=>{
-    const url='/cmpwyv9vbez2s01unagivd0pq?code='+encodeURIComponent(c||'');
+    const url='/cmpwyv9vbez2s01unagivd0pq?code='+encodeURIComponent(c||''), go=()=>{ hxLog('consult'); location.href=url; }; /* 기록은 실제로 이동할 때, 신청서에 붙는 코드로 */
     if(saved===false){ /* 결과 저장이 확인되지 않음: 신청은 막지 않고, 알린 뒤 이동한다 */
       const sb=document.querySelector('.hexd #snackbar'); if(sb){ sb.textContent='결과 저장이 확인되지 않았어요. 신청은 그대로 진행되니, 상담 때 이 결과 화면을 보여 주세요.'; sb.classList.add('show'); }
-      setTimeout(()=>{ location.href=url; },1800); return; }
-    location.href=url;
+      setTimeout(()=>{ if(!still()){ _going=false; if(sb) sb.classList.remove('show'); return; } go(); },1800); return; }
+    go();
   };
   /* 원래 코드의 저장 확인: 진행 중인 저장을 기다리고, 실패했으면 한 번 다시 보낸다(최대 limitMs) */
   const confirmOrig=(code, doc, limitMs)=>{
@@ -1911,7 +1910,7 @@ function goConsult(){
       const doc=Object.assign(_docNow(detCode('concern|'+root0+'|'+want.join(','))), {from:root0});
       /* 같은 답·같은 영역으로 이미 저장해 둔 기록이 있으면(다시 열어 본 결과) 또 쌓지 않는다 */
       const same=loadResultByCode(doc.code);
-      if(same && JSON.stringify(same.answers)===JSON.stringify(doc.answers)){ _going=false; _rcode=same.code; _saveDoc=same; _saveP=Promise.resolve(true); saveProgress('result'); nav(same.code); return; }
+      if(same && JSON.stringify(same.answers)===JSON.stringify(doc.answers)){ _going=false; same.pick=want[0]; storeLocal(same); _rcode=same.code; _saveDoc=same; _saveP=Promise.resolve(true); saveProgress('result'); nav(same.code); return; }
       const odoc=(base&&base.scores)?base:Object.assign(_docNow(orig), base&&base.from?{from:base.from}:{});
       /* 2.5초 안에 끝나지 않으면 요청을 끊어 고아 기록을 줄인다(이미 서버가 받은 경우는 막을 수 없음) */
       const ac=(typeof AbortController==='function')?new AbortController():null;
@@ -2491,10 +2490,10 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
     ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=f;
     ctx.fillText(code,w/2,h/2+2);
   }
-  /* 진단 주소 QR(33칸, 오류 보정 M). testLink() 주소를 미리 계산한 무늬라 주소를 바꾸면 이것도 다시 만든다 */
+  /* 진단 주소 QR(29칸, 오류 보정 L). testLink() 주소를 미리 계산한 무늬라 주소를 바꾸면 이것도 다시 만든다 */
   var IG_QR='1fd0f17f.10531641.17592c5d.175dd55d.174df85d.105c9e41.1fd5557f.60900.19c5592f.1d20bc5f.94c2901.ab93eab.12521fa2.16a5605f.16df31cd.e2a3b23.3791982.1ea0e17b.6d0ec35.63d3e23.1a6b3bf9.19ad11.1fce775d.105e4b13.17550bfb.17457401.1746618f.1052791b.1fde2952';
   function igQr(cv){ var k=6,q=4,rows=IG_QR.split('.'),n=rows.length,x=cv.getContext('2d'); cv.width=cv.height=(n+q*2)*k; x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.fillStyle='#20241f';
-    rows.forEach(function(h,y){ var b='',i; for(i=0;i<h.length;i++) b+=('000'+parseInt(h[i],16).toString(2)).slice(-4); b=('00000000'+b).slice(-n); for(i=0;i<n;i++) if(b[i]==='1') x.fillRect((i+q)*k,(y+q)*k,k,k); }); }
+    rows.forEach(function(h,y){ var b='',i; for(i=0;i<h.length;i++) b+=('000'+parseInt(h[i],16).toString(2)).slice(-4); while(b.length<n) b='0'+b; b=b.slice(-n); for(i=0;i<n;i++) if(b[i]==='1') x.fillRect((i+q)*k,(y+q)*k,k,k); }); }
   function igEl(html){ var d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
   var IG_ACH=window.__sbaHexdAch||{};
   function igCards(d){
@@ -2509,7 +2508,8 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
     function foot(){ return '<div class="igc-foot"><span><b>@sba_kdw</b> · sba1.co.kr</span><span>유형 : '+(d.name||'')+(d.quick?' (추정)':'')+'</span></div>'; }
     return list.map(function(card,ix){
       var p=ix+1,h;
-      if(card.t==='cover'){ var im=d.charSrc?'<img src="'+d.charSrc+'" crossorigin="anonymous" alt="">':'🧑‍💼'; h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px"></div><div class="igc-hex" style="left:-180px;bottom:-160px;opacity:.32"></div><div class="igc-pad">'+brand(p)+'<div style="text-align:center"><div class="igc-kick">나의 사업가 유형은?'+(d.qtag?'<br><span style="font-size:.62em;opacity:.75">('+d.qtag+')</span>':'')+'</div><div class="igc-char" style="width:350px;height:350px;margin-top:28px">'+im+'</div>'+(d.code?'<canvas data-pill style="display:block;margin:14px auto 0"></canvas>':'')+'<div class="igc-name">'+d.name+(d.quick?'<span class="igc-est">추정</span>':'')+'</div><div class="igc-liner">'+(d.liner||'').replace(/, /,',<br>')+'</div></div></div><div class="igc-qr"><canvas data-qr></canvas><div>사장님은 어떤 유형인가요?<br>카메라로 비추면 바로 해 볼 수 있어요<small>'+testLink().replace('https://','')+'</small></div></div>'+foot()+'</div>'; }
+      /* 간편판은 머리말이 두 줄이라, 한줄평도 두 줄이면 글이 QR 에 가린다 → 그때만 그림을 50px 줄인다 */
+      if(card.t==='cover'){ var im=d.charSrc?'<img src="'+d.charSrc+'" crossorigin="anonymous" alt="">':'🧑‍💼'; h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px"></div><div class="igc-hex" style="left:-180px;bottom:-160px;opacity:.32"></div><div class="igc-pad">'+brand(p)+'<div style="text-align:center"><div class="igc-kick">나의 사업가 유형은?'+(d.qtag?'<br><span style="font-size:.62em;opacity:.75">('+d.qtag+')</span>':'')+'</div><div class="igc-char" style="'+(d.quick&&/, /.test(d.liner||'')?'width:300px;height:300px':'width:350px;height:350px')+';margin-top:28px">'+im+'</div>'+(d.code?'<canvas data-pill style="display:block;margin:14px auto 0"></canvas>':'')+'<div class="igc-name">'+d.name+(d.quick?'<span class="igc-est">추정</span>':'')+'</div><div class="igc-liner">'+(d.liner||'').replace(/, /,',<br>')+'</div></div></div><div class="igc-qr"><canvas data-qr></canvas><div>사장님은 어떤 유형인가요?<br>카메라로 비추면 바로 해 볼 수 있어요<small>'+testLink().replace('https://','')+'</small></div></div>'+foot()+'</div>'; }
       else if(card.t==='radar'){ var chips=d.scores.map(function(a){return '<div class="igc-chip"><span class="igc-dot" style="background:'+a.color+'"></span><span class="igc-ck">'+a.label+'</span>'+(a.tag?'<span class="igc-tag '+a.tagCls+'">'+a.tag+'</span>':'')+'<div class="igc-cv" style="color:'+a.color+'">'+a.v+'</div></div>';}).join(''); h='<div class="igc-card"><div class="igc-pad">'+brand(p)+'<div class="igc-title">나의 경영 육각형</div><div class="igc-sub">6가지 사장 역량을 한눈에</div><canvas data-radar width="1000" height="548" style="display:block;width:912px;height:500px;margin:14px auto 16px;border-radius:28px"></canvas><div class="igc-chips">'+chips+'</div></div>'+foot()+'</div>'; }
       else if(card.t==='gap'){ var evs=d.gap.ev.map(function(t){ var o=(typeof t==='string')?{t:t,a:''}:t; return '<div class="igc-mini"><div class="igc-mtxt igc-ev">'+igLines(o.t)+(o.a?'<span class="igc-ans">'+o.a+'</span>':'')+'</div></div>';}).join(''); h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px;opacity:.5"></div><div class="igc-pad">'+brand(p)+'<div class="igc-title">'+(d.code==='MASTER'?'그래도 한 곳을 고른다면':'먼저 살펴볼 곳')+'</div>'+(d.gap.axis?'<div class="igc-sub"><b style="color:#20241f">'+d.gap.axis+'</b> · '+d.gap.score+(evs?' · 이렇게 답하셨어요':'')+'</div>':'')+(evs||(d.gap.none?'<div class="igc-mini"><div class="igc-mtxt igc-ev">'+igLines(d.gap.none)+'</div></div>':''))+'<div class="igc-gsub">이번 두 주에 해 볼 만한 것</div><div class="igc-gtask">'+igLines(d.gap.task)+'</div></div>'+foot()+'</div>'; }
       else if(card.t==='sw'){ var its=card.items.map(function(t){ var o=(typeof t==='string')?{t:t,d:''}:t; return '<div class="igc-mini"><div class="igc-mtxt">'+o.t+'</div>'+(o.d?'<div class="igc-mdesc">'+igLines(o.d,32)+'</div>':'')+'</div>';}).join(''); h='<div class="igc-card"><div class="igc-hex" style="right:-160px;top:-140px;opacity:.5"></div><div class="igc-hex" style="left:-180px;bottom:-160px;opacity:.32"></div><div class="igc-pad">'+brand(p)+'<div class="igc-title">'+card.head+'</div><div class="igc-sub">'+card.sub+'</div>'+its+'</div>'+foot()+'</div>'; }
@@ -2521,7 +2521,7 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
   function igDownAll(blobs,code,done){ var i=0; (function d(){ if(i>=blobs.length){ if(done){ done(); } else { toast(blobs.length+'장을 저장했어요!'); } return; } downloadBlob(blobs[i],igFileName(i+1,blobs.length)); i++; setTimeout(d,650); })(); }
   function igShare(blobs,code){
     var files=[],i; for(i=0;i<blobs.length;i++){ try{ files.push(new File([blobs[i]],igFileName(i+1,blobs.length),{type:'image/png'})); }catch(e){} }
-    if(files.length&&navigator.canShare&&navigator.canShare({files:files})&&navigator.share){ navigator.share({files:files,title:'사업가 유형 테스트 결과'}).then(function(){toast('공유했어요!');}).catch(function(){ igDownAll(blobs,code); }); }
+    if(files.length&&navigator.canShare&&navigator.canShare({files:files})&&navigator.share){ navigator.share({files:files,title:'사업가 유형 테스트 결과'}).then(function(){toast('공유했어요!');}).catch(function(e){ if(e&&e.name==='AbortError') return; igDownAll(blobs,code); }); }
     else { igDownAll(blobs,code); }
   }
   // 결과 저장/공유/인스타 → 1080×1350 카드 여러 장 (mode: save | share | insta)
@@ -2538,7 +2538,7 @@ window.__sbaHexdRun = function(bm){ hexdReviewInit(); hexdWrapPoints(); hexdMoti
       var files=[],i; for(i=0;i<blobs.length;i++){ try{ files.push(new File([blobs[i]],igFileName(i+1,blobs.length),{type:'image/png'})); }catch(e){} }
       if(files.length&&navigator.canShare&&navigator.canShare({files:files})&&navigator.share){
         toast('공유 창에서 「이미지 저장」을 눌러 주세요');
-        navigator.share({files:files,title:'사장님 유형 진단'}).then(function(){ toast('저장했어요!'); }).catch(function(){ igDownAll(blobs,code); });
+        navigator.share({files:files,title:'사장님 유형 진단'}).then(function(){ toast('저장했어요!'); }).catch(function(e){ if(e&&e.name==='AbortError') return; igDownAll(blobs,code); });
         return;
       }
     }
