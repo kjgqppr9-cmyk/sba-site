@@ -5,6 +5,7 @@
 window.__sbaMainRun = function(bm, base){
   var BASE = base || window.__sbaMxBase || (function(){ var s = document.getElementById('sba-mx-js'); return s && s.src ? s.src.replace(/[^\/]*$/, '') : ''; })();
   function mq(q){ try{ return matchMedia(q).matches; }catch(e){ return false; } }
+  function keyed(el){ try{ return el.matches(':focus-visible'); }catch(e){ return false; } }   /* 이 선택자를 모르는 옛 브라우저는 오류를 던진다 */
   /* 2026-12-21 s1221m2: 다가오는 · 최근 강의 — 강의 페이지가 쓰는 lecture.js 의 LECTURES 를 그대로 읽는다(따로 고칠 곳 없음).
      강의 페이지 주소에서 지금 쓰는 태그를 찾고 → 그 태그의 lecture.js 를 받아 → 'const LECTURES = [' 부터 첫 '\n];' 까지만 값으로 읽는다(강의 페이지의 다른 코드는 돌리지 않는다).
      공개 강의 · 초청 특강만(컨설팅 · 개인 · 필싸 일정 제외). 앞으로 있는 것을 먼저, 모자라면 최근에 끝난 것으로 3개를 채운다. 실패하면 섹션을 숨긴 채 둔다. */
@@ -36,7 +37,7 @@ window.__sbaMainRun = function(bm, base){
           + '<div class="dt">'+when+'</div><strong>'+esc(lecName(l.title))+(l.edition?' '+esc(l.edition):'')+'</strong><small>'+esc(host)+'</small></a>'; }).join('');
       /* 목록이 뒤늦게 열려 키보드 초점이 화면 밖으로 밀리면 다시 보이게 한다. 보통 스크롤은 건드리지 않는다 */
       var f = document.activeElement, seen = function(){ var q = f.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; };
-      if(f && root.contains(f) && f.matches(':focus-visible') && seen() && sec.compareDocumentPosition(f) & 4) requestAnimationFrame(function(){ if(document.activeElement === f && !seen()) f.scrollIntoView({block:'nearest', behavior:'instant'}); });
+      if(f && root.contains(f) && keyed(f) && seen() && sec.compareDocumentPosition(f) & 4) requestAnimationFrame(function(){ if(document.activeElement === f && !seen()) f.scrollIntoView({block:'nearest', behavior:'instant'}); });
       sec.hidden = false;
       list.querySelectorAll('[data-rv]').forEach(function(el, k){ el.style.setProperty('--i', k); setTimeout(function(){ el.classList.add('in'); }, 60); });
       sec.querySelectorAll('.lec-head[data-rv], .head [data-rv], .act[data-rv]').forEach(function(el){ el.classList.add('in'); });
@@ -50,7 +51,9 @@ window.__sbaMainRun = function(bm, base){
         var a = src.indexOf('const LECTURES = ['); var b = src.indexOf('\n];', a); if(a < 0 || b < 0) throw new Error('LECTURES 못 찾음');
         var L = (new Function('return ' + src.slice(a + 'const LECTURES = '.length, b + 3)))();
         if(!render(L)) sec.hidden = true;
-      }).catch(function(e){ sec.hidden = true; try{ console.warn('[sba-mx] 강의 목록을 불러오지 못했습니다:', e && e.message); }catch(_){} });
+      }).catch(function(e){ sec.hidden = true; try{ console.warn('[sba-mx] 강의 목록을 불러오지 못했습니다:', e && e.message); }catch(_){}
+        /* 받는 중에 다른 페이지로 갔다가 「뒤로」로 되살아난 화면이면 다시 받는다 */
+        addEventListener('pageshow', function again(e){ if(!e.persisted) return; removeEventListener('pageshow', again); if(root.isConnected) load(); }); });
     }
     /* 섹션이 화면 가까이 올 때만 받는다(첫 화면 무게를 늘리지 않게). 섹션은 숨겨져 있으니 바로 앞 섹션을 본다 */
     var probe = sec.previousElementSibling || sec;
@@ -279,7 +282,7 @@ window.__sbaMainRun = function(bm, base){
     /* 마지막 글: 스크롤에 묶으면 반쯤 비치는 채 멈출 수 있어, 하늘이 다 어두워진 뒤 0.45초 동안 시간으로 나타난다. --e 는 엔진이 글 뒤 빛을 낮출 때도 읽는다 */
     var eTo = -1, eNow = 0, eRaf = 0;
     /* 채널 줄·마지막 글이 옅어져 있을 때 키보드 초점이 들어오면, 읽을 수 있는 자리(화면 가운데)로 돌린다 */
-    [chan, last.querySelector('.end')].forEach(function(box){ on(box, 'focusin', function(e){ if(!e.target.matches(':focus-visible')) return;
+    [chan, last.querySelector('.end')].forEach(function(box){ on(box, 'focusin', function(e){ if(!keyed(e.target)) return;
       requestAnimationFrame(function(){ if(!gone && box.contains(document.activeElement) && +getComputedStyle(box).opacity < .99) box.scrollIntoView({block:'center', behavior:'instant'}); }); }); });
     function show(to, cut){ if(to === eTo) return; eTo = to; last.classList.toggle('off', !to); cancelAnimationFrame(eRaf); var from = eNow, t0 = 0, ms = to ? 450 : 180;
       (function f(t){ if(gone) return; if(t && !t0) t0 = t; eNow = cut ? to : mix(from, to, smooth(t0 ? (t-t0)/ms : 0)); last.style.setProperty('--e', eNow.toFixed(3)); if(!cut && eNow !== to) eRaf = requestAnimationFrame(f); })(0); }
@@ -482,7 +485,7 @@ window.__sbaMainRun = function(bm, base){
       next();
     }
     /* 장면 5. 밝은 중심과 사진 사이에만 얇은 그리기 면을 둔다. 별과 실은 같은 곡선의 호 길이를 쓴다. */
-    var frame5 = 0, time5 = 0, last5 = 0;
+    var frame5 = 0, time5 = 0, last5 = 0, moved5 = true;
     function rig5(){
       sun5 = dawn.parentNode.querySelector('.sun5') || document.createElement('i');
       sun5.className = 'sun5'; sun5.innerHTML = '<i class="aurora5"></i><i class="flash5"></i>'; if(!sun5.parentNode) dawn.after(sun5);
@@ -620,6 +623,9 @@ window.__sbaMainRun = function(bm, base){
     function flow5(now){
       frame5=0;
       if(gone || document.hidden || !root.isConnected) return;
+      /* 120Hz 화면에서 가만히 읽는 동안은 한 번 걸러 그린다(60~90Hz 는 그대로). 줄기가 움직이는 동안은 매번 그린다 */
+      if(!moved5 && now-last5 < 9.5){ frame5=requestAnimationFrame(flow5); return; }
+      moved5=false;
       time5+=Math.min(50,now-last5)*.001; last5=now;
       var run=false;
       bands5.forEach(function(k){ if(k.active){ stream5(k,time5); run=true; } });
@@ -699,7 +705,7 @@ window.__sbaMainRun = function(bm, base){
           k.d=d; k.path.setAttribute('d',d); k.tail.style.setProperty('--route5','path("'+d+'")');
         }
         if(k.reach !== reach){
-          k.reach = reach;
+          k.reach = reach; moved5 = true;
           [k.beam,k.tail].forEach(function(el){
             el.style.setProperty('--reach5',reach.toFixed(4));
             style(el,'opacity',step(reach,0,.06).toFixed(3));
@@ -712,7 +718,7 @@ window.__sbaMainRun = function(bm, base){
         k.el.classList.toggle('run5',on && e.top < b.bottom);
         k.active=!!(k.ctx && on && visible && reach>0);
         if(k.ctx && visible && reach>0 && (k.course!==d || k.guard!==space || (still && !k.static5))){
-          k.course=d; k.guard=space; course5(k,a,m,!!prior,space,bottom);
+          k.course=d; k.guard=space; moved5=true; course5(k,a,m,!!prior,space,bottom);
           if(still) stream5(k,1.5);
         }
         k.static5=still && visible;

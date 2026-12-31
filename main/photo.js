@@ -247,6 +247,8 @@ export function mount(card,ask,offs){
   const ro=new ResizeObserver(resize);
   function resize(){if(!dead){dirty=true;ask();}}
   function preference(){if(motion.matches) clear();else resize();}
+  // 숨은 동안 그림 버퍼가 비었을 수 있어, 돌아오면 같은 자리라도 한 번 다시 그린다.
+  function shown(){if(!document.hidden){prev=null;ask();}}
   function clear(){
     card.classList.remove('lit');
     view.style.removeProperty('--hl-haze');
@@ -264,6 +266,7 @@ export function mount(card,ask,offs){
     view.removeEventListener('pointermove',move);
     view.removeEventListener('pointerleave',reset);
     motion.removeEventListener('change',preference);
+    document.removeEventListener('visibilitychange',shown);
     if(gpu) gpu.dispose();
     canvas.remove();
   }
@@ -314,6 +317,7 @@ export function mount(card,ask,offs){
     view.addEventListener('pointermove',move,{passive:true});
     view.addEventListener('pointerleave',reset);
     motion.addEventListener('change',preference);
+    document.addEventListener('visibilitychange',shown);
     ro.observe(view); ro.observe(art);
     card.__photo=update;
     ask();
