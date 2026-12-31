@@ -2183,7 +2183,7 @@ function renderOpen(){
       <h3>지금은 모집 중인 강의가 없습니다</h3>
       <p>${next ? `다음은 <b>${esc(next.title)} ${esc(next.edition)}</b>입니다.<br>모집이 시작되면 알려드릴까요?`
                 : "다음 모집이 정해지면 이 자리에 올라갑니다."}</p>
-      <button class="btn" data-apply>모집 알림 신청하기 <i>↓</i></button></div>`;
+      <button class="btn" data-apply data-pick="다음기수알림">모집 알림 신청하기 <i>↓</i></button></div>`;
     return;
   }
   el.innerHTML = open.map(l=>{
