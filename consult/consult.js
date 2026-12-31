@@ -170,7 +170,7 @@ window.__sbaConsultRun = function(bm){
     };
   }
   /* 입자와 라벨은 글 옆의 같은 정사각형 안에서만 움직인다. */
-  function field(host,listen){
+  function field(host,listen,resize){
     var cv=host.querySelector('.hf-gl'), labs=host.querySelector('.hf-labs'), text=host.querySelector('.hf-txt');
     var labels=[], names=['자기관리','생산관리','목표관리','관계관리','판매관리','재무관리'];
     var gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true});
@@ -194,11 +194,11 @@ window.__sbaConsultRun = function(bm){
     listen(host,'pointerleave',reset);
     function size(){
       var w=host.clientWidth,h=host.clientHeight, tx=text.getBoundingClientRect(), frame=host.getBoundingClientRect();
-      mobile=w<=960;
+      mobile=matchMedia('(max-width:960px)').matches;
       var left=tx.right-frame.left,top=tx.bottom-frame.top;
       var room=w-left;
       W=mobile?Math.min(694,w):Math.min(650,room-16);
-      H=mobile?Math.min(w<768?424:574,h-top-126):Math.min(636,h-152);
+      H=mobile?Math.min(matchMedia('(max-width:767px)').matches?424:574,h-top-126):Math.min(636,h-152);
       W=Math.max(1,Math.round(W));H=Math.max(1,Math.round(H));
       var x=mobile?(w-W)/2:Math.min(w-W-6,left+Math.max(8,Math.min(50,(room-W)*.45)));
       var y=mobile?Math.round(top+(h-top-H-104)*.42):Math.round((h-H-82)*.5);
@@ -248,7 +248,7 @@ window.__sbaConsultRun = function(bm){
     }
     function lost(e){ e.preventDefault();gpu=null;host.classList.add('csx-fallback'); }
     listen(cv,'webglcontextlost',lost);
-    listen(cv,'webglcontextrestored',function(){gpu=particles(gl);host.classList.toggle('csx-fallback',!gpu);size();});
+    listen(cv,'webglcontextrestored',function(){gpu=particles(gl);host.classList.toggle('csx-fallback',!gpu);resize();});
     host.classList.toggle('csx-fallback',!gpu);
     return {size:size,draw:draw,dispose:function(){
       if(gpu)gpu.release();labs.textContent='';host.classList.remove('csx-fallback');
@@ -943,7 +943,7 @@ window.__sbaConsultRun = function(bm){
       bias=Math.max(0,height*.56-headerHeight-first);
     }
     function layout(field,headerHeight){
-      path=[];bounds=[];width=root.clientWidth;mobile=width<768;
+      path=[];bounds=[];width=root.clientWidth;mobile=matchMedia('(max-width:767px)').matches;
       var mid=width/2,hero=box('.hf'),dark=box('.csx-dark'),doc=box('.csx-keep');
       var diag=box('.csx-diag .wrap'),fast=box('.csx-fast .wrap'),ai=box('.csx-dark .wrap');
       var fit=box('.csx-fit .wrap'),cases=box('.three'),pages=box('.papers'),cta=box('.act');
@@ -1184,13 +1184,13 @@ window.__sbaConsultRun = function(bm){
     var hero=root.querySelector('.hf'),tl=root.querySelector('.tl'),list=root.querySelector('[data-cycle]');
     var clean=[],gone=false,raf=0,layout=true,scroll=true,still=motion.matches,seen=new Set(),order=new Map();
     var header,form,finish,ro,dt=0,nowHero=.55,then=0,due=0,step=1000/60,cycle=0,checked=-1;
-    var chart=field(hero,listen),road=journey(root),counters=new Map(),travel=0;
+    var chart=field(hero,listen,resize),road=journey(root),counters=new Map(),travel=0;
     var viewChanged=false,pageWidth,pageHeight,density,menuHeight,viewHeight,targetHeight;
     var lastMove=0,resting=false,slow=false;
     var fitTimeline=timeline(tl,clean);
     root.__csxClose=close;hero.__sbaGl=true;
     function listen(el,name,cb){
-      el.addEventListener(name,cb,{passive:name!=='click'});
+      el.addEventListener(name,cb,{passive:name!=='click' && name!=='webglcontextlost'});
       clean.push(function(){el.removeEventListener(name,cb);});
     }
     function close(){
@@ -1299,11 +1299,18 @@ window.__sbaConsultRun = function(bm){
       if(seen.has(list) && !still){cycle=(cycle+dt)%13.8;checks();loop=true;}
       then=loop?t:0;layout=scroll=false;if(loop)ask();
     }
+    // SVG 안의 도형 변형은 스타일로 멈추지 않으므로 따로 세운다.
+    function chartPaper(){
+      var svg=root.querySelector('.radar');if(!svg)return;
+      if(still){svg.pauseAnimations();svg.setCurrentTime(0);}
+      else if(seen.has(svg.closest('.paper')))svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    }
     function preference(){
       if(motion.matches)tl.classList.add('csx-settled');
       still=motion.matches;root.classList.toggle('csx-motion',!still);
       if(still)root.querySelectorAll('[data-rv]').forEach(reveal);
-      checks();resize();
+      checks();chartPaper();resize();
     }
     function visibility(){
       root.classList.toggle('csx-sleep',document.hidden);
@@ -1314,6 +1321,7 @@ window.__sbaConsultRun = function(bm){
       if(el===root && !yes)wake(false);
       el.classList.toggle('csx-rest',!yes);
       if(yes){seen.add(el);reveal(el);}else seen.delete(el);
+      if(el.matches('.paper'))chartPaper();
     }
     var io=window.IntersectionObserver && new IntersectionObserver(function(entries){
       if(gone)return;
