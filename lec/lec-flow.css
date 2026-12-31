@@ -22,9 +22,9 @@
 .slp.lf-lessons :is(.now,.sch-sec,.list-sec)::before,
 .slp.lf-lessons :is(.now,.sch-sec)::after{display:none;animation:none}
 .sba-ft.lf-foot{isolation:isolate}
-section:has(#sba-apply.lf-paper){overflow-x:clip}
+section:has(#sba-apply.lf-paper){overflow-x:hidden;overflow-x:clip}
 .lf-field {
-  position:absolute;overflow:clip;inset:0 auto 0 var(--lf-x,0px);width:var(--lf-w,100%);
+  position:absolute;overflow:hidden;overflow:clip;inset:0 auto 0 var(--lf-x,0px);width:var(--lf-w,100%);
   z-index:0;pointer-events:none;user-select:none
 }
 .lf-foot>.lf-field{z-index:-1}
@@ -44,7 +44,7 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
 }
 .slp.lf-lessons :is(#openGrid,#cards){padding-bottom:var(--lf-space,0px)}
 .slp.lf-lessons .list-sec{padding-bottom:clamp(154px,17vw,222px)}
-.lf-field .lf-pool{position:absolute;overflow:clip;pointer-events:none}
+.lf-field .lf-pool{position:absolute;overflow:hidden;overflow:clip;pointer-events:none}
 .lf-field .lf-light{display:block;position:absolute;max-width:none!important;pointer-events:none}
 .lf-field .lf-aura{opacity:.86}
 .lf-field .lf-one :is(.lf-aura,.lf-haze){opacity:.74}
@@ -98,8 +98,6 @@ section:has(#sba-apply.lf-paper){overflow-x:clip}
   .lf-field .lf-gather{display:none}
 }
 
-/* 주소로 바로 열면 화면 밖 강의 블록의 visibility:hidden을 물려받는다. 열린 창만 보인다. */
-.slp.lf-lessons .ov.on{z-index:2147483646;visibility:visible}
 .lhx.lf-sleep .lhx-eye::before,.lhx.lf-sleep .lhx-cc svg,.lhx.lf-sleep .lhx-cta::after,
 .sba-ft.lf-sleep *,.sba-ft.lf-sleep *::before,.sba-ft.lf-sleep *::after,
 .slp .lf-sleep,.slp .lf-sleep::before,.slp .lf-sleep::after,

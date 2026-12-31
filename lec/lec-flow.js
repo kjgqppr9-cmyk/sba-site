@@ -309,7 +309,15 @@
     }
     function mount(){
       const next=selectors.map(sel=>$(sel));
-      if(!next[1]){watchBlocks(next);return;}
+      if(!next[1]){
+        // 강의 페이지를 떠났다. 떼어진 블록과 그림을 놓아준다.
+        if(roots.length){
+          changes.disconnect();resize.disconnect();sleeping.disconnect();
+          pools.forEach(remove);pools.clear();
+          roots=[];fields=[];watched=new WeakSet();
+        }
+        watchBlocks(next);return;
+      }
       if(next.some((el,i)=>el!==roots[i]) || fields.some(f=>f&&!f.isConnected)){
         changes.disconnect();resize.disconnect();sleeping.disconnect();
         watched=new WeakSet();

@@ -1681,7 +1681,7 @@ const openingDay = (l,format=fmtw) => firstDate(l) ? format(firstDate(l)) : "추
 
 function autoStatus(l){
   const t = ymd(TODAY);
-  const first = sessionsOf(l)[0], last = sessionsOf(l).at(-1);
+  const first = sessionsOf(l)[0], last = sessionsOf(l).slice(-1)[0];
   /* 초청 강의는 모집 단계가 없다. 끝나기 전까지 계속 '초청 강의'다. */
   if(l.kind === "invite" || l.kind === "consult") return (last && t > last.date) ? "done" : l.kind;
   /* 신청서(signup)로 받는 강의는 신청서 기간이 곧 모집 기간이다 */
@@ -2745,7 +2745,7 @@ function renderList(){
                 : `<button class="more" id="moreBtn">지난 강의 ${all.length-PAGE_SIZE}개 더 보기</button>`)
     : "";
   c.innerHTML = list.map(l=>{
-    const first = sessionsOf(l)[0], lastS = sessionsOf(l).at(-1);
+    const first = sessionsOf(l)[0], lastS = sessionsOf(l).slice(-1)[0];
     const period = first ? (first===lastS ? fmtw(first.date)
                     : `${fmtw(first.date)} ~ ${fmtw(lastS.date)}`) : "일정 준비 중";
     return `<button class="lc rv b-${l.status}" data-open="${l.id}">
@@ -2802,7 +2802,7 @@ function md(src){
 /* ── 상세 오버레이 ── */
 function openLec(id, push){
   const l = lecById(id); if(!l) return;
-  const first = sessionsOf(l)[0], lastS = sessionsOf(l).at(-1);
+  const first = sessionsOf(l)[0], lastS = sessionsOf(l).slice(-1)[0];
   const period = first ? (first===lastS ? fmtw(first.date) : `${fmtw(first.date)} ~ ${fmtw(lastS.date)}`) : "준비 중";
   const canSignup = sgLive(l);
   const canApply = !(l.signup && !l.paid) && l.status==="open";
@@ -2850,12 +2850,12 @@ function openLec(id, push){
   q("#ovBox").classList.remove("sg-box");
   q("#ov").classList.add("on");
   document.body.style.overflow = "hidden";
-  if(push !== false) history.replaceState(null,"","#lecture-"+id);
+  if(push !== false) history.replaceState(history.state,"","#lecture-"+id);   /* 식스샵이 넣어 둔 값을 지우면 뒤로 가기가 막힌다 */
 }
 function closeLec(){
   q("#ov").classList.remove("on");
   document.body.style.overflow = "";
-  history.replaceState(null,"",location.pathname+location.search);
+  history.replaceState(history.state,"",location.pathname+location.search);
 }
 
 /* ── 이벤트 ── */
@@ -2988,7 +2988,11 @@ if(!boot()){
 document.getElementById("sba-lec-flow")?.addEventListener("error",wireNet,{once:true});
 setTimeout(wireNet, 800);
 setTimeout(wireNet, 2500);
-if(typeof bm !== "undefined") bm.onContextChange = function(){ boot(); };
+if(typeof bm !== "undefined"){
+  bm.onContextChange = function(){ boot(); };
+  /* 창을 연 채 뒤로 가면 다음 화면의 스크롤이 잠긴 채 남는다 */
+  bm.onDestroy = function(){ if(q("#ov.on")) document.body.style.overflow = ""; };
+}
 
 /* ══ 무료 · 초청 · 용역 강의 신청서 — 식스샵 커스텀 DB lecture-apply (2026-10-30) ══════════
    강의 객체에 signup 이 있을 때만 쓴다(위 LECTURES 머리말). 유료(paid) 강의는 상품 주문이라 여기 안 온다.
@@ -3013,12 +3017,14 @@ function sgType(l){ return SG_TYPES[l.signup && l.signup.type] || "무료 강의
 function sgHost(l){ return (l.signup && l.signup.host) || l.host || ""; }
 function sgToken(){ try{ const u = JSON.parse(localStorage.getItem("sixshop-user-info") || "null"); return (u && u.token) ? String(u.token) : ""; }catch(e){ return ""; } }
 function sgHeaders(tok, json){ const h = {"ss-store-id":SG_STORE, "Authorization":"Bearer " + tok}; if(json) h["Content-Type"] = "application/json"; return h; }
+/* 30초 동안 답이 없으면 요청을 멈춘다 — 실패 안내가 나온다 */
+function sgWait(){ const c = new AbortController(); setTimeout(() => c.abort(), 30000); return c.signal; }
 /* 휴대폰 번호 → 010-1234-5678 꼴. 휴대폰이 아니면 빈 값 */
 function sgPhone(v){
   let d = String(v || "").replace(/\D/g, "");
   /* 국제 형식(+82 10-…, 0082 10-…, +82 010-…)은 국내 번호로 — 국내 휴대폰 번호는 82 로 시작하지 않는다 */
-  if(/^(00)?82/.test(d)) d = "0" + d.replace(/^(00)?82/, "").replace(/^0/, "");
-  if(!/^01[016789]\d{7,8}$/.test(d)) return "";
+  d = d.replace(/^(00)?82/, "0").replace(/^0+/, "0");
+  if(!/^(010\d{8}|01[16789]\d{7,8})$/.test(d)) return "";
   return d.length === 11 ? d.slice(0,3) + "-" + d.slice(3,7) + "-" + d.slice(7) : d.slice(0,3) + "-" + d.slice(3,6) + "-" + d.slice(6);
 }
 function sgResume(){
@@ -3041,7 +3047,7 @@ function sgStatusText(s){
 
 /* 창(오버레이)에 신청서 화면을 그린다. view: login · loading · already · form · done · error */
 function sgShow(l, view, data){
-  const first = sessionsOf(l)[0], lastS = sessionsOf(l).at(-1);
+  const first = sessionsOf(l)[0], lastS = sessionsOf(l).slice(-1)[0];
   const period = first ? (first === lastS ? fmtw(first.date) : `${fmtw(first.date)} ~ ${fmtw(lastS.date)}`) : "";
   const name = l.title + (l.edition ? " " + l.edition : "");
   const kakao = /KAKAOTALK/i.test(navigator.userAgent || "");
@@ -3122,24 +3128,26 @@ function openSignup(id){
   const l = lecById(id);
   if(!l) return;
   if(!sgLive(l)){ openLec(id); return; }
-  history.replaceState(null, "", "#signup-" + id);
+  history.replaceState(history.state, "", "#signup-" + id);
   const tok = sgToken();
   if(!tok){ sgShow(l, "login"); return; }
   sgShow(l, "loading");
   const url = SG_API + "?fields=lecture,status,createdAt&f:lecture:eq=" + encodeURIComponent(l.id) + "&limit=5";
-  fetch(url, {mode:"cors", headers:sgHeaders(tok)})
+  const here = () => q("#ov.on") && decodeURIComponent(location.hash) === "#signup-" + id;   /* 기다리다 창을 닫았으면 다시 열지 않는다 */
+  fetch(url, {mode:"cors", headers:sgHeaders(tok), signal:sgWait()})
     .then(r => {
       if(r.status === 401 || r.status === 403) return {login:true};
       if(!r.ok) throw new Error("응답 " + r.status);
       return r.json();
     })
     .then(j => {
+      if(!here()) return;
       if(j && j.login){ sgShow(l, "login"); return; }
       const rows = Array.isArray(j) ? j : ((j && j.data) || []);
       if(rows.length) sgShow(l, "already", rows[0]);
       else sgShow(l, "form");
     })
-    .catch(e => sgShow(l, "error", "잠시 뒤 다시 시도해 주세요. (" + (e && e.message || e) + ")"));
+    .catch(e => here() && sgShow(l, "error", "잠시 뒤 다시 시도해 주세요. (" + (e && e.message || e) + ")"));
 }
 
 function sgOnInput(e){
@@ -3184,7 +3192,7 @@ function sgOnSubmit(e){
   };
   /* 첨부가 있으면: 비공개 업로드 주소 받기 → PUT → { url, size } */
   const upload = !file ? Promise.resolve(null) :
-    fetch(SG_API + "/file", {method:"POST", mode:"cors", headers:sgHeaders(tok, true),
+    fetch(SG_API + "/file", {method:"POST", mode:"cors", headers:sgHeaders(tok, true), signal:sgWait(),
       body:JSON.stringify({fileName:file.name, contentType:file.type || "application/octet-stream", contentLength:file.size, access:"PRIVATE"})})
     .then(r => { if(!r.ok) throw new Error("첨부 주소 " + r.status); return r.json(); })
     .then(j => {
@@ -3196,7 +3204,7 @@ function sgOnSubmit(e){
   upload
     .then(proof => {
       if(proof) doc.proof = proof;
-      return fetch(SG_API, {method:"POST", mode:"cors", headers:sgHeaders(tok, true), body:JSON.stringify(doc)});
+      return fetch(SG_API, {method:"POST", mode:"cors", headers:sgHeaders(tok, true), signal:sgWait(), body:JSON.stringify(doc)});
     })
     .then(r => {
       if(r.status === 401 || r.status === 403){ sgShow(l, "login"); return; }
@@ -3349,8 +3357,7 @@ if(!heroSync()){
    위쪽 달력 · 목록 · 그림이 늦게 그려져 자리가 밀리면 1.5초 동안 조용해질 때까지(길어도 10초) 제목 자리를 다시 맞춘다.
    방문자가 스크롤하거나(도착 뒤에는 누르거나 글쇠를 쳐도) 거기서 멈춘다 */
 const pickQ = new URLSearchParams(location.search).get("pick");
-if(pickQ && !window.__sbaPickQ){
-  window.__sbaPickQ = true;
+if(pickQ){
   const EV = ["wheel","touchmove","pointerdown","keydown"], root = document.documentElement;
   let user = false, picked = 0, calm = 0, top = 0, y = 0, n = 0;
   const onUser = e => { if(picked || e.type === "wheel" || e.type === "touchmove") user = true; };
@@ -3367,8 +3374,11 @@ if(pickQ && !window.__sbaPickQ){
     requestAnimationFrame(hold);
   };
   const ptimer = setInterval(() => {
+    const form = document.getElementById(APPLY_ANCHOR);
+    if(form && form.__sbaPickQ){ clearInterval(ptimer); return stop(); }   /* 신청서 하나에 한 번만. 다른 화면에 갔다 오면 새 신청서다 */
     if(!pickProgram(pickQ)){ if(++n > 200){ clearInterval(ptimer); stop(); } return; }
     clearInterval(ptimer);
+    form.__sbaPickQ = true;
     if(window.scrollY > 2) user = true;                           /* 폼이 뜨기 전에 이미 내려가 있으면 항목만 고른다 */
     picked = Date.now();
     root.style.overflowAnchor = "none";                           /* 브라우저의 자리 보정과 겹치지 않게 맞추는 동안만 끈다 */

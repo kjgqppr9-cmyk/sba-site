@@ -509,7 +509,8 @@ section:has(.slp){overflow-x:hidden;overflow-x:clip}
 
 .slp .ov{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;
   background:rgba(16,26,22,.55);backdrop-filter:blur(3px);padding:32px 16px;overflow-y:auto}
-.slp .ov.on{display:flex;animation:ovBg .28s ease both}
+/* 주소로 바로 열면 화면 밖 강의 블록의 visibility:hidden을 물려받는다. 열린 창만 보인다. */
+.slp .ov.on{display:flex;animation:ovBg .28s ease both;z-index:2147483646;visibility:visible}
 @keyframes ovBg{from{opacity:0}to{opacity:1}}
 .slp .ov-box{background:#fff;border-radius:20px;max-width:760px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.3);
   animation:ovIn .34s var(--ease) both;position:relative;margin:auto}
