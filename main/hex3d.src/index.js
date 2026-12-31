@@ -16,12 +16,12 @@ function mount(canvas, options = {}) {
     w:0, h:0, pause:false, drawn:false, intro:0, title:!!canvas.closest('.mx')
   }
   const mql = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-  let raf = 0, previous, due = 0, dirty = true, seconds = 0, pausedByPage = false, dead = false, stopped = false
+  let raf = 0, previous, due = 0, dirty = true, seconds = 0, dead = false, stopped = false
   let renderer, field, camera, controller, resizeObserver, intersection, textMask
   let failure, level = 0, ratioLimit = mobile ? 2 : 1.65
   let idle = null, titleMeasured = false
   const useIdle = !!(window.requestIdleCallback && window.cancelIdleCallback)
-  let frames = 0, sum = 0, slow = 0, pressure = 0, lastStatic, view = true
+  let frames = 0, sum = 0, slow = 0, stall = 0, pressure = 0, shrink = false, lastStatic, view = true
   const narrow = window.matchMedia?.('(max-width: 760px)')
   const savedBg = canvas.style.background
   const api = {
@@ -161,7 +161,8 @@ function mount(canvas, options = {}) {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     previous = undefined
-    pressure=0
+    pressure=stall=0
+    shrink=false
     state.compiling = undefined
     textMask?.invalidate()
     controller?.reset()
@@ -170,6 +171,7 @@ function mount(canvas, options = {}) {
     state.mobile = e.matches
     ratioLimit = state.mobile ? 2 : 1.65
     level=pressure=0
+    shrink=false
     field?.density(state.mobile,level)
     resize()
   }
@@ -179,6 +181,8 @@ function mount(canvas, options = {}) {
     intersection?.disconnect()
     window.removeEventListener('resize',resize)
     document.removeEventListener('visibilitychange',visibility)
+    window.removeEventListener('pageshow',restored)
+    document.fonts?.removeEventListener?.('loadingdone',lettered)
     mql?.removeEventListener?.('change',preference)
     narrow?.removeEventListener?.('change',layout)
     canvas.removeEventListener('webglcontextlost',lost)
@@ -203,12 +207,24 @@ function mount(canvas, options = {}) {
   }
   function preference(e) { if (e.matches) fail(new Error('움직임 줄이기가 켜져 있습니다.')) }
   function visibility() {
-    pausedByPage = document.hidden
-    if (pausedByPage) suspend()
+    if (document.hidden) suspend()
+    else wake()
+  }
+  // 뒤로 가기로 되살아난 화면에서는 visibilitychange가 오지 않는 브라우저가 있다.
+  function restored(e) {
+    if (!e.persisted) return
+    suspend()
+    wake()
+  }
+  // 글꼴이 늦게 오면 글줄의 폭이 달라진다. 스크롤을 기다리지 않고 자리를 다시 잰다.
+  function lettered() {
+    textMask?.invalidate()
+    titleMeasured = false
+    if (state.titleBox) api.setTitleBox(state.titleBox)
     else wake()
   }
   function visible() {
-    return !dead && !stopped && !state.pause && view && !pausedByPage && !document.hidden && state.w && state.h
+    return !dead && !stopped && !state.pause && view && !document.hidden && state.w && state.h
   }
   function wake(changed = true) {
     if (changed) dirty = true
@@ -253,6 +269,12 @@ function mount(canvas, options = {}) {
       field.thin(state.mobile,++level)
       resize()
     }
+    if (shrink) {
+      shrink = false
+      ratioLimit = Math.max(.84,Math.min(ratioLimit,window.devicePixelRatio || 1) * .77)
+      field.density(state.mobile,++level)
+      resize()
+    }
     field.fade(dt)
     const drag = controller.update(dt)
     pose(state,seconds,drag,field,canvas.height/h,dt)
@@ -270,17 +292,17 @@ function mount(canvas, options = {}) {
       if (!state.ready) { state.ready = true; onReady?.() }
     }
     if (field && !field.u.figures.value) scheduleFigures()
+    // 한 번 길게 멎은 것은 세지 않는다. 0.45초 넘는 프레임이 12번 이어질 때만 정지 그림으로 바꾼다.
+    stall = elapsed < 450 ? 0 : stall + 1
+    if (stall >= 12) { fail(new Error('이 기기에서는 정지 그림으로 보여 드립니다.')); return }
     if (elapsed > 0 && elapsed < 450 && ++frames > 12) {
       sum += elapsed
       if (frames === 52) {
         const average = sum / 40
         const loaded = average > (state.mobile?32:18.3) && level < (state.mobile?2:3)
         pressure = loaded && state.s<1.8 ? pressure+1 : 0
-        if (loaded && !pressure) {
-          ratioLimit = Math.max(.84,Math.min(ratioLimit,window.devicePixelRatio || 1) * .77)
-          field.density(state.mobile,++level)
-          resize()
-        } else if (!loaded) {
+        if (loaded && !pressure) shrink = true
+        else if (!loaded) {
           slow = average > 53 ? slow + 1 : 0
           if (slow >= 2) { fail(new Error('이 기기에서는 정지 그림으로 보여 드립니다.')); return }
         }
@@ -312,8 +334,8 @@ function mount(canvas, options = {}) {
       resizeObserver.observe(canvas)
     }
     if (window.IntersectionObserver) {
-      intersection = new IntersectionObserver(([entry]) => {
-        view = entry.isIntersecting
+      intersection = new IntersectionObserver(entries => {
+        view = entries[entries.length-1].isIntersecting
         if (!view) suspend()
         else wake()
       })
@@ -321,6 +343,8 @@ function mount(canvas, options = {}) {
     }
     window.addEventListener('resize',resize,{passive:true})
     document.addEventListener('visibilitychange',visibility)
+    window.addEventListener('pageshow',restored)
+    document.fonts?.addEventListener?.('loadingdone',lettered)
     mql?.addEventListener?.('change',preference)
     narrow?.addEventListener?.('change',layout)
     canvas.addEventListener('webglcontextlost',lost,false)
