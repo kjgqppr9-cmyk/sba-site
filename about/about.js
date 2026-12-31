@@ -224,7 +224,7 @@ window.__sbaAboutRun = function(bm){
     }
     function layout(){
       var w = root.clientWidth, h = root.offsetHeight, x = w/2, phone = w < 768, stack = w < 1200;
-      if(!w || !h) return;
+      if(!w || !h || getComputedStyle(sheet).position!=='absolute') return;   // 모양 파일이 아직 없으면 도면이 본문을 밀어낸다
       var hero = box('.ah'), portrait = box('.ah-fig'), stats = box('.stats'), label = box('.stat-h');
       var work = box('.abx-path .head'), cards = box('.why'), say = box('.path-say');
       var vow = box('.vows'), sample = box('.hexcard'), dark = box('.abx-dark'), heading = box('.abx-dark .head');
@@ -438,6 +438,10 @@ window.__sbaAboutRun = function(bm){
     function preference(){
       still=motion.matches;
       root.classList.toggle('motion',!still);
+      // 진단 예시의 육각형은 CSS 가 아니라 SVG 자체 움직임이라 여기서 멈춘다.
+      var sample=root.querySelector('.hexcard svg');
+      if(still){ sample.pauseAnimations();sample.setCurrentTime(0); }
+      else sample.unpauseAnimations();
       if(still){
         root.querySelectorAll('[data-rv]').forEach(reveal);
         root.querySelectorAll('.fc').forEach(function(c){c.classList.add('flat');});

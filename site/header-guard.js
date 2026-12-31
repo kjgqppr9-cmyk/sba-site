@@ -180,6 +180,7 @@
     if ((!seen && !ready) || timer || (help && help.isConnected)) return;
     if (!window.BlockMaker) {
       document.addEventListener('load', makerLoaded, true);
+      emergency();
       return;
     }
     timer = setTimeout(repair, seen ? 320 : 0);
@@ -188,7 +189,9 @@
   function makerLoaded() {
     if (!window.BlockMaker) return;
     document.removeEventListener('load', makerLoaded, true);
-    check();
+    /* 비상 메뉴가 떠 있으면 check 는 거기서 멈춘다. 늦게 온 정상 메뉴로 바꾼다. */
+    if (help && help.isConnected && !timer) timer = setTimeout(repair, 0);
+    else check();
   }
 
   function repair() {
