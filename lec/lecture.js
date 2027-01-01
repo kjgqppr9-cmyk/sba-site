@@ -227,7 +227,7 @@ const LECTURES = [
   },
   {
     id:"cc-1", title:"클로드 코드 마스터클래스", edition:"1기", status:"auto", paid:true,
-    host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 정원 10명",
+    host:"작은 사업 설계자 · 프라이빗 유료 과정 · 정원 10명",
     summary:"챗GPT 창에 묻고 답하는 단계를 넘어, 내 컴퓨터 안에서 내 브랜드를 이해하고 일하는 AI 를 4시간에 세팅합니다. "
         + "브랜드 코어 설계, 비주얼 프로덕션, 카카오톡 자동 보고까지 완성합니다. 정원 10명 · 수강료 10만 원.",
     summaryHtml:"챗GPT 창에 묻고 답하는 단계를 넘어, <br class=\"m\">내 컴퓨터 안에서 내 브랜드를 이해하고 <br class=\"m\">일하는 AI 를 4시간에 세팅합니다.<br class=\"pc\"> "
@@ -1161,7 +1161,7 @@ const LECTURES = [
   {
     /* 2026-12-01 대표님: 3기 12/16(수) 18:30~22:30, 10명 모집, 모집 12/1~12/13. 12/1 신청 폼 제출 → 바로 결제 페이지(/products/76psj2vs2qv7). 장소 상지대 창업보육센터 5층 502호, 수강료 10만 원(대표님 확정)(바뀌면 summary·kicker·detail·신청 폼 함께). */
     id:"cc-3", title:"클로드 코드 마스터클래스", edition:"3기", status:"auto", paid:true, pick:"클로드코드3",
-    host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 10명 모집",
+    host:"작은 사업 설계자 · 프라이빗 유료 과정 · 10명 모집",
     summary:"AI 로 직접 돈을 벌고 앱까지 만들어 본 강사가, 내 사업의 AI 를 시키지 않아도 알아서 일하는 직원으로 만드는 4시간입니다. "
         + "무료 강의에서 배우는 사용법이 아니라, 내 사업에서 실제로 돈이 되는 AI 활용을 함께 세팅합니다. 10명 모집 · 수강료 10만 원 · 저녁 대신 간식 제공.",
     summaryHtml:"<b>AI 로 직접 돈을 벌고 앱까지 만들어 본 강사</b>가, <br class=\"m\">내 사업의 AI 를 <b>시키지 않아도 알아서 일하는 직원</b>으로 <br class=\"m\">만드는 4시간입니다.<br class=\"pc\"> "
@@ -1260,7 +1260,7 @@ const LECTURES = [
   },
   {
     id:"cc-2", title:"클로드 코드 마스터클래스", edition:"2기", status:"auto", paid:true,
-    host:"스몰브랜드설계자 · 프라이빗 유료 과정 · 정원 10명",
+    host:"작은 사업 설계자 · 프라이빗 유료 과정 · 정원 10명",
     summary:"디자이너 · 마케터 · 개발자의 일을 함께할 AI 를, 내 브랜드를 이해하도록 내 컴퓨터 안에 4시간에 세팅합니다. "
         + "브랜드 코어 설계, 비주얼 프로덕션, 카카오톡 자동 보고까지 완성합니다. 정원 10명 · 수강료 10만 원.",
     summaryHtml:"디자이너 · 마케터 · 개발자의 일을 <br class=\"m\">함께할 AI 를, 내 브랜드를 이해하도록 <br class=\"m\">내 컴퓨터 안에 4시간에 세팅합니다.<br class=\"pc\"> "
@@ -3307,7 +3307,7 @@ function heroSync(){
     } else if(open){
       const h = open.hero || {};
       const name = nameOf(open);
-      set(".lhx-eye", h.eyebrow || ("스몰브랜드설계자 · " + name + " 모집 중"));
+      set(".lhx-eye", h.eyebrow || ("작은 사업 설계자 · " + name + " 모집 중"));
       const ti = host.querySelector(".lhx-title");
       if(ti){ ti.textContent = h.title || open.title; ti.__cc = false; }   /* 히어로 스크립트가 '클로드 코드' 를 다시 감쌀 수 있게 */
       set(".lhx-sub", h.subtitle || open.summary, true);

@@ -436,14 +436,14 @@
       '.sba-rescue .selected-primary-menu-title{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:20px;font-weight:700}.sba-rescue .selected-primary-menu-title button{width:20px;font-size:24px}' +
       '.sba-rescue [data-sidebar] form,.sba-rescue .sba-line{display:flex;align-items:center;gap:10px;padding:9px 0}' +
       '.sba-rescue [data-sidebar] input{min-width:0;flex:1;padding:10px 14px;border:none;border-radius:14px;font:inherit;background:#e8e6e1}.sba-rescue .sba-line button{margin-left:auto;width:44px;font-size:22px}}' +
-      '</style><header class="global-header"><a href="/" data-logo-wrapper><img alt="스몰브랜드설계자"></a>' +
+      '</style><header class="global-header"><a href="/" data-logo-wrapper><img alt="작은 사업 설계자"></a>' +
       '<nav class="sba-gnb" aria-label="주 메뉴"></nav><a class="sba-login" href="/auth/login" aria-label="로그인"><svg width="22.5" height="22.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.75 2a.75.75 0 0 0 0 1.5h3.5a2.25 2.25 0 0 1 2.25 2.25v12.5a2.25 2.25 0 0 1-2.25 2.25h-3.5a.75.75 0 0 0 0 1.5h3.5A3.75 3.75 0 0 0 22 18.25V5.75A3.75 3.75 0 0 0 18.25 2h-3.5ZM9.704 6.47a.75.75 0 0 1 1.06 0l4.293 4.293a1.75 1.75 0 0 1 0 2.474l-4.292 4.293a.75.75 0 1 1-1.061-1.06l3.72-3.72H2.75a.75.75 0 0 1 0-1.5h10.675l-3.72-3.72a.75.75 0 0 1 0-1.06Z"/></svg></a>' +
       '<a class="icon-button user-menu-icon" href="/cart" aria-label="장바구니"></a><button type="button" data-sidebar-open aria-label="메뉴 열기"><svg width="22.5" height="22.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.5 6a.75.75 0 0 1 .75-.75h17.5a.75.75 0 0 1 0 1.5H3.25A.75.75 0 0 1 2.5 6Zm0 6a.75.75 0 0 1 .75-.75h17.5a.75.75 0 0 1 0 1.5H3.25A.75.75 0 0 1 2.5 12Zm.75 5.25a.75.75 0 0 0 0 1.5h17.5a.75.75 0 0 0 0-1.5H3.25Z"/></svg></button></header>' +
       '<div data-mega-menu><div class="mega-menu-layout"><div class="mega-menu-content"><ul class="sub-menu-list"></ul></div></div></div>' +
       '<div data-overlay></div><div data-sidebar><button type="button" data-sidebar-close aria-label="메뉴 닫기">×</button>' +
       '<form action="/search"><input data-sidebar-search-input name="query" placeholder="검색어를 입력해주세요" aria-label="검색어"><button>검색</button></form>' +
       '<nav data-sidebar-menu-wrapper><div></div></nav></div>';
-    root.querySelector('img').src = logo || 'https://cdn.sixshop.io/sf-gateway/public/stores/sba01/themes/%EA%B0%80%EB%A1%9C-%EB%A1%9C%EA%B3%A01_1780649646004.png';
+    root.querySelector('img').src = logo || 'https://fastly.jsdelivr.net/gh/kjgqppr9-cmyk/sba-site@s0101g1/site/logo/head.svg';
     menus.forEach(function (m, i) {
       var a = link(m), row = document.createElement('div');
       a.dataset.primaryMenuIndex = i;
